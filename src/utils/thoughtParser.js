@@ -93,33 +93,6 @@ export function parseThoughtAndContent(rawContent) {
     content = content.replace(openRegex, '');
   }
 
-  // 3. Fallback: If content still has leading meta-planning monologue ("The user wants me to do multiple things..."),
-  // strip it completely from visible response content so internal thinking is never rendered
-  const monologuePrefix = /^\s*(?:the\s+user\s+(?:wants|is\s+asking|asked|needs)|user\s+(?:wants|asked|is\s+asking|needs)|things\s+in\s+one\s+turn|i\s+(?:need|must|should|will|am\s+going|have\s+to)|let\s+me|first,\s*(?:let\s+me|i)|alright|okay|to\s+answer|in\s+order\s+to|\d+[\.\)]|\-|\*)\b/i;
-
-  if (monologuePrefix.test(content.trim())) {
-    const parts = content.trim().split(/\n+/);
-    const answerParts = [];
-    let foundAnswer = false;
-
-    for (let i = 0; i < parts.length; i++) {
-      const p = parts[i].trim();
-      if (foundAnswer) {
-        answerParts.push(parts[i]);
-        continue;
-      }
-      const isStep = /^(?:\d+[\.\)]|\-|\*|\.|\b(?:first|second|third|fourth|then|next|finally|remember|search|add|tell|check)\b)/i.test(p);
-      const isMonologue = i === 0 || isStep || monologuePrefix.test(p);
-
-      if (!isMonologue) {
-        foundAnswer = true;
-        answerParts.push(parts[i]);
-      }
-    }
-
-    content = answerParts.join('\n').trim();
-  }
-
   return {
     thoughts,
     finalContent: content.trimStart(),

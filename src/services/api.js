@@ -474,7 +474,7 @@ export const chatAPI = {
     const response = await fetchWithRefresh(`${BASE_URL}/chat/inline`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       body: JSON.stringify({ promptType, text, instruction }),
       signal,
     });
@@ -516,7 +516,7 @@ export const chatAPI = {
     const response = await fetchWithRefresh(`${BASE_URL}/chat/ask`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
       body: JSON.stringify({ query, chatHistory, model, sessionId, thinking }),
       signal, // <-- Add AbortSignal support
     });
@@ -537,7 +537,18 @@ export const chatAPI = {
         try {
           yield JSON.parse(payload);
         } catch {
-          // Ignore malformed frames (keepalive text, partial JSON, etc.).
+          // If proxy coalesced multiple data lines without a blank line, try parsing per-line
+          if (payload.includes('\n')) {
+            for (const sub of payload.split('\n')) {
+              const line = sub.trim();
+              if (!line || line === '[DONE]') continue;
+              try {
+                yield JSON.parse(line);
+              } catch {
+                // Ignore malformed sub-frame
+              }
+            }
+          }
         }
       }
     } finally {

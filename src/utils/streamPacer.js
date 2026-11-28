@@ -117,7 +117,20 @@ export function createStreamPacer({ onFlush, onComplete }) {
 
   const startLoop = () => {
     if (!rafId && !isAborted) {
-      lastFlushTime = performance.now();
+      if (isDone && typeof document !== 'undefined' && document.hidden) {
+        if (queue.length > 0) {
+          const remaining = queue;
+          queue = '';
+          onFlush?.(remaining);
+        }
+        if (resolveDrain) {
+          resolveDrain();
+          resolveDrain = null;
+        }
+        onComplete?.();
+        return;
+      }
+      lastFlushTime = 0;
       rafId = requestAnimationFrame(tick);
     }
   };
@@ -148,7 +161,32 @@ export function createStreamPacer({ onFlush, onComplete }) {
       }
       isDone = true;
       return new Promise((resolve) => {
-        resolveDrain = resolve;
+        let timerId = null;
+        const finish = () => {
+          if (timerId) {
+            clearTimeout(timerId);
+            timerId = null;
+          }
+          resolve();
+        };
+        resolveDrain = finish;
+        // Fallback if tab is backgrounded / rAF pauses so drain never hangs indefinitely
+        timerId = setTimeout(() => {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          if (queue.length > 0 && !isAborted) {
+            const remaining = queue;
+            queue = '';
+            onFlush?.(remaining);
+          }
+          if (resolveDrain === finish) {
+            resolveDrain = null;
+            onComplete?.();
+            resolve();
+          }
+        }, 4000);
         startLoop();
       });
     },

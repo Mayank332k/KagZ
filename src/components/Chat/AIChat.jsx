@@ -10,6 +10,7 @@ import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../hooks/useAuth';
 import { chatAPI } from '../../services/api';
 import { useChatScroll } from '../../hooks/useChatScroll';
+import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 import MarkdownRenderer from '../UI/MarkdownRenderer';
 import InteractiveChoiceCard, { parseInlineMarkdown } from './InteractiveChoiceCard';
 import WorkingProcessAccordion, { formatDuration, PerCharShimmer } from './WorkingProcessAccordion';
@@ -625,12 +626,22 @@ const ThinkingAnimation = ({ status, stateType = 'thinking', startedAt }) => {
     return () => clearInterval(timer);
   }, [startedAt]);
 
-  const displayLabel = status && !/^thinking(\.{1,3})?$/i.test(status.trim()) && !/^reasoning(\.{1,3})?$/i.test(status.trim())
-    ? status
-    : 'Working';
+  const trimmedStatus = typeof status === 'string' ? status.trim() : '';
+
+  // Keep the random words running through generic "thinking" state events too.
+  // They stop only when a real action/status event arrives (tool call, search,
+  // research step, etc.) or when actual content starts streaming.
+  const isGenericStatus = trimmedStatus.length === 0
+    || /^(?:thinking|reasoning|working|processing|analy[sz]ing|pondering|generating|preparing|warming\s+up|getting\s+ready|let\s+me\s+think|hmm+|one\s+moment|just\s+a\s+moment|on\s+it)\b/i.test(trimmedStatus);
+  const showRandomWord = isGenericStatus;
+  const randomWord = useRotatingThinkingWord(showRandomWord);
+
+  const displayLabel = showRandomWord
+    ? (randomWord || 'Thinking')
+    : trimmedStatus;
 
   return (
-    <div className="flex items-center text-neutral-500 dark:text-[#8e8b86] py-0.5 min-h-[30px] select-none" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
+    <div className="my-1.5 min-h-[26px] flex items-center text-neutral-500 dark:text-[#8e8b86] select-none" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
       <PerCharShimmer text={displayLabel} className="text-[14px] sm:text-[14.5px] font-light tracking-[-0.01em]" />
     </div>
   );
@@ -1011,44 +1022,26 @@ const ChatMessageItem = React.memo(({
       className={`flex flex-col items-start group/msg w-full ${isLatest ? 'min-h-[calc(100%-120px)]' : ''}`}
     >
       <div className="bg-transparent text-gray-800 dark:text-gray-200 text-[15px] py-0.5 max-w-[100%] leading-relaxed w-full min-w-0">
-        {/* Smooth Cross-Fade between ThinkingOrb and WorkingProcessAccordion */}
-        <AnimatePresence mode="wait">
-          {hasWorkingProcess ? (
-            <motion.div
-              key="working-process"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <WorkingProcessAccordion
-                steps={msg.workingSteps}
-                sources={msg.sources}
-                researchData={msg.researchData}
-                status={msg.status}
-                stateType={msg.stateType}
-                isStreaming={isLatestStreaming}
-                duration={msg.workingDuration}
-                startedAt={msg.startedAt}
-                hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
-                thoughts={thoughts}
-                finalContent={finalContent}
-                onOpenSources={openSources}
-                stoppedByUser={Boolean(msg.stoppedByUser)}
-              />
-            </motion.div>
-          ) : finalContent === '' && isLatestStreaming ? (
-            <motion.div
-              key="thinking-animation"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {/* Instant seamless switch between ThinkingAnimation and WorkingProcessAccordion */}
+        {hasWorkingProcess ? (
+          <WorkingProcessAccordion
+            steps={msg.workingSteps}
+            sources={msg.sources}
+            researchData={msg.researchData}
+            status={msg.status}
+            stateType={msg.stateType}
+            isStreaming={isLatestStreaming}
+            duration={msg.workingDuration}
+            startedAt={msg.startedAt}
+            hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
+            thoughts={thoughts}
+            finalContent={finalContent}
+            onOpenSources={openSources}
+            stoppedByUser={Boolean(msg.stoppedByUser)}
+          />
+        ) : finalContent === '' && isLatestStreaming ? (
+          <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
+        ) : null}
 
         {finalContent && (
           <div className="text-[15px] leading-relaxed">
@@ -1219,44 +1212,26 @@ const RightPanelMessageItem = React.memo(({
       className={`message-row assistant group/msg w-full ${isLatest ? 'min-h-[calc(100vh-280px)]' : ''}`}
     >
       <div className="message-bubble-assistant w-full min-w-0">
-        {/* Smooth Cross-Fade between ThinkingOrb and WorkingProcessAccordion */}
-        <AnimatePresence mode="wait">
-          {hasWorkingProcess ? (
-            <motion.div
-              key="working-process"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <WorkingProcessAccordion
-                steps={msg.workingSteps}
-                sources={msg.sources}
-                researchData={msg.researchData}
-                status={msg.status}
-                stateType={msg.stateType}
-                isStreaming={isLatestStreaming}
-                duration={msg.workingDuration}
-                startedAt={msg.startedAt}
-                hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
-                thoughts={thoughts}
-                finalContent={finalContent}
-                onOpenSources={openSources}
-                stoppedByUser={Boolean(msg.stoppedByUser)}
-              />
-            </motion.div>
-          ) : finalContent === '' && isLatestStreaming ? (
-            <motion.div
-              key="thinking-animation"
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {/* Instant seamless switch between ThinkingAnimation and WorkingProcessAccordion */}
+        {hasWorkingProcess ? (
+          <WorkingProcessAccordion
+            steps={msg.workingSteps}
+            sources={msg.sources}
+            researchData={msg.researchData}
+            status={msg.status}
+            stateType={msg.stateType}
+            isStreaming={isLatestStreaming}
+            duration={msg.workingDuration}
+            startedAt={msg.startedAt}
+            hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
+            thoughts={thoughts}
+            finalContent={finalContent}
+            onOpenSources={openSources}
+            stoppedByUser={Boolean(msg.stoppedByUser)}
+          />
+        ) : finalContent === '' && isLatestStreaming ? (
+          <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
+        ) : null}
 
         <div className="markdown-content">
           {finalContent && (

@@ -49,12 +49,10 @@ export const ChatProvider = ({ children }) => {
   const isResponseWritingRef = useRef(false);
 
   const updateStreamingMessage = (updater) => {
-    setStreamingMessage((prev) => {
-      const current = prev || streamingMessageRef.current;
-      const next = typeof updater === 'function' ? updater(current) : updater;
-      streamingMessageRef.current = next;
-      return next;
-    });
+    const current = streamingMessageRef.current;
+    const next = typeof updater === 'function' ? updater(current) : updater;
+    streamingMessageRef.current = next;
+    setStreamingMessage(next);
   };
   
   const [isRightChatOpen, setIsRightChatOpenState] = useState(() => {
@@ -510,9 +508,18 @@ export const ChatProvider = ({ children }) => {
             }
           }
 
-          if (completedSuccessfully) {
+          if (completedSuccessfully || streamError || signal.aborted) {
             break;
           }
+
+          // Stream hit EOF without an explicit 'done' event
+          if (streamingMessageRef.current?.content?.trim() || pacer.getQueueLength() > 0) {
+            completedSuccessfully = true;
+            await pacer.drain();
+            break;
+          }
+
+          throw new Error('Stream ended before receiving a response.');
         } catch (err) {
           if (err.name === 'AbortError' || signal.aborted) {
             console.log('Chat generation aborted by user.');
@@ -545,6 +552,7 @@ export const ChatProvider = ({ children }) => {
               };
               const onOnline = () => {
                 cleanup();
+                resolve();
               };
               window.addEventListener('online', onOnline);
 
@@ -598,10 +606,14 @@ export const ChatProvider = ({ children }) => {
               setMessages((prev) => [...prev, { ...finalMsg, workingDuration: duration, stoppedByUser: true }]);
             }
           } else if (completedSuccessfully) {
-            // If stream completed successfully without text tokens, use a clean non-thought fallback
-            const isStatusAThought = finalMsg.status && /^(?:the\s+user|i\s+am|main\b|we\s+are)\b/i.test(finalMsg.status.trim());
-            const fallbackContent = (!isStatusAThought && finalMsg.status) ? finalMsg.status : "Completed.";
-            setMessages((prev) => [...prev, { ...finalMsg, content: fallbackContent, workingDuration: duration }]);
+            if (finalMsg.workingSteps && finalMsg.workingSteps.length > 0) {
+              setMessages((prev) => [...prev, { ...finalMsg, content: '', workingDuration: duration }]);
+            } else if (!streamError) {
+              setChatError({ message: "LLM failed to generate a response.", query: userQuery });
+              setTimeout(() => {
+                showToast("LLM failed to generate a response. Please try again.", "error");
+              }, 10);
+            }
           } else {
             if (!streamError && !signal.aborted) {
               setChatError({ message: "LLM failed to generate a response.", query: userQuery });

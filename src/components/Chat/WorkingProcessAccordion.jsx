@@ -68,12 +68,31 @@ export const ThoughtBubbleIcon = [
 
 /**
  * PerCharShimmer: Smooth continuous shimmer sweep with zero glare and clean rest period.
- * Does not unmount characters, ensuring seamless continuity across text changes.
+ * Keeps the DOM node mounted so CSS shimmer rhythm never resets, and applies a
+ * near-imperceptible 120ms micro-opacity settle when text changes.
  */
 export const PerCharShimmer = ({ text, className = '' }) => {
+  const spanRef = useRef(null);
+  const prevTextRef = useRef(text);
+
+  useEffect(() => {
+    if (prevTextRef.current !== text) {
+      prevTextRef.current = text;
+      const el = spanRef.current;
+      const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      if (el && !reducedMotion && typeof el.animate === 'function') {
+        el.animate(
+          [{ opacity: 0.72 }, { opacity: 1 }],
+          { duration: 120, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }
+    }
+  }, [text]);
+
   if (!text) return null;
   return (
     <span
+      ref={spanRef}
       className={`text-shimmer-continuous select-none whitespace-nowrap overflow-hidden truncate ${className}`}
     >
       {text}
@@ -897,21 +916,21 @@ const WorkingProcessAccordion = ({
         </div>
       ) : (
         /* Live execution: Collapsed shows single line with smooth fade + chevron gliding on length changes; Expanded opens with shimmer shifted to tool line (Image match!) */
-        <div className="w-full my-1.5 select-none text-left">
+        <div className="w-full select-none text-left">
           {!isExpanded ? (
-            <div className="w-full flex items-center max-w-full">
+            <div className="w-full min-h-[26px] flex items-center max-w-full">
               <LayoutGroup id="live-process-accordion">
                 <motion.button
                   layout="position"
                   type="button"
                   onClick={() => setIsExpanded(true)}
-                  transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                   className="group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#d1d1d6] select-none max-w-full min-w-0"
                   title="Click to expand"
                 >
                   <motion.span
                     layout="position"
-                    transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     className="inline-flex items-center truncate whitespace-nowrap min-w-0 max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px]"
                   >
                     <PerCharShimmer
@@ -921,7 +940,7 @@ const WorkingProcessAccordion = ({
                   </motion.span>
                   <motion.span
                     layout="position"
-                    transition={{ duration: 0.58, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                     className="inline-flex items-center ml-1.5 shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]"
                   >
                     <HugeiconsIcon
