@@ -8,16 +8,18 @@ import { useTheme } from "next-themes";
 import { SquarePen } from "lucide-react";
 import { SlidersHorizontalIcon, Loading03Icon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
+import ChatBubbleIcon from "../UI/ChatBubbleIcon";
+import NewChatIcon from "../UI/NewChatIcon";
+import SidebarToggleIcon from "../UI/SidebarToggleIcon";
+import PageIcon from "../UI/PageIcon";
+import HomeIcon from "../UI/HomeIcon";
+import WorkspaceIcon from "../UI/WorkspaceIcon";
 import {
   Delete02Icon,
-  Home01Icon,
   ListTodo as ListTodoIcon,
-  BubbleChatNotificationIcon,
   Edit03Icon,
   StarIcon,
   TextIcon,
-  LibrariesIcon,
-  LayoutAlignLeftIcon,
   Shield01Icon,
 } from "@hugeicons/core-free-icons";
 
@@ -598,12 +600,7 @@ const Sidebar = () => {
       label: "Home",
       path: "/dashboard/page/new",
       icon: () => (
-        <HugeiconsIcon
-          icon={Home01Icon}
-          size={17}
-          strokeWidth={1.8}
-          className="leading-none select-none"
-        />
+        <HomeIcon size={18} className="leading-none select-none" />
       ),
     },
     {
@@ -611,12 +608,7 @@ const Sidebar = () => {
       label: "Chat",
       path: "/dashboard/chat",
       icon: () => (
-        <HugeiconsIcon
-          icon={BubbleChatNotificationIcon}
-          size={17}
-          strokeWidth={1.8}
-          className="leading-none select-none"
-        />
+        <ChatBubbleIcon className="w-[18px] h-[18px] leading-none select-none" />
       ),
     },
     {
@@ -3216,10 +3208,8 @@ const Sidebar = () => {
               style={{ paddingLeft }}
             >
               <div className="flex items-center gap-2 overflow-hidden w-full">
-                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-500 dark:text-[#9e9b95]">
-                  <span className="material-symbols-outlined text-[15px] leading-none select-none">
-                    assignment
-                  </span>
+                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                  <PageIcon size={18} className="shrink-0 text-current select-none" />
                 </div>
                 <span className="truncate leading-[18px]">{node.name}</span>
               </div>
@@ -3245,16 +3235,15 @@ const Sidebar = () => {
           {(() => {
             return (
               <div
-                className="group flex items-center justify-between w-full h-[30px] pr-1.5 text-[15px] leading-[18px] font-medium text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer"
+                className="group flex items-center justify-between w-full h-[30px] pr-1.5 text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer"
                 style={{ paddingLeft }}
                 onClick={() => onToggle(node.id)}
               >
                 <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
                   <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-500 dark:text-[#9e9b95]">
                     {node.type === "workspace" ? (
-                      <HugeiconsIcon
-                        icon={LibrariesIcon}
-                        size={15}
+                      <WorkspaceIcon
+                        size={17}
                         className="shrink-0 text-current select-none"
                       />
                     ) : isExpanded ? (
@@ -3267,7 +3256,7 @@ const Sidebar = () => {
                       </span>
                     )}
                   </div>
-                  <span className="truncate select-none font-normal text-gray-900 dark:text-[#e4e2dd] leading-[18px]">
+                  <span className="truncate select-none leading-[18px]">
                     {node.name}
                   </span>
                   <span
@@ -3408,11 +3397,11 @@ const Sidebar = () => {
                   setIsCollapsed(true);
                 }
               }}
-              className="w-7 h-7 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white transition-colors cursor-pointer"
+              className="w-7 h-7 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white transition-colors cursor-pointer"
               title="Close sidebar"
               aria-label="Close sidebar"
             >
-              <HugeiconsIcon icon={LayoutAlignLeftIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none" />
+              <SidebarToggleIcon isOpen={true} size={20} className="shrink-0 select-none" />
             </button>
           <div className="flex items-center gap-0.5 relative">
             <button
@@ -3443,9 +3432,7 @@ const Sidebar = () => {
                   }}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
                 >
-                  <span className="material-symbols-outlined text-[17px] leading-none select-none text-gray-500 dark:text-gray-400 shrink-0">
-                    assignment
-                  </span>
+                  <PageIcon size={18} className="text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none" />
                   <span>Page</span>
                 </button>
                 <button
@@ -3455,12 +3442,7 @@ const Sidebar = () => {
                   }}
                   className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
                 >
-                  <HugeiconsIcon
-                    icon={BubbleChatNotificationIcon}
-                    size={17}
-                    strokeWidth={1.8}
-                    className="text-gray-500 dark:text-gray-400 shrink-0 select-none"
-                  />
+                  <ChatBubbleIcon className="w-[18px] h-[18px] text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none" />
                   <span>Chat</span>
                 </button>
               </div>
@@ -3603,62 +3585,62 @@ const Sidebar = () => {
                 <span>New Page</span>
               </button>
 
-              {sectionStates["recent-section"]?.isLoading ? (
-                <>
-                  <SidebarSkeletonItem />
-                  <SidebarSkeletonItem />
-                  <SidebarSkeletonItem />
-                </>
-              ) : sectionStates["recent-section"]?.isError ? (
-                <SectionErrorState
-                  message="Failed to load recents"
-                  onRetry={() => loadRecentSection(true)}
-                />
-              ) : (
-                filterTree(mockRecent, debouncedSearchQuery).map((recent) => (
-                  <div
-                    key={recent.id}
-                    className={`group w-full relative ${activeMenu === recent.id ? "z-50" : "z-auto"}`}
-                  >
-                    <NavLink
-                      to={recent.path}
-                      className={({ isActive }) =>
-                        `group/row relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
-                          isActive
-                            ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
-                            : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
-                        }`
-                      }
+              <div className="w-full flex flex-col max-h-[124px] overflow-y-auto custom-scrollbar overscroll-contain">
+                {sectionStates["recent-section"]?.isLoading ? (
+                  <>
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                  </>
+                ) : sectionStates["recent-section"]?.isError ? (
+                  <SectionErrorState
+                    message="Failed to load recents"
+                    onRetry={() => loadRecentSection(true)}
+                  />
+                ) : (
+                  filterTree(mockRecent, debouncedSearchQuery).map((recent) => (
+                    <div
+                      key={recent.id}
+                      className={`group w-full relative ${activeMenu === recent.id ? "z-50" : "z-auto"}`}
                     >
-                      <div className="flex items-center gap-2 overflow-hidden w-full">
-                        <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-500 dark:text-[#9e9b95]">
-                          <span className="material-symbols-outlined text-[15px] leading-none text-current select-none">
-                            assignment
+                      <NavLink
+                        to={recent.path}
+                        className={({ isActive }) =>
+                          `group/row relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
+                            isActive
+                              ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
+                              : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
+                          }`
+                        }
+                      >
+                        <div className="flex items-center gap-2 overflow-hidden w-full">
+                          <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                            <PageIcon size={18} className="shrink-0 text-current select-none" />
+                          </div>
+                          <span className="truncate leading-[18px]">
+                            {recent.name}
                           </span>
                         </div>
-                        <span className="truncate leading-[18px]">
-                          {recent.name}
+                      </NavLink>
+                      <button
+                        onClick={(e) => handleMenuClick(e, recent.id)}
+                        className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                        aria-label={`More options for ${recent.name}`}
+                      >
+                        <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                          more_horiz
                         </span>
-                      </div>
-                    </NavLink>
-                    <button
-                      onClick={(e) => handleMenuClick(e, recent.id)}
-                      className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
-                      aria-label={`More options for ${recent.name}`}
-                    >
-                      <span className="material-symbols-outlined text-[14px] leading-none select-none">
-                        more_horiz
-                      </span>
-                    </button>
-                  </div>
-                ))
-              )}
-              {sectionStates["recent-section"]?.isSuccess &&
-                mockRecent.length === 0 && (
-                  <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
-                    No recent pages
-                  </div>
+                      </button>
+                    </div>
+                  ))
                 )}
+                {sectionStates["recent-section"]?.isSuccess &&
+                  mockRecent.length === 0 && (
+                    <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
+                      No recent pages
+                    </div>
+                  )}
+              </div>
             </div>
           </div>
         </div>
@@ -3799,18 +3781,14 @@ const Sidebar = () => {
               </span>
             </div>
             <button
-              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 opacity-0 group-hover:opacity-100"
+              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#787672] dark:text-[#9A958E] hover:text-[#181817] dark:hover:text-[#EDEDED] opacity-0 group-hover:opacity-100"
               title="New Chat"
               onClick={(e) => {
                 e.stopPropagation();
                 handleStartNewChat();
               }}
             >
-              <HugeiconsIcon
-                icon={BubbleChatNotificationIcon}
-                size={14}
-                className="select-none leading-none"
-              />
+              <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
             </button>
           </div>
           <div
@@ -3825,12 +3803,8 @@ const Sidebar = () => {
                 onClick={handleStartNewChat}
                 className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
               >
-                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-400 dark:text-gray-500 group-hover:text-black dark:group-hover:text-white transition-colors">
-                  <HugeiconsIcon
-                    icon={BubbleChatNotificationIcon}
-                    size={15}
-                    className="select-none leading-none"
-                  />
+                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E] group-hover:text-[#181817] dark:group-hover:text-[#EDEDED] transition-colors">
+                  <NewChatIcon className="w-[17px] h-[17px] leading-none select-none" />
                 </div>
                 <span>New Chat</span>
               </button>
@@ -3869,13 +3843,8 @@ const Sidebar = () => {
                               }}
                             >
                               <div className="flex items-center gap-2 overflow-hidden w-full">
-                                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-500 dark:text-[#9e9b95]">
-                                  <HugeiconsIcon
-                                    icon={BubbleChatNotificationIcon}
-                                    size={15}
-                                    strokeWidth={1.8}
-                                    className="leading-none text-current select-none"
-                                  />
+                                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                                  <ChatBubbleIcon className="w-[17px] h-[17px] leading-none text-current select-none" />
                                 </div>
                                 <span className="truncate leading-[18px]">
                                   {session.title || "Untitled Chat"}

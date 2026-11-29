@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loading03Icon } from 'hugeicons-react';
+import PageIcon from './PageIcon';
 
 const ActionModal = ({
   isOpen,
@@ -143,7 +144,7 @@ const ActionModal = ({
                             : 'text-[#7d7a75] dark:text-[#ada9a3] hover:text-[#2c2c2b] dark:hover:text-[#f0efed]'
                         }`}
                       >
-                        <span className="material-symbols-outlined text-[15px] leading-none select-none">description</span>
+                        <PageIcon size={17} className="shrink-0 select-none" />
                         <span>Document</span>
                       </button>
                       <button 

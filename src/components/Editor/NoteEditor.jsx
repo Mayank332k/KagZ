@@ -29,6 +29,7 @@ import { pagesAPI, chatAPI } from "../../services/api";
 import ActionModal from "../UI/ActionModal";
 import ActionListbox from "../UI/ActionListbox";
 import LocationDropdown from "../UI/LocationDropdown";
+import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import { useToast } from "../../context/ToastContext";
 import { validateAiInput, handleApiSizeError, validatePageContent } from "../../utils/aiValidation";
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -1745,10 +1746,10 @@ const NoteEditor = () => {
           <button
             onClick={() => setIsMobileSidebarOpen(true)}
             aria-label="Open sidebar"
-            className="md:hidden flex items-center justify-center shrink-0 w-7 h-7 rounded-[6px] text-[#7d7a75] hover:text-[#2c2c2b] dark:text-[#a19e99] dark:hover:text-[#f0efed] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
+            className="md:hidden flex items-center justify-center shrink-0 w-7 h-7 rounded-[6px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
             title="Open sidebar"
           >
-            <span className="material-symbols-outlined text-[20px] leading-none select-none text-current" aria-hidden="true">menu</span>
+            <SidebarToggleIcon isOpen={false} size={20} className="shrink-0 select-none text-current" />
           </button>
           <button
             onClick={() => navigate(-1)}

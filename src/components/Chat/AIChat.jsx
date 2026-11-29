@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useContext, useLayoutEffect, useMemo, useCallback } from 'react';
 import { ChevronRight, ChevronDown, Plus, Brain } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Edit03Icon, Copy01Icon, File02Icon, Cancel01Icon, Brain03Icon, AddCircleHalfDotIcon, ExpandIcon, SidebarRightIcon, LayoutAlignLeftIcon, LimitationIcon, Add01Icon, LeftToRightListBulletIcon, BookOpen02Icon, ArrowDown01Icon, QuillWrite01Icon, Attachment01Icon, Globe02Icon } from '@hugeicons/core-free-icons';
+import { Edit03Icon, Cancel01Icon, Brain03Icon, ExpandIcon, LimitationIcon, Add01Icon, LeftToRightListBulletIcon, BookOpen02Icon, ArrowDown01Icon, QuillWrite01Icon, Attachment01Icon, Globe02Icon } from '@hugeicons/core-free-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ChatContext, ChatStreamContext } from '../../context/ChatContextDefinition';
@@ -12,6 +12,10 @@ import { chatAPI } from '../../services/api';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 import MarkdownRenderer from '../UI/MarkdownRenderer';
+import CopyIcon from '../UI/CopyIcon';
+import NewChatIcon from '../UI/NewChatIcon';
+import PageIcon from '../UI/PageIcon';
+import SidebarToggleIcon from '../UI/SidebarToggleIcon';
 import InteractiveChoiceCard, { parseInlineMarkdown } from './InteractiveChoiceCard';
 import WorkingProcessAccordion, { formatDuration, PerCharShimmer } from './WorkingProcessAccordion';
 import { parseThoughtAndContent } from '../../utils/thoughtParser';
@@ -160,7 +164,7 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
       return <HugeiconsIcon icon={Brain03Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
     }
     if (!item.isWeb && (item.domain === 'workspace' || item.pageId || item.type === 'note')) {
-      return <HugeiconsIcon icon={File02Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
+      return <PageIcon size={18} className="select-none text-current" />;
     }
     // Web search: Clean web globe icon
     return <HugeiconsIcon icon={Globe02Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
@@ -460,7 +464,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
             check
           </span>
         ) : (
-          <HugeiconsIcon icon={Copy01Icon} size={14.5} className="select-none" />
+          <CopyIcon size={15} className="select-none" />
         )}
       </button>
 
@@ -700,7 +704,7 @@ const UserMessageActions = ({ content, timestamp }) => {
             check
           </span>
         ) : (
-          <HugeiconsIcon icon={Copy01Icon} size={14} className="select-none" />
+          <CopyIcon size={14.5} className="select-none" />
         )}
       </button>
     </div>
@@ -987,7 +991,7 @@ const ChatMessageItem = React.memo(({
         <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[20px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
           {msg.pageContext?.title && (
             <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
-              <span className="material-symbols-outlined text-[14px] leading-none text-current">description</span>
+              <PageIcon size={16} className="shrink-0 text-current select-none" />
               <span className="truncate max-w-[220px]">{msg.pageContext.title}</span>
             </div>
           )}
@@ -999,7 +1003,11 @@ const ChatMessageItem = React.memo(({
                   style={{ color: tool.iconColor || '#007AFF' }}
                 >
                   {tool.icon && (
-                    <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
+                    typeof tool.icon === 'function' ? (
+                      <tool.icon size={14} className="shrink-0" />
+                    ) : (
+                      <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
+                    )
                   )}
                   <span>{tool.label}</span>
                 </span>
@@ -1177,7 +1185,7 @@ const RightPanelMessageItem = React.memo(({
         <div className="message-bubble-user">
           {msg.pageContext?.title && (
             <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
-              <span className="material-symbols-outlined text-[14px] leading-none text-current">description</span>
+              <PageIcon size={16} className="shrink-0 text-current select-none" />
               <span className="truncate max-w-[220px]">{msg.pageContext.title}</span>
             </div>
           )}
@@ -1189,7 +1197,11 @@ const RightPanelMessageItem = React.memo(({
                   style={{ color: tool.iconColor || '#007AFF' }}
                 >
                   {tool.icon && (
-                    <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
+                    typeof tool.icon === 'function' ? (
+                      <tool.icon size={14} className="shrink-0" />
+                    ) : (
+                      <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
+                    )
                   )}
                   <span>{tool.label}</span>
                 </span>
@@ -2006,7 +2018,7 @@ const ChatComposer = ({
           {attachedPage && (
             <div className="flex items-center gap-1.5 mb-2 px-1 flex-wrap">
               <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.08] text-[13px] font-medium text-gray-600 dark:text-neutral-300 transition-colors select-none group max-w-full">
-                <HugeiconsIcon icon={File02Icon} size={15} className="shrink-0 text-gray-400 dark:text-neutral-400" />
+                <PageIcon size={17} className="shrink-0 text-gray-400 dark:text-neutral-400" />
                 <span className="max-w-[260px] truncate leading-tight">
                   {attachedPage.title || "Untitled"}
                 </span>
@@ -2200,7 +2212,7 @@ const ChatComposer = ({
           {attachedPage && (
             <div className="flex items-center gap-1.5 mb-2 pt-0.5 flex-wrap">
               <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.08] text-[13px] font-medium text-gray-600 dark:text-neutral-300 transition-colors select-none group max-w-full">
-                <HugeiconsIcon icon={File02Icon} size={15} className="shrink-0 text-gray-400 dark:text-neutral-400" />
+                <PageIcon size={17} className="shrink-0 text-gray-400 dark:text-neutral-400" />
                 <span className="max-w-[260px] truncate leading-tight">
                   {attachedPage.title || "Untitled"}
                 </span>
@@ -2680,7 +2692,7 @@ const AIChat = ({ isRightPanel = false }) => {
                 title="New Chat"
                 aria-label="New Chat"
               >
-                <HugeiconsIcon icon={AddCircleHalfDotIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                <NewChatIcon size={18} className="shrink-0 select-none text-current" />
               </button>
 
               <button
@@ -2820,13 +2832,13 @@ const AIChat = ({ isRightPanel = false }) => {
                   onMouseEnter={() => {
                     if (isSidebarCollapsed) peekSidebar?.();
                   }}
-                  className={`w-8 h-8 items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
+                  className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
                     !isMobileSidebarOpen ? 'flex' : 'hidden'
                   } ${isSidebarCollapsed ? 'md:flex' : 'md:hidden'}`}
                   title="Open sidebar"
                   aria-label="Open sidebar"
                 >
-                  <HugeiconsIcon icon={LayoutAlignLeftIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                  <SidebarToggleIcon isOpen={false} size={20} className="shrink-0 select-none text-current" />
                 </button>
               )}
 
@@ -2860,7 +2872,7 @@ const AIChat = ({ isRightPanel = false }) => {
                         }}
                         className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-[13px] text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-left cursor-pointer"
                       >
-                        <HugeiconsIcon icon={AddCircleHalfDotIcon} size={16} className="shrink-0 text-gray-500 dark:text-gray-400" />
+                        <NewChatIcon size={16} className="shrink-0 text-gray-500 dark:text-gray-400" />
                         <span className="font-medium">New Chat</span>
                       </button>
 
@@ -2921,11 +2933,11 @@ const AIChat = ({ isRightPanel = false }) => {
               <button
                 type="button"
                 onClick={handleDockToSidebar}
-                className="hidden md:flex w-8 h-8 items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="hidden md:flex w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 title="Open in Sidebar"
                 aria-label="Open in Sidebar"
               >
-                <HugeiconsIcon icon={SidebarRightIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                <SidebarToggleIcon isOpen={false} side="right" size={20} className="shrink-0 select-none text-current" />
               </button>
 
               <button
@@ -2935,7 +2947,7 @@ const AIChat = ({ isRightPanel = false }) => {
                 title="New Chat"
                 aria-label="New Chat"
               >
-                <HugeiconsIcon icon={AddCircleHalfDotIcon} size={19} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                <NewChatIcon size={19} className="shrink-0 select-none text-current" />
               </button>
             </div>
           </div>

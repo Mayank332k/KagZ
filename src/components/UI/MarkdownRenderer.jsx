@@ -350,6 +350,83 @@ const MarkdownComponents = {
 const remarkPluginsList = [remarkGfm, remarkMath];
 const rehypePluginsList = [rehypeRaw, rehypeKatex];
 
+const SKIP_STREAM_WRAP_TAGS = new Set([
+  'pre',
+  'code',
+  'kbd',
+  'samp',
+  'script',
+  'style',
+  'svg',
+  'math',
+  'textarea',
+  'select',
+  'option',
+  'button',
+]);
+
+const CONTAINER_ONLY_TAGS = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr']);
+const SKIP_STREAM_WRAP_CLASSES = ['katex', 'katex-display', 'katex-mathml', 'codeBlockContainer'];
+
+function shouldSkipStreamWrap(node) {
+  if (!node || node.type !== 'element') return false;
+  if (SKIP_STREAM_WRAP_TAGS.has(node.tagName)) return true;
+  const classList = node.properties?.className;
+  if (Array.isArray(classList)) {
+    return classList.some((cls) => SKIP_STREAM_WRAP_CLASSES.includes(cls));
+  }
+  if (typeof classList === 'string') {
+    return SKIP_STREAM_WRAP_CLASSES.some((cls) => classList.includes(cls));
+  }
+  return false;
+}
+
+function wrapStreamingWordsInHast(node) {
+  if (!node || !Array.isArray(node.children)) return;
+  if (node.type === 'element' && shouldSkipStreamWrap(node)) return;
+
+  const skipDirectTextWrap = node.type === 'element' && CONTAINER_ONLY_TAGS.has(node.tagName);
+  const nextChildren = [];
+
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i];
+    if (child.type === 'text') {
+      if (skipDirectTextWrap || !child.value || !/\S/.test(child.value)) {
+        nextChildren.push(child);
+        continue;
+      }
+      const parts = child.value.split(/(\s+)/);
+      for (let j = 0; j < parts.length; j++) {
+        const part = parts[j];
+        if (!part) continue;
+        if (/^\s+$/.test(part)) {
+          nextChildren.push({ type: 'text', value: part });
+        } else {
+          nextChildren.push({
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['stream-word-in'] },
+            children: [{ type: 'text', value: part }],
+          });
+        }
+      }
+    } else {
+      wrapStreamingWordsInHast(child);
+      nextChildren.push(child);
+    }
+  }
+
+  node.children = nextChildren;
+}
+
+function rehypeStreamingWordReveal() {
+  return (tree) => {
+    wrapStreamingWordsInHast(tree);
+  };
+}
+
+const streamingRehypePluginsList = [rehypeRaw, rehypeKatex, rehypeStreamingWordReveal];
+
 /**
  * Safely format plain-text keyboard shortcuts outside code blocks into <kbd> badges
  */
@@ -390,7 +467,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     <div className="markdown-content">
       <ReactMarkdown
         remarkPlugins={remarkPluginsList}
-        rehypePlugins={rehypePluginsList}
+        rehypePlugins={isStreaming ? streamingRehypePluginsList : rehypePluginsList}
         components={MarkdownComponents}
       >
         {processedContent}

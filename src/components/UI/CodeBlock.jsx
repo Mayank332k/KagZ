@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark, oneLight } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { useTheme } from "next-themes";
+import CopyIcon from "./CopyIcon";
 
 const LINE_COLLAPSE_THRESHOLD = 25;
 
@@ -72,20 +73,7 @@ const CodeBlock = React.memo(({ language, value }) => {
               <polyline points="20 6 9 17 4 12" />
             </svg>
           ) : (
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ opacity: 0.85 }}
-            >
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
+            <CopyIcon size={17} style={{ opacity: 0.85 }} />
           )}
         </button>
       </div>

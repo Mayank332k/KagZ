@@ -5,8 +5,8 @@ import {
   Telescope02Icon,
   Globe02Icon,
   Brain03Icon,
-  LibrariesIcon,
 } from '@hugeicons/core-free-icons';
+import WorkspaceIcon from '../UI/WorkspaceIcon';
 
 export const AVAILABLE_TOOLS = [
   {
@@ -41,7 +41,7 @@ export const AVAILABLE_TOOLS = [
     tag: '@workspace',
     label: 'Workspace notes',
     description: 'Browse and search your notes & files',
-    icon: LibrariesIcon,
+    icon: WorkspaceIcon,
     emoji: '📁',
     iconColor: '#9CA3AF',
   },
@@ -134,7 +134,11 @@ const ToolMentionMenu = ({
                 className="shrink-0 w-5 h-5 flex items-center justify-center select-none"
                 style={{ color: tool.iconColor }}
               >
-                <HugeiconsIcon icon={tool.icon} size={18} strokeWidth={1.8} />
+                {typeof tool.icon === 'function' ? (
+                  <tool.icon size={18} />
+                ) : (
+                  <HugeiconsIcon icon={tool.icon} size={18} strokeWidth={1.8} />
+                )}
               </span>
 
               {/* Title & Subtitle inline */}

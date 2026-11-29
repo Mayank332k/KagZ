@@ -3,18 +3,17 @@ import ReactDOM from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  LibrariesIcon,
   Folder01Icon,
-  File02Icon,
   ArrowRight01Icon,
   CheckmarkCircle01Icon,
 } from "@hugeicons/core-free-icons";
+import PageIcon from "./PageIcon";
+import WorkspaceIcon from "./WorkspaceIcon";
 
 const NodeIcon = ({ type, className = "", size = 15 }) => {
   if (type === "workspace") {
     return (
-      <HugeiconsIcon
-        icon={LibrariesIcon}
+      <WorkspaceIcon
         size={size}
         className={`text-gray-500 dark:text-neutral-400 shrink-0 ${className}`}
       />
@@ -30,8 +29,7 @@ const NodeIcon = ({ type, className = "", size = 15 }) => {
     );
   }
   return (
-    <HugeiconsIcon
-      icon={File02Icon}
+    <PageIcon
       size={size}
       className={`text-gray-400 dark:text-neutral-400 shrink-0 ${className}`}
     />

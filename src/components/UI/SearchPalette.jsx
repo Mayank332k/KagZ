@@ -5,12 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Search01Icon,
-  BubbleChatNotificationIcon,
-  LibrariesIcon,
-  Copy01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
-  File02Icon,
 } from '@hugeicons/core-free-icons';
 
 import { EditorContext } from '../../context/EditorContext';
@@ -18,6 +14,10 @@ import { ChatContext } from '../../context/ChatContextDefinition';
 import { useToast } from '../../context/ToastContext';
 import { chatAPI, pagesAPI } from '../../services/api';
 import MarkdownRenderer from './MarkdownRenderer';
+import ChatBubbleIcon from './ChatBubbleIcon';
+import CopyIcon from './CopyIcon';
+import PageIcon from './PageIcon';
+import WorkspaceIcon from './WorkspaceIcon';
 
 const springConfig = {
   type: 'spring',
@@ -366,14 +366,14 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
   const getItemIcon = (type) => {
     switch (type) {
       case 'workspace':
-        return <HugeiconsIcon icon={LibrariesIcon} size={16} className="text-neutral-500 shrink-0 select-none" />;
+        return <WorkspaceIcon size={17} className="text-neutral-500 shrink-0 select-none" />;
       case 'folder':
         return <span className="material-symbols-outlined text-[17px] leading-none select-none text-neutral-500 shrink-0">folder</span>;
       case 'chat':
-        return <HugeiconsIcon icon={BubbleChatNotificationIcon} size={16} className="text-neutral-500 shrink-0 select-none" />;
+        return <ChatBubbleIcon size={16} className="text-neutral-500 shrink-0 select-none" />;
       case 'page':
       default:
-        return <HugeiconsIcon icon={File02Icon} size={16} className="text-neutral-500 shrink-0 select-none" />;
+        return <PageIcon size={17} className="text-neutral-500 shrink-0 select-none" />;
     }
   };
 
@@ -525,7 +525,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                       title="Copy link"
                       aria-label="Copy link"
                     >
-                      <HugeiconsIcon icon={Copy01Icon} size={13} />
+                      <CopyIcon size={13.5} className="select-none" />
                     </button>
                   )}
 
@@ -589,7 +589,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                   ) : activeItem.type === 'chat' ? (
                     <div className="flex flex-col gap-2.5 py-6 items-center justify-center text-center my-auto">
                       <div className="w-10 h-10 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center text-[#8E8B86] dark:text-[#a09d96]">
-                        <HugeiconsIcon icon={BubbleChatNotificationIcon} size={20} />
+                        <ChatBubbleIcon size={20} className="select-none" />
                       </div>
                       <h4 className="text-[14.5px] font-medium text-[#181817] dark:text-[#f7f6f4] px-4 truncate max-w-full">
                         {activeItem.title}
@@ -610,7 +610,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                     <div className="flex flex-col gap-2.5">
                       <div className="flex items-center gap-2.5">
                         <div className="w-8 h-8 rounded-[8px] bg-black/[0.04] dark:bg-white/[0.08] flex items-center justify-center text-[#8E8B86] dark:text-[#a09d96] shrink-0">
-                          <HugeiconsIcon icon={LibrariesIcon} size={18} />
+                          <WorkspaceIcon size={18} className="select-none" />
                         </div>
                         <div className="min-w-0 pr-14">
                           <h3 className="text-[16px] font-semibold text-[#181817] dark:text-[#f7f6f4] tracking-[-0.015em] leading-snug truncate">
@@ -649,7 +649,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                   ) : (
                     <div className="flex flex-col gap-2.5 py-6 items-center justify-center text-center my-auto">
                       <div className="w-10 h-10 rounded-full bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-center text-[#8E8B86] dark:text-[#a09d96]">
-                        <HugeiconsIcon icon={LibrariesIcon} size={20} />
+                        <WorkspaceIcon size={20} className="select-none" />
                       </div>
                       <h4 className="text-[14.5px] font-medium text-[#181817] dark:text-[#f7f6f4] px-4 truncate max-w-full">
                         {activeItem.title}
