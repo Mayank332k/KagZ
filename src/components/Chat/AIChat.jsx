@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useContext, useLayoutEffect, useMemo, useCallback } from 'react';
 import { ChevronRight, ChevronDown, Plus, Brain } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Edit03Icon, Cancel01Icon, Brain03Icon, ExpandIcon, LimitationIcon, Add01Icon, LeftToRightListBulletIcon, BookOpen02Icon, ArrowDown01Icon, QuillWrite01Icon, Attachment01Icon, Globe02Icon } from '@hugeicons/core-free-icons';
+import { Edit03Icon, Cancel01Icon, Brain03Icon, ExpandIcon, LimitationIcon, Add01Icon, LeftToRightListBulletIcon, BookOpen02Icon, QuillWrite01Icon, Attachment01Icon, Globe02Icon } from '@hugeicons/core-free-icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ChatContext, ChatStreamContext } from '../../context/ChatContextDefinition';
@@ -10,10 +10,13 @@ import { useToast } from '../../context/ToastContext';
 import { useAuth } from '../../hooks/useAuth';
 import { chatAPI } from '../../services/api';
 import { useChatScroll } from '../../hooks/useChatScroll';
+import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 import MarkdownRenderer from '../UI/MarkdownRenderer';
 import CopyIcon from '../UI/CopyIcon';
 import NewChatIcon from '../UI/NewChatIcon';
+import DownArrowIcon from '../UI/DownArrowIcon';
+import UpArrowIcon from '../UI/UpArrowIcon';
 import PageIcon from '../UI/PageIcon';
 import SidebarToggleIcon from '../UI/SidebarToggleIcon';
 import InteractiveChoiceCard, { parseInlineMarkdown } from './InteractiveChoiceCard';
@@ -1478,6 +1481,79 @@ const ModelPreviewCard = ({ model, side = 'right' }) => {
   );
 };
 
+const MEMORY_RING_RADIUS = 7;
+const MEMORY_RING_CIRCUMFERENCE = 2 * Math.PI * MEMORY_RING_RADIUS;
+
+const MemoryUsageRing = ({ memoryStatus, className = 'w-7 h-7' }) => {
+  const usedWords = Number(memoryStatus?.usedWords);
+  const maxWords = Number(memoryStatus?.maxWords);
+  const hasWordData = Number.isFinite(usedWords) && Number.isFinite(maxWords) && maxWords > 0;
+
+  const rawPercent =
+    memoryStatus?.usagePercent != null
+      ? Number(memoryStatus.usagePercent)
+      : hasWordData
+        ? Math.round((usedWords / maxWords) * 100)
+        : memoryStatus?.remainingPercent != null
+          ? 100 - Number(memoryStatus.remainingPercent)
+          : null;
+
+  if (!Number.isFinite(rawPercent)) return null;
+
+  const percent = Math.max(0, Math.min(100, rawPercent));
+  const dashOffset = MEMORY_RING_CIRCUMFERENCE * (1 - percent / 100);
+
+  const toneClass =
+    percent > 95
+      ? 'text-[#FF3B30] dark:text-[#FF453A]'
+      : percent > 60
+        ? 'text-[#FFCC00] dark:text-[#FFD60A]'
+        : 'text-[#007AFF] dark:text-[#0A84FF]';
+
+  return (
+    <div
+      role="progressbar"
+      aria-label={`Memory: ${percent}% used`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      className={`${className} group/mem relative flex items-center justify-center shrink-0 select-none ${toneClass}`}
+    >
+      <div
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/mem:opacity-100 group-hover/mem:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums"
+      >
+        Memory {percent}%
+      </div>
+      <svg viewBox="0 0 20 20" className="w-[17px] h-[17px] -rotate-90" aria-hidden="true">
+        <circle
+          cx="10"
+          cy="10"
+          r={MEMORY_RING_RADIUS}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          className="text-black/[0.1] dark:text-white/[0.14]"
+        />
+        {percent > 0 && (
+          <circle
+            cx="10"
+            cy="10"
+            r={MEMORY_RING_RADIUS}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeDasharray={MEMORY_RING_CIRCUMFERENCE}
+            strokeDashoffset={dashOffset}
+            className="transition-[stroke-dashoffset,color] duration-300 ease-out"
+          />
+        )}
+      </svg>
+    </div>
+  );
+};
+
 const ChatComposer = ({
   textareaRef,
   query,
@@ -1488,6 +1564,7 @@ const ChatComposer = ({
   dismissedChoiceId,
   setDismissedChoiceId,
   isRightPanel = false,
+  onComposerFocus = null,
 }) => {
   const {
     messages = [],
@@ -1502,6 +1579,7 @@ const ChatComposer = ({
     isResponseWriting,
   } = useContext(ChatContext);
   const { activePage } = useContext(EditorContext);
+  const { memory: memoryStatus } = useAuth() || {};
   const { showToast } = useToast();
   const [attachedPage, setAttachedPage] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -2063,7 +2141,7 @@ const ChatComposer = ({
                 const val = e.target.value;
                 setQuery(val);
                 if (textareaRef.current) {
-                  textareaRef.current.style.height = '24.5px';
+                  textareaRef.current.style.height = '23px';
                   if (val.trim() !== '') {
                     textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
                   }
@@ -2091,6 +2169,8 @@ const ChatComposer = ({
                 }
               }}
               onKeyDown={onKeyDown}
+              onFocus={onComposerFocus}
+              enterKeyHint="send"
               placeholder={
                 activeChoicePrompt
                   ? "Or reply directly..."
@@ -2102,8 +2182,8 @@ const ChatComposer = ({
               }
               rows={1}
               autoFocus
-              className="flex-1 bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 py-0 custom-scrollbar min-h-[24.5px] max-h-[180px] self-center"
-              style={{ height: '24.5px' }}
+              className="flex-1 bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 py-0 custom-scrollbar min-h-[23px] max-h-[180px] self-center"
+              style={{ height: '23px' }}
             />
 
             {/* Action Icon on right inside box */}
@@ -2146,9 +2226,7 @@ const ChatComposer = ({
                   className="w-[28px] h-[28px] rounded-[6px] flex items-center justify-center text-[#9c9a94] dark:text-[#7e7c76] hover:text-gray-900 dark:hover:text-white disabled:opacity-30 disabled:hover:text-[#9c9a94] dark:disabled:hover:text-[#7e7c76] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
                   title="Send message (Enter)"
                 >
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-                    <path d="M13 3.5V8.5C13 9.60457 12.1046 10.5 11 10.5H3.5M3.5 10.5L6.5 7.5M3.5 10.5L6.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
+                  <UpArrowIcon size={17} className="shrink-0 select-none text-current" />
                 </button>
               )}
             </div>
@@ -2190,6 +2268,8 @@ const ChatComposer = ({
               >
                 <Brain size={17} strokeWidth={1.75} className="shrink-0" />
               </button>
+
+              <MemoryUsageRing memoryStatus={memoryStatus} className="w-7 h-7" />
             </div>
 
             {/* Center Disclaimer: absolutely centered for 100% true horizontal center */}
@@ -2299,6 +2379,8 @@ const ChatComposer = ({
                   }
                 }}
                 onKeyDown={onKeyDown}
+                onFocus={onComposerFocus}
+                enterKeyHint="send"
                 placeholder={
                   activeChoicePrompt
                     ? "Or reply directly..."
@@ -2362,6 +2444,8 @@ const ChatComposer = ({
                   className="shrink-0" 
                 />
               </button>
+
+              <MemoryUsageRing memoryStatus={memoryStatus} className="w-8 h-8" />
             </div>
 
             {/* Right Controls */}
@@ -2405,12 +2489,7 @@ const ChatComposer = ({
                   disabled={!query.trim()}
                   className="w-[38px] h-[38px] rounded-full bg-[#9CA3AF] dark:bg-white flex items-center justify-center text-white dark:text-black hover:bg-[#6B7280] dark:hover:bg-gray-200 disabled:opacity-40 transition-colors shadow-sm ml-1 cursor-pointer"
                 >
-                  <span
-                    className="material-symbols-outlined text-[19.5px] leading-none select-none"
-                    style={{ fontVariationSettings: "'wght' 350, 'opsz' 20" }}
-                  >
-                    arrow_upward
-                  </span>
+                  <UpArrowIcon size={20} className="select-none text-current" />
                 </button>
               )}
             </div>
@@ -2571,7 +2650,7 @@ const AIChat = ({ isRightPanel = false }) => {
   useEffect(() => {
     if (textareaRef.current) {
       if (messages.length > 0) {
-        textareaRef.current.style.height = '24.5px';
+        textareaRef.current.style.height = '23px';
         if (query.trim() !== '') {
           textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
         }
@@ -2583,6 +2662,8 @@ const AIChat = ({ isRightPanel = false }) => {
       }
     }
   }, [query, messages.length]);
+
+  useKeyboardInset();
 
   const {
     showScrollButton,
@@ -2598,6 +2679,23 @@ const AIChat = ({ isRightPanel = false }) => {
     hasMore,
     fetchMoreMessages,
   });
+
+  // Mobile: after the keyboard opens, keep the newest turn above the lifted
+  // composer instead of leaving it hidden behind the keyboard.
+  const handleComposerFocus = useCallback(() => {
+    if (typeof window === 'undefined' || window.innerWidth >= 768) return;
+
+    window.setTimeout(() => {
+      const container = chatScrollRef.current;
+      if (!container) return;
+
+      const distanceFromBottom =
+        container.scrollHeight - container.scrollTop - container.clientHeight;
+      if (distanceFromBottom < 160) {
+        scrollToBottom('auto');
+      }
+    }, 280);
+  }, [scrollToBottom]);
 
   const [choiceSelectedIndex, setChoiceSelectedIndex] = useState(-1);
 
@@ -2784,7 +2882,7 @@ const AIChat = ({ isRightPanel = false }) => {
                   title="Scroll to bottom"
                   aria-label="Scroll to bottom"
                 >
-                  <HugeiconsIcon icon={ArrowDown01Icon} size={20} strokeWidth={2.2} className="select-none text-current" />
+                  <DownArrowIcon size={20} className="select-none text-current" />
                 </motion.button>
               )}
             </AnimatePresence>
@@ -2798,6 +2896,7 @@ const AIChat = ({ isRightPanel = false }) => {
               dismissedChoiceId={dismissedChoiceId}
               setDismissedChoiceId={setDismissedChoiceId}
               isRightPanel={isRightPanel}
+              onComposerFocus={handleComposerFocus}
             />
           </div>
 
@@ -2990,6 +3089,7 @@ const AIChat = ({ isRightPanel = false }) => {
                     dismissedChoiceId={dismissedChoiceId}
                     setDismissedChoiceId={setDismissedChoiceId}
                     isRightPanel={isRightPanel}
+                    onComposerFocus={handleComposerFocus}
                   />
                 </div>
               </div>
@@ -3007,6 +3107,7 @@ const AIChat = ({ isRightPanel = false }) => {
                     dismissedChoiceId={dismissedChoiceId}
                     setDismissedChoiceId={setDismissedChoiceId}
                     isRightPanel={isRightPanel}
+                    onComposerFocus={handleComposerFocus}
                   />
                 </div>
               </div>
@@ -3073,7 +3174,7 @@ const AIChat = ({ isRightPanel = false }) => {
                         title="Scroll to bottom"
                         aria-label="Scroll to bottom"
                       >
-                        <HugeiconsIcon icon={ArrowDown01Icon} size={20} strokeWidth={2.2} className="select-none text-current" />
+                        <DownArrowIcon size={20} className="select-none text-current" />
                       </motion.button>
                     )}
                   </AnimatePresence>
@@ -3087,6 +3188,7 @@ const AIChat = ({ isRightPanel = false }) => {
                     dismissedChoiceId={dismissedChoiceId}
                     setDismissedChoiceId={setDismissedChoiceId}
                     isRightPanel={isRightPanel}
+                    onComposerFocus={handleComposerFocus}
                   />
                 </div>
               </div>
