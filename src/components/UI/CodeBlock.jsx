@@ -44,10 +44,20 @@ const CodeBlock = React.memo(({ language, value }) => {
     <div className={`codeBlockContainer ${isLight ? "codeBlockLight" : ""}`}>
       <div className="codeHeader">
         <div className="codeLang" style={{ fontFamily: "var(--ui-font)" }}>
-          <span style={{ opacity: 0.8, fontSize: "17px", color: headerTextColor, fontWeight: "500" }}>
-            {"{/}"}
-          </span>
-          <span style={{ opacity: 0.8, fontSize: "13.5px", color: headerTextColor, fontWeight: "400", fontFamily: "var(--ui-font)" }}>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={headerTextColor}
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ opacity: 0.5 }}
+          >
+            <path d="M5 6.500 11 12l-6 5.500M13.500 18H20" />
+          </svg>
+          <span style={{ opacity: 0.8, fontSize: "12px", color: headerTextColor, fontWeight: "400", fontFamily: "var(--ui-font)" }}>
             {language || "code"}
           </span>
         </div>
