@@ -58,6 +58,41 @@ export function resolveStateType(type, text) {
 }
 
 /**
+ * Returns a compact 1-2 word live status label for a running tool step or status.
+ */
+export function getCompactActionLabel({ step, fallbackStep, status, stateType } = {}) {
+  const target = step || fallbackStep;
+  const tool = (target?.tool || '').toLowerCase();
+  const action = (target?.action || '').toLowerCase();
+  const sType = (target?.stateType || stateType || '').toLowerCase();
+  const rawStatus = typeof status === 'string' ? status.trim().toLowerCase() : '';
+
+  if (tool === 'user_memory' || sType === 'memory' || sType === 'remembering') {
+    if (action === 'save' || sType === 'memory' || /\b(?:memoriz|saving|updated memory)\b/.test(rawStatus)) {
+      return 'Memorizing';
+    }
+    if (action === 'forget' || /\bforget/.test(rawStatus)) {
+      return 'Forgetting';
+    }
+    return 'Remembering';
+  }
+  if (tool === 'web_search' || sType === 'web_search') return 'Searching';
+  if (tool === 'search_workspace' || sType === 'workspace_search') return 'Searching';
+  if (tool === 'deep_research' || sType === 'deep_research' || sType === 'research') return 'Researching';
+  if (tool === 'manage_tasks' || sType === 'task_management') return 'Managing Task';
+  if (tool === 'kagz_info') return 'Checking';
+  if (tool === 'ask_user') return 'Asking';
+
+  if (sType === 'reconnecting' || /\breconnect/.test(rawStatus)) return 'Reconnecting';
+  if (/\bwrit/.test(rawStatus)) return 'Writing';
+  if (/\bread/.test(rawStatus)) return 'Reading';
+  if (/\bsearch/.test(rawStatus)) return 'Searching';
+  if (/\bremember|recall/.test(rawStatus)) return 'Remembering';
+
+  return 'Working';
+}
+
+/**
  * Parses <think>...</think>, <thought>...</thought>, <thinking>...</thinking>,
  * <reasoning>...</reasoning>, <plan>...</plan> tags from content.
  * Gracefully handles unclosed tags during active streaming and strips

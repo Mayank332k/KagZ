@@ -11,7 +11,6 @@ import { useAuth } from '../../hooks/useAuth';
 import { chatAPI } from '../../services/api';
 import { useChatScroll } from '../../hooks/useChatScroll';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
-import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 import MarkdownRenderer from '../UI/MarkdownRenderer';
 import CopyIcon from '../UI/CopyIcon';
 import NewChatIcon from '../UI/NewChatIcon';
@@ -617,43 +616,6 @@ const resolveStateType = (type, text) => {
   return 'thinking';
 };
 
-const ThinkingAnimation = ({ status, stateType = 'thinking', startedAt }) => {
-  // Live timer for working duration
-  const [elapsed, setElapsed] = useState(() => {
-    if (startedAt) return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-    return 1;
-  });
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const now = Date.now();
-      const start = startedAt || now;
-      setElapsed(Math.max(1, Math.round((now - start) / 1000)));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [startedAt]);
-
-  const trimmedStatus = typeof status === 'string' ? status.trim() : '';
-
-  // Keep the random words running through generic "thinking" state events too.
-  // They stop only when a real action/status event arrives (tool call, search,
-  // research step, etc.) or when actual content starts streaming.
-  const isGenericStatus = trimmedStatus.length === 0
-    || /^(?:thinking|reasoning|working|processing|analy[sz]ing|pondering|generating|preparing|warming\s+up|getting\s+ready|let\s+me\s+think|hmm+|one\s+moment|just\s+a\s+moment|on\s+it)\b/i.test(trimmedStatus);
-  const showRandomWord = isGenericStatus;
-  const randomWord = useRotatingThinkingWord(showRandomWord);
-
-  const displayLabel = showRandomWord
-    ? (randomWord || 'Thinking')
-    : trimmedStatus;
-
-  return (
-    <div className="my-1.5 min-h-[26px] flex items-center text-neutral-500 dark:text-[#8e8b86] select-none" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
-      <PerCharShimmer text={displayLabel} className="text-[14px] sm:text-[14.5px] font-light tracking-[-0.01em]" />
-    </div>
-  );
-};
-
 const UserMessageActions = ({ content, timestamp }) => {
   const { setQuery } = useContext(ChatContext);
   const [copied, setCopied] = useState(false);
@@ -1033,8 +995,8 @@ const ChatMessageItem = React.memo(({
       className={`flex flex-col items-start group/msg w-full ${isLatest ? 'min-h-[calc(100%-120px)]' : ''}`}
     >
       <div className="bg-transparent text-gray-800 dark:text-gray-200 text-[15px] py-0.5 max-w-[100%] leading-relaxed w-full min-w-0">
-        {/* Instant seamless switch between ThinkingAnimation and WorkingProcessAccordion */}
-        {hasWorkingProcess ? (
+        {/* Continuous unified thinking + tool header with traveling chevron */}
+        {(hasWorkingProcess || (finalContent === '' && isLatestStreaming)) && (
           <WorkingProcessAccordion
             steps={msg.workingSteps}
             sources={msg.sources}
@@ -1050,9 +1012,7 @@ const ChatMessageItem = React.memo(({
             onOpenSources={openSources}
             stoppedByUser={Boolean(msg.stoppedByUser)}
           />
-        ) : finalContent === '' && isLatestStreaming ? (
-          <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
-        ) : null}
+        )}
 
         {finalContent && (
           <div className="text-[15px] leading-relaxed">
@@ -1227,8 +1187,8 @@ const RightPanelMessageItem = React.memo(({
       className={`message-row assistant group/msg w-full ${isLatest ? 'min-h-[calc(100vh-280px)]' : ''}`}
     >
       <div className="message-bubble-assistant w-full min-w-0">
-        {/* Instant seamless switch between ThinkingAnimation and WorkingProcessAccordion */}
-        {hasWorkingProcess ? (
+        {/* Continuous unified thinking + tool header with traveling chevron */}
+        {(hasWorkingProcess || (finalContent === '' && isLatestStreaming)) && (
           <WorkingProcessAccordion
             steps={msg.workingSteps}
             sources={msg.sources}
@@ -1244,9 +1204,7 @@ const RightPanelMessageItem = React.memo(({
             onOpenSources={openSources}
             stoppedByUser={Boolean(msg.stoppedByUser)}
           />
-        ) : finalContent === '' && isLatestStreaming ? (
-          <ThinkingAnimation status={msg.status} stateType={msg.stateType} startedAt={msg.startedAt} />
-        ) : null}
+        )}
 
         <div className="markdown-content">
           {finalContent && (

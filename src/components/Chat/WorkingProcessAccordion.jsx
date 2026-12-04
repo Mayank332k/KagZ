@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   ArrowRight01Icon,
@@ -12,6 +12,8 @@ import {
   Globe02Icon,
   WifiDisconnected01Icon,
 } from '@hugeicons/core-free-icons';
+import { getCompactActionLabel } from '../../utils/thoughtParser';
+import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 
 /**
  * Formats seconds into human-readable duration:
@@ -97,6 +99,139 @@ export const PerCharShimmer = ({ text, className = '' }) => {
     >
       {text}
     </span>
+  );
+};
+
+const SHIMMER_DURATION_MS = 2400;
+
+/**
+ * SmoothActionLabel:
+ * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
+ * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
+ */
+export const SmoothActionLabel = ({ text, className = '' }) => {
+  const measureRef = useRef(null);
+  const widthMV = useMotionValue(0);
+  const hasMeasuredRef = useRef(false);
+  const lastTargetWidthRef = useRef(0);
+  const animControlsRef = useRef(null);
+  const layerSeqRef = useRef(1);
+  const [layers, setLayers] = useState(() => ({
+    current: { id: 0, text: text || '', phaseDelay: '0ms', animateIn: false },
+    outgoing: null,
+  }));
+
+  useLayoutEffect(() => {
+    const el = measureRef.current;
+    if (!el) return undefined;
+
+    const applyTargetWidth = (instant = false) => {
+      const nextWidth = Math.ceil(el.getBoundingClientRect().width);
+      if (!hasMeasuredRef.current || instant) {
+        hasMeasuredRef.current = true;
+        lastTargetWidthRef.current = nextWidth;
+        animControlsRef.current?.stop();
+        widthMV.set(nextWidth);
+        return;
+      }
+      if (nextWidth === lastTargetWidthRef.current) return;
+      lastTargetWidthRef.current = nextWidth;
+      animControlsRef.current?.stop();
+      animControlsRef.current = animate(widthMV, nextWidth, {
+        type: 'spring',
+        stiffness: 280,
+        damping: 30,
+        mass: 0.75,
+      });
+    };
+
+    applyTargetWidth(false);
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(() => applyTargetWidth(false));
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    return undefined;
+  }, [text, widthMV]);
+
+  useEffect(() => () => {
+    animControlsRef.current?.stop();
+  }, []);
+
+  useEffect(() => {
+    const nextText = text || '';
+    let clearOutgoingTimer = null;
+    queueMicrotask(() => {
+      setLayers((prev) => {
+        if (prev.current.text === nextText) return prev;
+        const phaseMs = typeof performance !== 'undefined' ? Math.round(performance.now() % SHIMMER_DURATION_MS) : 0;
+        const id = layerSeqRef.current++;
+        return {
+          outgoing: prev.current,
+          current: {
+            id,
+            text: nextText,
+            phaseDelay: `-${phaseMs}ms`,
+            animateIn: true,
+          },
+        };
+      });
+    });
+
+    clearOutgoingTimer = setTimeout(() => {
+      setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
+    }, 260);
+
+    return () => {
+      if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);
+    };
+  }, [text]);
+
+  if (!text) return null;
+
+  return (
+    <>
+      <span
+        ref={measureRef}
+        aria-hidden="true"
+        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+      >
+        {text}
+      </span>
+      <motion.span
+        style={{ width: widthMV }}
+        className="relative inline-block overflow-hidden whitespace-nowrap align-middle max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px]"
+      >
+        <span aria-hidden="true" className={`invisible inline-block w-0 ${className}`}>
+          {'\u200B'}
+        </span>
+        {layers.outgoing && (
+          <span
+            key={`out-${layers.outgoing.id}`}
+            className="word-crossfade-out pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap"
+          >
+            <span
+              style={{ animationDelay: layers.outgoing.phaseDelay }}
+              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+            >
+              {layers.outgoing.text}
+            </span>
+          </span>
+        )}
+        <span
+          key={`in-${layers.current.id}`}
+          className={`${layers.current.animateIn ? 'word-crossfade-in' : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap`}
+        >
+          <span
+            style={{ animationDelay: layers.current.phaseDelay }}
+            className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+          >
+            {layers.current.text}
+          </span>
+        </span>
+      </motion.span>
+    </>
   );
 };
 
@@ -739,9 +874,88 @@ const WorkingProcessAccordion = ({
   };
 
   // Active running event during live streaming
-  const runningStep = useMemo(() => {
-    return visibleSteps.find((s) => s?.isLive || s?.status === 'running') || visibleSteps[visibleSteps.length - 1];
+  const activeRunningStep = useMemo(() => {
+    return visibleSteps.find((s) => s?.isLive || s?.status === 'running') || null;
   }, [visibleSteps]);
+
+  const runningStep = useMemo(() => {
+    return activeRunningStep || visibleSteps[visibleSteps.length - 1] || null;
+  }, [activeRunningStep, visibleSteps]);
+
+  const activeStepId = runningStep?.id || null;
+  const hasToolsOrSteps = visibleSteps.length > 0 || (Array.isArray(sources) && sources.length > 0) || Boolean(researchData);
+  const trimmedStatus = typeof status === 'string' ? status.trim() : '';
+  const isGenericStatus = trimmedStatus.length === 0
+    || /^(?:thinking|reasoning|working|processing|analy[sz]ing|pondering|generating|preparing|warming\s+up|getting\s+ready|let\s+me\s+think|hmm+|one\s+moment|just\s+a\s+moment|on\s+it)\b/i.test(trimmedStatus);
+  const showRotatingWord = !hasToolsOrSteps && isStreaming && !hasResponseArrived && isGenericStatus;
+  const rotatingWord = useRotatingThinkingWord(showRotatingWord);
+
+  const stepHeadlines = useMemo(() => {
+    if (!runningStep || !Array.isArray(runningStep.subSteps)) return [];
+    const out = [];
+    for (const sub of runningStep.subSteps) {
+      if (!sub || sub.tool) continue;
+      const rawTitle = typeof sub.title === 'string' && sub.title.trim()
+        ? sub.title.trim()
+        : typeof sub.text === 'string'
+          ? sub.text.replace(/^Read\s+/i, '').trim()
+          : '';
+      if (rawTitle && !out.includes(rawTitle)) {
+        out.push(rawTitle);
+        if (out.length >= 3) break;
+      }
+    }
+    return out;
+  }, [runningStep]);
+
+  const stepHasSources = Boolean(runningStep?.hasSources || stepHeadlines.length > 0);
+  const [revealedEventStepId, setRevealedEventStepId] = useState(null);
+  const [headlineState, setHeadlineState] = useState({ stepId: null, index: 0 });
+
+  useEffect(() => {
+    if (!activeStepId || !runningStep || hasResponseArrived || isExpanded) {
+      return undefined;
+    }
+
+    if (stepHasSources) {
+      if (stepHeadlines.length === 0) return undefined;
+      let cycleInterval = null;
+      const revealTimer = setTimeout(() => {
+        setHeadlineState({ stepId: activeStepId, index: 0 });
+        if (stepHeadlines.length > 1) {
+          cycleInterval = setInterval(() => {
+            setHeadlineState((prev) => (
+              prev.stepId === activeStepId
+                ? { stepId: activeStepId, index: (prev.index + 1) % stepHeadlines.length }
+                : { stepId: activeStepId, index: 0 }
+            ));
+          }, 1800);
+        }
+      }, 850);
+      return () => {
+        clearTimeout(revealTimer);
+        if (cycleInterval) clearInterval(cycleInterval);
+      };
+    }
+
+    const rawEvent = runningStep?.event;
+    const trimmedEvent = typeof rawEvent === 'string' ? rawEvent.replace(/>\s*$/, '').trim() : '';
+    const isMonologue = /^\s*(?:the\s+user|user\s+wants|i\s+need\s+to|let\s+me|things\s+in\s+one\s+turn)\b/i.test(trimmedEvent);
+    const compactStepLabel = getCompactActionLabel({
+      step: runningStep,
+      fallbackStep: runningStep,
+      status,
+      stateType,
+    });
+    if (!trimmedEvent || isMonologue || trimmedEvent === 'Working' || trimmedEvent === compactStepLabel) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setRevealedEventStepId(activeStepId);
+    }, 850);
+    return () => clearTimeout(timer);
+  }, [activeStepId, runningStep, stepHasSources, stepHeadlines, hasResponseArrived, isExpanded, status, stateType]);
 
   const activeLiveEvent = useMemo(() => {
     const raw = runningStep?.event || runningStep?.runningLabel || runningStep?.text || (status && !/^thinking(\.{1,3})?$/i.test(status.trim()) && !/^reasoning(\.{1,3})?$/i.test(status.trim()) ? status : null);
@@ -749,6 +963,46 @@ const WorkingProcessAccordion = ({
     const isMonologue = /^\s*(?:the\s+user|user\s+wants|i\s+need\s+to|let\s+me|things\s+in\s+one\s+turn)\b/i.test(raw.trim());
     return isMonologue ? 'Working' : raw.replace(/>\s*$/, '').trim();
   }, [runningStep, status]);
+
+  const activeLiveLabel = useMemo(() => {
+    if (showRotatingWord) {
+      return rotatingWord || 'Thinking';
+    }
+    if (!activeRunningStep) {
+      const statusOnly = getCompactActionLabel({ step: null, status, stateType });
+      if (statusOnly === 'Writing' || statusOnly === 'Reconnecting') {
+        return statusOnly;
+      }
+    }
+    if (stepHasSources) {
+      if (headlineState.stepId === activeStepId && stepHeadlines.length > 0) {
+        return `Reading "${stepHeadlines[headlineState.index % stepHeadlines.length]}"`;
+      }
+      return 'Reading';
+    }
+    if (activeStepId && revealedEventStepId === activeStepId && activeLiveEvent && activeLiveEvent !== 'Working') {
+      return activeLiveEvent;
+    }
+    return getCompactActionLabel({
+      step: activeRunningStep,
+      fallbackStep: visibleSteps[visibleSteps.length - 1],
+      status,
+      stateType,
+    });
+  }, [
+    showRotatingWord,
+    rotatingWord,
+    activeRunningStep,
+    stepHasSources,
+    headlineState,
+    activeStepId,
+    stepHeadlines,
+    revealedEventStepId,
+    activeLiveEvent,
+    visibleSteps,
+    status,
+    stateType,
+  ]);
 
   // Action text for running tool line when expanded during live execution (Image match!)
   const runningToolActionText = useMemo(() => {
@@ -919,39 +1173,27 @@ const WorkingProcessAccordion = ({
         <div className="w-full select-none text-left">
           {!isExpanded ? (
             <div className="w-full min-h-[26px] flex items-center max-w-full">
-              <LayoutGroup id="live-process-accordion">
-                <motion.button
-                  layout="position"
-                  type="button"
-                  onClick={() => setIsExpanded(true)}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#d1d1d6] select-none max-w-full min-w-0"
-                  title="Click to expand"
-                >
-                  <motion.span
-                    layout="position"
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    className="inline-flex items-center truncate whitespace-nowrap min-w-0 max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px]"
-                  >
-                    <PerCharShimmer
-                      text={activeLiveEvent}
-                      className="font-light tracking-[-0.01em]"
-                    />
-                  </motion.span>
-                  <motion.span
-                    layout="position"
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    className="inline-flex items-center ml-1.5 shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]"
-                  >
-                    <HugeiconsIcon
-                      icon={ArrowRight01Icon}
-                      size={14}
-                      strokeWidth={1.8}
-                      className="transition-transform duration-150 ease-out"
-                    />
-                  </motion.span>
-                </motion.button>
-              </LayoutGroup>
+              <button
+                type="button"
+                onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
+                className={`group/live relative inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
+                  hasToolsOrSteps ? 'cursor-pointer hover:text-[#d1d1d6]' : 'cursor-default'
+                } select-none max-w-full min-w-0`}
+                title={hasToolsOrSteps ? 'Click to expand' : undefined}
+              >
+                <SmoothActionLabel
+                  text={activeLiveLabel}
+                  className="font-light tracking-[-0.01em]"
+                />
+                <span className={`inline-flex items-center ml-1.5 shrink-0 text-[#8e8e93] ${hasToolsOrSteps ? 'group-hover/live:text-[#d1d1d6]' : ''}`}>
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={14}
+                    strokeWidth={1.8}
+                    className="transition-transform duration-150 ease-out"
+                  />
+                </span>
+              </button>
             </div>
           ) : (
             <div className="w-full">

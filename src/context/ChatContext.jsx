@@ -243,7 +243,7 @@ export const ChatProvider = ({ children }) => {
                 if (!prev) return prev;
                 const incomingSources = Array.isArray(event.data) ? event.data : [];
                 const prevSteps = Array.isArray(prev.workingSteps) ? [...prev.workingSteps] : [];
-                
+
                 // Attach source sub-steps to the active or latest search tool
                 const updatedSteps = prevSteps.map((s, idx) => {
                   const isMatch = s.isLive || idx === prevSteps.length - 1;
@@ -259,6 +259,7 @@ export const ChatProvider = ({ children }) => {
                           title: src.title,
                           domain: src.domain,
                           url: src.url,
+                          pageId: src.pageId,
                           stateType: s.tool === 'search_workspace' ? 'workspace_search' : 'web_search',
                           timestamp: Date.now(),
                         });
@@ -266,15 +267,26 @@ export const ChatProvider = ({ children }) => {
                     });
                     return {
                       ...s,
+                      hasSources: incomingSources.length > 0 || s.hasSources,
                       subSteps: newSubSteps,
                     };
                   }
                   return s;
                 });
 
+                const mergedSources = [...(Array.isArray(prev.sources) ? prev.sources : [])];
+                const seenKeys = new Set(mergedSources.map((src) => src?.url || src?.pageId || src?.title).filter(Boolean));
+                incomingSources.forEach((src) => {
+                  const key = src?.url || src?.pageId || src?.title;
+                  if (!key || !seenKeys.has(key)) {
+                    if (key) seenKeys.add(key);
+                    mergedSources.push(src);
+                  }
+                });
+
                 return {
                   ...prev,
-                  sources: incomingSources,
+                  sources: mergedSources,
                   workingSteps: updatedSteps,
                 };
               });
@@ -349,6 +361,7 @@ export const ChatProvider = ({ children }) => {
                       text: resolvedText,
                       resolvedLabel: resolvedText,
                       isLive: false,
+                      hasSources: s.hasSources || /\b(?:read|padh[ea]|found)\b/i.test(completionEvent),
                       status: event.status || 'success',
                       error: event.error,
                       completionEvent: completionEvent || s.completionEvent,

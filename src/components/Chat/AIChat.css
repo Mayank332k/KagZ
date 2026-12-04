@@ -417,13 +417,14 @@
 }
 
 .shimmer-sentence {
+  /* Light mode: muted black base, noticeable darker shimmer */
   background: linear-gradient(
     90deg,
-    #4b5563 0%,
-    #4b5563 35%,
-    #111827 50%,
-    #4b5563 65%,
-    #4b5563 100%
+    rgba(0, 0, 0, 0.7) 0%,
+    rgba(0, 0, 0, 0.7) 35%,
+    rgba(0, 0, 0, 0.3) 50%,
+    rgba(0, 0, 0, 0.7) 65%,
+    rgba(0, 0, 0, 0.7) 100%
   );
   background-size: 250% 100%;
   color: transparent;
@@ -435,13 +436,14 @@
 }
 
 .dark .shimmer-sentence {
+  /* Dark mode: muted white base, NOTICEABLE greyer shimmer */
   background: linear-gradient(
     90deg,
-    #9ca3af 0%,
-    #9ca3af 35%,
-    #ffffff 50%,
-    #9ca3af 65%,
-    #9ca3af 100%
+    rgba(255, 255, 255, 0.75) 0%,
+    rgba(255, 255, 255, 0.75) 35%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.75) 65%,
+    rgba(255, 255, 255, 0.75) 100%
   );
   background-size: 250% 100%;
   color: transparent;
@@ -465,13 +467,14 @@
 }
 
 .active-tool-shimmer {
+  /* Dark mode: muted white base, NOTICEABLE greyer shimmer */
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.30) 0%,
-    rgba(255, 255, 255, 0.30) 35%,
-    rgba(255, 255, 255, 1.0) 50%,
-    rgba(255, 255, 255, 0.30) 65%,
-    rgba(255, 255, 255, 0.30) 100%
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.8) 35%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.8) 65%,
+    rgba(255, 255, 255, 0.8) 100%
   );
   background-size: 250% 100%;
   color: transparent !important;
@@ -485,13 +488,14 @@
 }
 
 :root:not(.dark) .active-tool-shimmer {
+  /* Light mode: muted black base, noticeable darker shimmer */
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.30) 0%,
-    rgba(0, 0, 0, 0.30) 35%,
-    rgba(0, 0, 0, 1.0) 50%,
-    rgba(0, 0, 0, 0.30) 65%,
-    rgba(0, 0, 0, 0.30) 100%
+    rgba(0, 0, 0, 0.75) 0%,
+    rgba(0, 0, 0, 0.75) 35%,
+    rgba(0, 0, 0, 0.3) 50%,
+    rgba(0, 0, 0, 0.75) 65%,
+    rgba(0, 0, 0, 0.75) 100%
   );
   background-size: 250% 100%;
   color: transparent !important;
@@ -504,7 +508,7 @@
   filter: none !important;
 }
 
-/* Continuous, Crisp, Non-glaring Text Shimmer */
+/* Continuous, Crisp, Non-glaring Text Shimmer - Muted base, noticeable shimmer */
 @keyframes continuousShimmerSweep {
   0% {
     background-position: 100% 0;
@@ -518,13 +522,14 @@
 }
 
 .text-shimmer-continuous {
+  /* Light mode: muted black base, noticeable darker shimmer */
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.48) 0%,
-    rgba(0, 0, 0, 0.48) 40%,
-    rgba(0, 0, 0, 0.90) 50%,
-    rgba(0, 0, 0, 0.48) 60%,
-    rgba(0, 0, 0, 0.48) 100%
+    rgba(0, 0, 0, 0.7) 0%,
+    rgba(0, 0, 0, 0.7) 40%,
+    rgba(0, 0, 0, 0.3) 50%,
+    rgba(0, 0, 0, 0.7) 60%,
+    rgba(0, 0, 0, 0.7) 100%
   );
   background-size: 250% 100%;
   color: transparent !important;
@@ -542,13 +547,14 @@
 
 .dark .text-shimmer-continuous,
 :where(.dark, .dark *) .text-shimmer-continuous {
+  /* Dark mode: muted white base, NOTICEABLE greyer shimmer */
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.46) 0%,
-    rgba(255, 255, 255, 0.46) 40%,
-    rgba(255, 255, 255, 0.88) 50%,
-    rgba(255, 255, 255, 0.46) 60%,
-    rgba(255, 255, 255, 0.46) 100%
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.7) 40%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.7) 60%,
+    rgba(255, 255, 255, 0.7) 100%
   );
   background-size: 250% 100%;
   color: transparent !important;
@@ -564,22 +570,42 @@
   will-change: background-position;
 }
 
-/* Word swap for the pre-event thinking labels */
-@keyframes thinkingWordIn {
+/* Smooth crossfade + subtle blur for single-line label switches */
+@keyframes wordCrossfadeIn {
   from {
     opacity: 0;
-    transform: translateY(3px);
+    filter: blur(1.5px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    filter: blur(0px);
   }
 }
 
-.thinking-word-swap {
-  display: inline-block;
-  animation: thinkingWordIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
+@keyframes wordCrossfadeOut {
+  from {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  to {
+    opacity: 0;
+    filter: blur(1.5px);
+  }
+}
+
+.word-crossfade-in {
+  animation: wordCrossfadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.word-crossfade-out {
+  animation: wordCrossfadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word-crossfade-in,
+  .word-crossfade-out {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
