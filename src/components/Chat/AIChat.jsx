@@ -2571,12 +2571,11 @@ const AIChat = ({ isRightPanel = false }) => {
     fetchMoreMessages,
   });
 
-  // Mobile: after the keyboard opens, keep the newest turn above the lifted
-  // composer instead of leaving it hidden behind the keyboard.
+  // Mobile: keep the newest turn visible when focusing the composer without a delayed jump
   const handleComposerFocus = useCallback(() => {
     if (typeof window === 'undefined' || window.innerWidth >= 768) return;
 
-    window.setTimeout(() => {
+    requestAnimationFrame(() => {
       const container = chatScrollRef.current;
       if (!container) return;
 
@@ -2585,7 +2584,7 @@ const AIChat = ({ isRightPanel = false }) => {
       if (distanceFromBottom < 160) {
         scrollToBottom('auto');
       }
-    }, 280);
+    });
   }, [scrollToBottom]);
 
   const [choiceSelectedIndex, setChoiceSelectedIndex] = useState(-1);
@@ -2812,7 +2811,7 @@ const AIChat = ({ isRightPanel = false }) => {
     <SourcesSheetContext.Provider value={{ openSources: setActiveSources }}>
       <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
         {/* Top Navbar carrying icons - spans across top */}
-        <div className="chat-navbar h-[44px] sm:h-[46px] w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
+        <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
             {/* Left: Sidebar Toggle + Chat Title Dropdown */}
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               {(!isMobileSidebarOpen || isSidebarCollapsed) && (

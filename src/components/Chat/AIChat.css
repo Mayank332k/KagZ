@@ -212,7 +212,6 @@
   z-index: 40;
   background: linear-gradient(to top, var(--bg-base) 65%, transparent 100%);
   pointer-events: none;
-  transition: bottom 0.12s ease-out;
 }
 
 .claude-composer-box {

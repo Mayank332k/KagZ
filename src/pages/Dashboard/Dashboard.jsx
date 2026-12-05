@@ -100,7 +100,7 @@ const Dashboard = () => {
 
   return (
     <div 
-      className="flex h-screen w-screen overflow-hidden text-[var(--c-text-primary)] font-sans bg-[var(--c-surface)] relative"
+      className="flex h-[100dvh] w-screen overflow-hidden text-[var(--c-text-primary)] font-sans bg-[var(--c-surface)] relative"
     >
       {/* Top Global Navigation Progress Bar */}
       <AnimatePresence>

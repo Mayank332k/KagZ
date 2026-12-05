@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
@@ -10,7 +10,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import MobileOverlay from './components/UI/MobileOverlay';
 import ConnectingScreen from './components/UI/ConnectingScreen';
 
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider, useTheme } from 'next-themes';
 
 const Login = lazy(() => import('./pages/Login/Login'));
 const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
@@ -95,9 +95,27 @@ const router = createBrowserRouter([
   { path: "*", element: <Navigate to="/dashboard/page/new" replace /> },
 ]);
 
+function ThemeColorSync() {
+  const { resolvedTheme } = useTheme();
+
+  useEffect(() => {
+    const color = resolvedTheme === 'light' ? '#ffffff' : '#191919';
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', color);
+  }, [resolvedTheme]);
+
+  return null;
+}
+
 function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+      <ThemeColorSync />
       <GoogleOAuthProvider clientId={import.meta.env.Config_GOOGLE_CLIENT_ID}>
         <ToastProvider>
           <AuthProvider>

@@ -3354,25 +3354,26 @@ const Sidebar = () => {
   return (
     <>
       {/* Mobile Backdrop Overlay */}
-      {isMobileSidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[99] md:hidden transition-opacity duration-200"
-          onClick={() => setIsMobileSidebarOpen(false)}
-        />
-      )}
+      <div
+        aria-hidden={!isMobileSidebarOpen}
+        className={`fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[99] md:hidden transition-opacity duration-250 ease-out ${
+          isMobileSidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        }`}
+        onClick={() => setIsMobileSidebarOpen(false)}
+      />
 
       <div
         onMouseEnter={openSidebarPeek}
         onMouseLeave={scheduleSidebarPeekClose}
         onClick={pinSidebarFromPeek}
-        className={`h-screen flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-colors bg-[#f9f8f7] dark:bg-[#202020] ${
+        className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-[transform,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] bg-[#f9f8f7] dark:bg-[#202020] ${
           isMobileSidebarOpen
-            ? "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] shadow-2xl md:relative md:inset-auto md:z-40 md:shadow-none"
+            ? "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] translate-x-0 shadow-2xl md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:shadow-none"
             : isSidebarPeeking
-              ? "sidebar-peek-enter fixed inset-y-0 left-0 z-[95] hidden md:flex shadow-2xl"
-              : "hidden md:flex relative z-40"
+              ? "sidebar-peek-enter fixed inset-y-0 left-0 z-[95] w-[84vw] max-w-[310px] -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-2xl"
+              : "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] -translate-x-full pointer-events-none md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto"
         }`}
-        style={{ width: isMobileSidebarOpen && (typeof window !== 'undefined' && window.innerWidth < 768) ? undefined : sidebarWidth }}
+        style={{ width: typeof window !== 'undefined' && window.innerWidth < 768 ? undefined : sidebarWidth }}
       >
         {/* Resizer Handle (Desktop only) */}
         <div
@@ -3383,7 +3384,7 @@ const Sidebar = () => {
           className="absolute top-0 right-[-4px] w-[8px] h-full cursor-col-resize z-50 hover:bg-gray-300/50 transition-colors hidden md:block"
         />
         {/* Top Header, Search Bar & Quick Actions */}
-        <div className="px-3 pt-3 flex flex-col gap-2.5 shrink-0">
+        <div className="px-3 pt-[calc(12px+env(safe-area-inset-top))] md:pt-3 flex flex-col gap-2.5 shrink-0">
           {/* Top Controls Row */}
           <div className="flex items-center justify-between">
             <button
