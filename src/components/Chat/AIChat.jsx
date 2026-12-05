@@ -1282,80 +1282,13 @@ function parseInteractiveChoice(content) {
     return null;
   };
 
-  // 1. Tag format: <interactive_choice>...</interactive_choice>
+  // Only trigger interactive choice card when explicitly emitted by backend ask_user
+  // (<interactive_choice>...</interactive_choice>)
   const tagMatch = content.match(/<interactive_choice>([\s\S]*?)<\/interactive_choice>/i);
   if (tagMatch) {
     const result = tryParseJson(tagMatch[1]);
     if (result) return result;
   }
-
-  // 2. Code block format: ```interactive-choice ... ``` or ```interactive_choice ... ```
-  const codeBlockMatch = content.match(/```(?:interactive-choice|interactive_choice)\s*([\s\S]*?)```/i);
-  if (codeBlockMatch) {
-    const result = tryParseJson(codeBlockMatch[1]);
-    if (result) return result;
-  }
-
-  // 3. Raw JSON containing "question" and "options" anywhere in text
-  const rawJsonMatch = content.match(/\{[\s\r\n]*"(?:question|prompt)"[\s\S]*?"options"[\s\S]*?\}/);
-  if (rawJsonMatch) {
-    const result = tryParseJson(rawJsonMatch[0]);
-    if (result) return result;
-  }
-
-  // 4. Fallback: Auto-detect delete confirmation
-  const isDeleteConfirmation = /(delete\s+(?:karna\s+chahte|kardun|karu|karein|karoon|this|these|task)|sure\s+you\s+want\s+to\s+delete|confirm\s+deletion)/i.test(content);
-  if (isDeleteConfirmation && content.length < 350) {
-    return {
-      question: content.replace(/^#+\s+/gm, '').trim(),
-      options: [
-        { title: 'Yes, delete', description: 'Confirm and proceed with deletion' },
-        { title: 'Cancel', description: 'Keep task and cancel deletion' },
-      ],
-    };
-  }
-
-  // 5. Fallback: Detect markdown multiple-choice questions (e.g. A) / B), 1. / 2.)
-  const parseMarkdownChoices = () => {
-    const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
-    const choiceRegex = /^(?:(?:\(([a-fA-F1-6])\))|(?:([a-fA-F1-6])[\.\)]))\s+(.+)$/;
-
-    const choices = [];
-    let questionLine = '';
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      const match = line.match(choiceRegex);
-      if (match) {
-        const titleAndDesc = match[3].trim();
-        const splitMatch = titleAndDesc.match(/^([^:\-\–—]+)\s*[:\-\–—]\s*(.+)$/);
-        if (splitMatch) {
-          choices.push({
-            title: splitMatch[1].trim(),
-            description: splitMatch[2].trim(),
-          });
-        } else {
-          choices.push({
-            title: titleAndDesc,
-            description: '',
-          });
-        }
-      } else if (choices.length === 0 && (line.includes('?') || line.endsWith(':'))) {
-        questionLine = line.replace(/^#+\s*/g, '').replace(/\*+/g, '').trim();
-      }
-    }
-
-    if (choices.length >= 2 && choices.length <= 6) {
-      return {
-        question: questionLine || 'Please choose an option:',
-        options: choices,
-      };
-    }
-    return null;
-  };
-
-  const mdChoices = parseMarkdownChoices();
-  if (mdChoices) return mdChoices;
 
   return null;
 };

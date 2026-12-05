@@ -195,13 +195,13 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
       <span
         ref={measureRef}
         aria-hidden="true"
-        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100%-24px)] ${className}`}
       >
         {text}
       </span>
       <motion.span
         style={{ width: widthMV }}
-        className="relative inline-block overflow-hidden whitespace-nowrap align-middle max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px]"
+        className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
       >
         <span aria-hidden="true" className={`invisible inline-block w-0 ${className}`}>
           {'\u200B'}
@@ -209,11 +209,11 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
         {layers.outgoing && (
           <span
             key={`out-${layers.outgoing.id}`}
-            className="word-crossfade-out pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap"
+            className="word-crossfade-out pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full"
           >
             <span
               style={{ animationDelay: layers.outgoing.phaseDelay }}
-              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-full ${className}`}
             >
               {layers.outgoing.text}
             </span>
@@ -221,11 +221,11 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
         )}
         <span
           key={`in-${layers.current.id}`}
-          className={`${layers.current.animateIn ? 'word-crossfade-in' : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap`}
+          className={`${layers.current.animateIn ? 'word-crossfade-in' : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
         >
           <span
             style={{ animationDelay: layers.current.phaseDelay }}
-            className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-[calc(100vw-130px)] sm:max-w-[560px] md:max-w-[660px] ${className}`}
+            className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-full ${className}`}
           >
             {layers.current.text}
           </span>
@@ -1172,11 +1172,11 @@ const WorkingProcessAccordion = ({
         /* Live execution: Collapsed shows single line with smooth fade + chevron gliding on length changes; Expanded opens with shimmer shifted to tool line (Image match!) */
         <div className="w-full select-none text-left">
           {!isExpanded ? (
-            <div className="w-full min-h-[26px] flex items-center max-w-full">
+            <div className="relative w-full min-h-[26px] flex items-center max-w-full">
               <button
                 type="button"
                 onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
-                className={`group/live relative inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
+                className={`group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
                   hasToolsOrSteps ? 'cursor-pointer hover:text-[#d1d1d6]' : 'cursor-default'
                 } select-none max-w-full min-w-0`}
                 title={hasToolsOrSteps ? 'Click to expand' : undefined}
