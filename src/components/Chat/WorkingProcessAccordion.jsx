@@ -126,7 +126,8 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
     if (!el) return undefined;
 
     const applyTargetWidth = (instant = false) => {
-      const nextWidth = Math.ceil(el.getBoundingClientRect().width);
+      const measured = el.getBoundingClientRect().width;
+      const nextWidth = measured > 0 ? Math.ceil(measured) + 2 : 0;
       if (!hasMeasuredRef.current || instant) {
         hasMeasuredRef.current = true;
         lastTargetWidthRef.current = nextWidth;
@@ -138,10 +139,8 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
       lastTargetWidthRef.current = nextWidth;
       animControlsRef.current?.stop();
       animControlsRef.current = animate(widthMV, nextWidth, {
-        type: 'spring',
-        stiffness: 280,
-        damping: 30,
-        mass: 0.75,
+        duration: 0.15,
+        ease: [0.16, 1, 0.3, 1],
       });
     };
 

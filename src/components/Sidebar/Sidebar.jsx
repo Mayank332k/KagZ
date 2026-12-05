@@ -1153,7 +1153,12 @@ const Sidebar = () => {
     return false;
   };
 
-  if (isCollapsed && !isMobileSidebarOpen && !isSidebarPeeking) {
+  if (
+    isCollapsed &&
+    !isMobileSidebarOpen &&
+    !isSidebarPeeking &&
+    (typeof window === "undefined" || window.innerWidth >= 768)
+  ) {
     return (
       <>
         <SearchPalette
@@ -3356,7 +3361,7 @@ const Sidebar = () => {
       {/* Mobile Backdrop Overlay */}
       <div
         aria-hidden={!isMobileSidebarOpen}
-        className={`fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[99] md:hidden transition-opacity duration-250 ease-out ${
+        className={`fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[99] md:hidden transition-opacity duration-[260ms] ease-out ${
           isMobileSidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
         onClick={() => setIsMobileSidebarOpen(false)}
@@ -3366,7 +3371,7 @@ const Sidebar = () => {
         onMouseEnter={openSidebarPeek}
         onMouseLeave={scheduleSidebarPeekClose}
         onClick={pinSidebarFromPeek}
-        className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-[transform,background-color] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] bg-[#f9f8f7] dark:bg-[#202020] ${
+        className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-[translate,transform,background-color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform bg-[#f9f8f7] dark:bg-[#202020] ${
           isMobileSidebarOpen
             ? "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] translate-x-0 shadow-2xl md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:shadow-none"
             : isSidebarPeeking

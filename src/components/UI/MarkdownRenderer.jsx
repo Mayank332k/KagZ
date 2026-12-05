@@ -1,137 +1,148 @@
-import React, { useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeRaw from 'rehype-raw';
-import rehypeKatex from 'rehype-katex';
-import CodeBlock from './CodeBlock';
-import { healStreamingMarkdown } from '../../utils/markdownHealer';
-import 'katex/dist/katex.min.css';
-import './MarkdownRenderer.css';
+import React, { useMemo } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeRaw from "rehype-raw";
+import rehypeKatex from "rehype-katex";
+import CodeBlock from "./CodeBlock";
+import { healStreamingMarkdown } from "../../utils/markdownHealer";
+import "katex/dist/katex.min.css";
+import "./MarkdownRenderer.css";
 
 const languageAliases = {
-  js: 'javascript',
-  jsx: 'javascript',
-  node: 'javascript',
-  ts: 'typescript',
-  tsx: 'typescript',
-  py: 'python',
-  sh: 'bash',
-  bash: 'bash',
-  zsh: 'bash',
-  shell: 'bash',
-  cplusplus: 'cpp',
-  'c++': 'cpp',
-  cs: 'csharp',
-  yml: 'yaml',
+  js: "javascript",
+  jsx: "javascript",
+  node: "javascript",
+  ts: "typescript",
+  tsx: "typescript",
+  py: "python",
+  sh: "bash",
+  bash: "bash",
+  zsh: "bash",
+  shell: "bash",
+  cplusplus: "cpp",
+  "c++": "cpp",
+  cs: "csharp",
+  yml: "yaml",
 };
 
-const getCodeLanguage = (className = '') => {
-  const match = /language-(\w+)/.exec(className || '');
-  let lang = match ? match[1].toLowerCase() : '';
+const getCodeLanguage = (className = "") => {
+  const match = /language-(\w+)/.exec(className || "");
+  let lang = match ? match[1].toLowerCase() : "";
   return languageAliases[lang] || lang;
 };
 
 const extractText = (node) => {
-  if (typeof node === 'string') return node;
-  if (typeof node === 'number') return String(node);
-  if (Array.isArray(node)) return node.map(extractText).join('');
+  if (typeof node === "string") return node;
+  if (typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join("");
   if (node && node.props && node.props.children) {
     return extractText(node.props.children);
   }
-  return '';
+  return "";
 };
 
 const isRedundantHeading = (text) => {
   const lower = String(text).trim().toLowerCase();
   const redundantPhrases = [
-    'context',
-    'feedback',
-    'suggestion',
-    'evaluation',
-    'review',
+    "context",
+    "feedback",
+    "suggestion",
+    "evaluation",
+    "review",
   ];
   return redundantPhrases.some(
-    (phrase) => lower === phrase || lower === `${phrase}:`
+    (phrase) => lower === phrase || lower === `${phrase}:`,
   );
 };
 
 const getCalloutColor = (text) => {
   const lower = String(text).toLowerCase();
   if (/\b(warning|caution|watch out|alert|hazard)\b/i.test(lower)) {
-    return '#f59e0b'; // Amber
+    return "#f59e0b"; // Amber
   }
   if (/\b(pro tip|best practice|strength|tip|success)\b/i.test(lower)) {
-    return '#22c55e'; // Emerald
+    return "#22c55e"; // Emerald
   }
   if (/\b(feedback|suggestion|evaluation|review|assessment)\b/i.test(lower)) {
-    return '#a855f7'; // Purple
+    return "#a855f7"; // Purple
   }
-  if (/\b(note|important|key takeaway|key takeaways|takeaway|rule of thumb|insight|summary|overview)\b/i.test(lower)) {
-    return 'var(--c-brand, #2383e2)'; // Blue
+  if (
+    /\b(note|important|key takeaway|key takeaways|takeaway|rule of thumb|insight|summary|overview)\b/i.test(
+      lower,
+    )
+  ) {
+    return "var(--c-brand, #2383e2)"; // Blue
   }
-  return 'var(--c-brand, #2383e2)';
+  return "var(--c-brand, #2383e2)";
 };
 
 const shouldUseAccentBar = (text, isBlockquote = false) => {
   if (isBlockquote) return true;
 
   const accentKeywords = [
-    'context',
-    'feedback',
-    'rule of thumb',
-    'pro tip',
-    'best practice',
-    'watch out',
-    'warning',
-    'next step',
-    'next steps',
-    'moving forward',
-    'important',
-    'note',
-    'tip',
-    'takeaway',
-    'key takeaway',
-    'key takeaways',
-    'hint',
-    'insight',
-    'summary',
-    'overview',
-    'evaluation',
-    'assessment',
-    'review',
-    'observation',
-    'strength',
-    'improvement',
-    'suggestion',
-    'caution',
-    'alert',
+    "context",
+    "feedback",
+    "rule of thumb",
+    "pro tip",
+    "best practice",
+    "watch out",
+    "warning",
+    "next step",
+    "next steps",
+    "moving forward",
+    "important",
+    "note",
+    "tip",
+    "takeaway",
+    "key takeaway",
+    "key takeaways",
+    "hint",
+    "insight",
+    "summary",
+    "overview",
+    "evaluation",
+    "assessment",
+    "review",
+    "observation",
+    "strength",
+    "improvement",
+    "suggestion",
+    "caution",
+    "alert",
   ];
 
   const lower = String(text).toLowerCase();
   const pattern = new RegExp(
     `\\b(${accentKeywords
-      .map((kw) => kw.replace(/[-/\\^$*+?.()|[\\]{}]/g, '\\$&'))
-      .join('|')})\\b`,
-    'i'
+      .map((kw) => kw.replace(/[-/\\^$*+?.()|[\\]{}]/g, "\\$&"))
+      .join("|")})\\b`,
+    "i",
   );
 
   return pattern.test(lower);
 };
 
-const renderHeadingOrQuestion = (Tag, defaultClassName, { children, ...props }) => {
+const renderHeadingOrQuestion = (
+  Tag,
+  defaultClassName,
+  { children, ...props },
+) => {
   const rawText = extractText(children);
 
   if (isRedundantHeading(rawText)) {
     return null;
   }
 
-  if (shouldUseAccentBar(rawText, Tag === 'blockquote')) {
+  if (shouldUseAccentBar(rawText, Tag === "blockquote")) {
     const accentColor = getCalloutColor(rawText);
     return (
       <div className="questionCard">
         <div className="questionCardInner">
-          <div className="questionAccentBar" style={{ backgroundColor: accentColor }} />
+          <div
+            className="questionAccentBar"
+            style={{ backgroundColor: accentColor }}
+          />
           <div className="questionContent">
             <div className="questionText">{children}</div>
           </div>
@@ -151,27 +162,27 @@ const renderHeadingOrQuestion = (Tag, defaultClassName, { children, ...props }) 
 const MarkdownComponents = {
   h1: (props) =>
     renderHeadingOrQuestion(
-      'h1',
-      'text-[21px] font-[650] mt-4 mb-2 tracking-tight text-gray-900 dark:text-white',
-      props
+      "h1",
+      "text-[21px] font-[650] mt-4 mb-2 tracking-tight text-gray-900 dark:text-white",
+      props,
     ),
   h2: (props) =>
     renderHeadingOrQuestion(
-      'h2',
-      'text-[18px] font-[500] mt-3.5 mb-1.5 tracking-tight text-gray-900 dark:text-white',
-      props
+      "h2",
+      "text-[18px] font-[500] mt-3.5 mb-1.5 tracking-tight text-gray-900 dark:text-white",
+      props,
     ),
   h3: (props) =>
     renderHeadingOrQuestion(
-      'h3',
-      'text-[16px] font-[400] mt-2.5 mb-1 tracking-tight text-gray-900 dark:text-white',
-      props
+      "h3",
+      "text-[16px] font-[400] mt-2.5 mb-1 tracking-tight text-gray-900 dark:text-white",
+      props,
     ),
   h4: (props) =>
     renderHeadingOrQuestion(
-      'h4',
-      'text-[14.5px] font-semibold mt-2 mb-1 tracking-tight text-gray-700 dark:text-gray-300',
-      props
+      "h4",
+      "text-[14.5px] font-semibold mt-2 mb-1 tracking-tight text-gray-700 dark:text-gray-300",
+      props,
     ),
   blockquote: (props) => {
     const rawText = extractText(props.children);
@@ -179,7 +190,10 @@ const MarkdownComponents = {
     return (
       <div className="questionCard">
         <div className="questionCardInner">
-          <div className="questionAccentBar" style={{ backgroundColor: accentColor }} />
+          <div
+            className="questionAccentBar"
+            style={{ backgroundColor: accentColor }}
+          />
           <div className="questionContent">
             <div className="questionText">{props.children}</div>
           </div>
@@ -195,7 +209,10 @@ const MarkdownComponents = {
       return (
         <div className="questionCard">
           <div className="questionCardInner">
-            <div className="questionAccentBar" style={{ backgroundColor: accentColor }} />
+            <div
+              className="questionAccentBar"
+              style={{ backgroundColor: accentColor }}
+            />
             <div className="questionContent">
               <div className="questionText">{props.children}</div>
             </div>
@@ -204,23 +221,36 @@ const MarkdownComponents = {
       );
     }
     return (
-      <p className="mb-2.5 leading-[1.68] last:mb-0 text-[15px] whitespace-pre-wrap" {...props}>
+      <p
+        className="mb-2.5 leading-[1.68] last:mb-0 text-[15px] whitespace-pre-wrap"
+        {...props}
+      >
         {props.children}
       </p>
     );
   },
   ul: ({ children, className }) => (
-    <ul className={`list-disc pl-5 mb-3 text-[15px] space-y-1.5 ${className || ''}`}>{children}</ul>
+    <ul
+      className={`list-disc pl-5 mb-3 text-[15px] space-y-1.5 ${className || ""}`}
+    >
+      {children}
+    </ul>
   ),
   ol: ({ children, className }) => (
-    <ol className={`list-decimal pl-5 mb-3 text-[15px] space-y-1.5 ${className || ''}`}>{children}</ol>
+    <ol
+      className={`list-decimal pl-5 mb-3 text-[15px] space-y-1.5 ${className || ""}`}
+    >
+      {children}
+    </ol>
   ),
   li: ({ children, className }) => (
-    <li className={`leading-[1.65] ${className || ''}`}>{children}</li>
+    <li className={`leading-[1.65] ${className || ""}`}>{children}</li>
   ),
   table: ({ children }) => (
     <div className="w-full overflow-x-auto my-3.5 border border-gray-200 dark:border-[#262626] rounded-lg bg-white dark:bg-[#141414] shadow-sm">
-      <table className="w-full text-left border-collapse text-[14px]">{children}</table>
+      <table className="w-full text-left border-collapse text-[14px]">
+        {children}
+      </table>
     </div>
   ),
   thead: ({ children }) => (
@@ -245,7 +275,9 @@ const MarkdownComponents = {
     </td>
   ),
   strong: ({ children }) => (
-    <strong className="font-semibold text-gray-950 dark:text-white">{children}</strong>
+    <strong className="font-semibold text-gray-950 dark:text-white">
+      {children}
+    </strong>
   ),
   em: ({ children }) => (
     <em className="italic text-gray-800 dark:text-gray-200">{children}</em>
@@ -253,14 +285,14 @@ const MarkdownComponents = {
   a: ({ href, children, ...props }) => {
     const isExternal =
       href &&
-      (href.startsWith('http://') ||
-        href.startsWith('https://') ||
-        href.startsWith('//'));
+      (href.startsWith("http://") ||
+        href.startsWith("https://") ||
+        href.startsWith("//"));
     return (
       <a
         href={href}
-        target={isExternal ? '_blank' : undefined}
-        rel={isExternal ? 'noopener noreferrer' : undefined}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
         className="text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 underline underline-offset-2 transition-colors cursor-pointer"
         {...props}
       >
@@ -271,14 +303,17 @@ const MarkdownComponents = {
   img: ({ src, alt, ...props }) => (
     <img
       src={src}
-      alt={alt || ''}
+      alt={alt || ""}
       className="max-w-full h-auto rounded-lg my-2.5 border border-gray-200 dark:border-[#262626] shadow-sm"
       loading="lazy"
       {...props}
     />
   ),
   hr: (props) => (
-    <hr className="my-3.5 border-0 border-t border-gray-200 dark:border-white/10" {...props} />
+    <hr
+      className="my-3.5 border-0 border-t border-gray-200 dark:border-white/10"
+      {...props}
+    />
   ),
   details: ({ children, ...props }) => (
     <details
@@ -305,7 +340,7 @@ const MarkdownComponents = {
     </kbd>
   ),
   code({ className, children, ...props }) {
-    const isInline = !className || !className.includes('language-');
+    const isInline = !className || !className.includes("language-");
     if (isInline) {
       return (
         <code
@@ -326,19 +361,19 @@ const MarkdownComponents = {
     const codeEl = React.Children.toArray(children).find(
       (child) =>
         React.isValidElement(child) &&
-        (child.type === 'code' ||
-          child.props?.mdastName === 'code' ||
-          (typeof child.props?.className === 'string' &&
-            child.props.className.includes('language-')) ||
-          typeof child.props?.children === 'string')
+        (child.type === "code" ||
+          child.props?.mdastName === "code" ||
+          (typeof child.props?.className === "string" &&
+            child.props.className.includes("language-")) ||
+          typeof child.props?.children === "string"),
     );
     if (codeEl) {
       const { className, children: codeChildren } = codeEl.props;
       const language = getCodeLanguage(className);
       return (
         <CodeBlock
-          language={language || 'code'}
-          value={String(codeChildren).replace(/\n$/, '')}
+          language={language || "code"}
+          value={String(codeChildren).replace(/\n$/, "")}
         />
       );
     }
@@ -351,31 +386,36 @@ const remarkPluginsList = [remarkGfm, remarkMath];
 const rehypePluginsList = [rehypeRaw, rehypeKatex];
 
 const SKIP_STREAM_WRAP_TAGS = new Set([
-  'pre',
-  'code',
-  'kbd',
-  'samp',
-  'script',
-  'style',
-  'svg',
-  'math',
-  'textarea',
-  'select',
-  'option',
-  'button',
+  "pre",
+  "code",
+  "kbd",
+  "samp",
+  "script",
+  "style",
+  "svg",
+  "math",
+  "textarea",
+  "select",
+  "option",
+  "button",
 ]);
 
-const CONTAINER_ONLY_TAGS = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr']);
-const SKIP_STREAM_WRAP_CLASSES = ['katex', 'katex-display', 'katex-mathml', 'codeBlockContainer'];
+const CONTAINER_ONLY_TAGS = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
+const SKIP_STREAM_WRAP_CLASSES = [
+  "katex",
+  "katex-display",
+  "katex-mathml",
+  "codeBlockContainer",
+];
 
 function shouldSkipStreamWrap(node) {
-  if (!node || node.type !== 'element') return false;
+  if (!node || node.type !== "element") return false;
   if (SKIP_STREAM_WRAP_TAGS.has(node.tagName)) return true;
   const classList = node.properties?.className;
   if (Array.isArray(classList)) {
     return classList.some((cls) => SKIP_STREAM_WRAP_CLASSES.includes(cls));
   }
-  if (typeof classList === 'string') {
+  if (typeof classList === "string") {
     return SKIP_STREAM_WRAP_CLASSES.some((cls) => classList.includes(cls));
   }
   return false;
@@ -383,14 +423,15 @@ function shouldSkipStreamWrap(node) {
 
 function wrapStreamingWordsInHast(node) {
   if (!node || !Array.isArray(node.children)) return;
-  if (node.type === 'element' && shouldSkipStreamWrap(node)) return;
+  if (node.type === "element" && shouldSkipStreamWrap(node)) return;
 
-  const skipDirectTextWrap = node.type === 'element' && CONTAINER_ONLY_TAGS.has(node.tagName);
+  const skipDirectTextWrap =
+    node.type === "element" && CONTAINER_ONLY_TAGS.has(node.tagName);
   const nextChildren = [];
 
   for (let i = 0; i < node.children.length; i++) {
     const child = node.children[i];
-    if (child.type === 'text') {
+    if (child.type === "text") {
       if (skipDirectTextWrap || !child.value || !/\S/.test(child.value)) {
         nextChildren.push(child);
         continue;
@@ -400,13 +441,13 @@ function wrapStreamingWordsInHast(node) {
         const part = parts[j];
         if (!part) continue;
         if (/^\s+$/.test(part)) {
-          nextChildren.push({ type: 'text', value: part });
+          nextChildren.push({ type: "text", value: part });
         } else {
           nextChildren.push({
-            type: 'element',
-            tagName: 'span',
-            properties: { className: ['stream-word-in'] },
-            children: [{ type: 'text', value: part }],
+            type: "element",
+            tagName: "span",
+            properties: { className: ["stream-word-in"] },
+            children: [{ type: "text", value: part }],
           });
         }
       }
@@ -425,25 +466,32 @@ function rehypeStreamingWordReveal() {
   };
 }
 
-const streamingRehypePluginsList = [rehypeRaw, rehypeKatex, rehypeStreamingWordReveal];
+const streamingRehypePluginsList = [
+  rehypeRaw,
+  rehypeKatex,
+  rehypeStreamingWordReveal,
+];
 
 /**
  * Safely format plain-text keyboard shortcuts outside code blocks into <kbd> badges
  */
 function formatKbdShortcuts(text) {
-  if (!text || !/(Ctrl|Cmd|Alt|Shift|Option|Command|⌘|⌥|⇧|⌃)\s*\+/i.test(text)) {
+  if (
+    !text ||
+    !/(Ctrl|Cmd|Alt|Shift|Option|Command|⌘|⌥|⇧|⌃)\s*\+/i.test(text)
+  ) {
     return text;
   }
   const parts = text.split(/(```[\s\S]*?```)/g);
   return parts
     .map((part) => {
-      if (part.startsWith('```')) return part;
+      if (part.startsWith("```")) return part;
       return part.replace(
         /\b(Ctrl|Cmd|Alt|Shift|Option|Command)\s*\+\s*([A-Za-z0-9]|Enter|Tab|Space|Backspace|Delete|Esc)\b/gi,
-        '<kbd>$1</kbd> + <kbd>$2</kbd>'
+        "<kbd>$1</kbd> + <kbd>$2</kbd>",
       );
     })
-    .join('');
+    .join("");
 }
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
@@ -451,12 +499,21 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
   const baseContent = content
     ? formatKbdShortcuts(
         content
-          .replace(/<interactive_choice>[\s\S]*?(?:<\/interactive_choice>|$)/gi, '')
-          .replace(/```(?:interactive-choice|interactive_choice)[\s\S]*?(?:```|$)/gi, '')
-          .replace(/<(?:think|thought)>[\s\S]*?(?:<\/(?:think|thought)>|$)/gi, '')
-          .replace(/<br\s*\/?>/gi, '  \n')
+          .replace(
+            /<interactive_choice>[\s\S]*?(?:<\/interactive_choice>|$)/gi,
+            "",
+          )
+          .replace(
+            /```(?:interactive-choice|interactive_choice)[\s\S]*?(?:```|$)/gi,
+            "",
+          )
+          .replace(
+            /<(?:think|thought)>[\s\S]*?(?:<\/(?:think|thought)>|$)/gi,
+            "",
+          )
+          .replace(/<br\s*\/?>/gi, "  \n"),
       )
-    : '';
+    : "";
 
   // Heal incomplete markdown fences/math tags during active streaming
   const processedContent = isStreaming
@@ -467,7 +524,9 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     <div className="markdown-content">
       <ReactMarkdown
         remarkPlugins={remarkPluginsList}
-        rehypePlugins={isStreaming ? streamingRehypePluginsList : rehypePluginsList}
+        rehypePlugins={
+          isStreaming ? streamingRehypePluginsList : rehypePluginsList
+        }
         components={MarkdownComponents}
       >
         {processedContent}

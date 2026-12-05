@@ -291,22 +291,10 @@
 }
 
 .markdown-content {
-  animation: contentFadeIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
   width: 100%;
   overflow-x: auto;
   font-size: 15px;
   line-height: 1.68;
-}
-
-@keyframes contentFadeIn {
-  0% {
-    opacity: 0.15;
-    transform: translateY(2px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* --- Markdown Styling (Provided by MarkdownRenderer.css) --- */

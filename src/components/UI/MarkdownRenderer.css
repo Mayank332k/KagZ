@@ -47,7 +47,8 @@
 }
 
 /* Fallback for other font systems (Inter, Source Serif 4, System Default) */
-:root:not([data-font-system="kagz"]):not(:not([data-font-system])) .markdown-content {
+:root:not([data-font-system="kagz"]):not(:not([data-font-system]))
+  .markdown-content {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -244,8 +245,16 @@
 }
 
 .codeContentCollapsed {
-  mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - 40px),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    black calc(100% - 40px),
+    transparent 100%
+  );
 }
 
 .codeContent pre,
@@ -257,7 +266,9 @@ code {
   text-shadow: none !important;
   filter: none !important;
   backdrop-filter: none !important;
-  font-family: "Kag_Z Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace !important;
+  font-family:
+    "Kag_Z Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", monospace !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -291,17 +302,17 @@ code {
 /* Streaming-only per-word reveal (pure CSS, zero layout shift, disabled once stream ends) */
 .stream-word-in {
   display: inline;
-  animation: streamWordReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: streamWordReveal 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes streamWordReveal {
   from {
     opacity: 0;
-    filter: blur(1.5px);
+    filter: blur(2px);
   }
   to {
     opacity: 1;
-    filter: none;
+    filter: blur(0px);
   }
 }
 

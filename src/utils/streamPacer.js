@@ -1,16 +1,16 @@
 /**
  * Stream Pacer with Word Chunking & Smooth Cadence
- * 
+ *
  * Solves streaming lag by batching updates by words rather than single characters,
  * reducing React re-render churn from 60fps down to ~20-22fps while keeping text
  * flowing continuously and naturally.
  */
 
 function sliceWords(str, count) {
-  if (!str) return '';
+  if (!str) return "";
 
   // If str has a paragraph break within the first 80 chars, prioritize breaking at the paragraph
-  const paraIdx = str.indexOf('\n\n');
+  const paraIdx = str.indexOf("\n\n");
   if (paraIdx !== -1 && paraIdx <= 80) {
     return str.slice(0, paraIdx + 2);
   }
@@ -43,15 +43,15 @@ function sliceWords(str, count) {
 }
 
 export function createStreamPacer({ onFlush, onComplete }) {
-  let queue = '';
+  let queue = "";
   let rafId = null;
   let lastFlushTime = 0;
   let isDone = false;
   let isAborted = false;
   let resolveDrain = null;
 
-  // 45ms target interval between flushes (~22 flushes/sec) for smooth, lag-free UI
-  const FLUSH_INTERVAL_MS = 45;
+  // 28ms target interval between flushes (~35 flushes/sec) for silky Claude-like token cadence
+  const FLUSH_INTERVAL_MS = 28;
 
   const tick = (now) => {
     rafId = null;
@@ -61,24 +61,18 @@ export function createStreamPacer({ onFlush, onComplete }) {
     const elapsed = now - lastFlushTime;
 
     if (queue.length > 0) {
-      const targetInterval = isDone ? 25 : FLUSH_INTERVAL_MS;
+      const targetInterval = isDone ? 18 : FLUSH_INTERVAL_MS;
 
       if (elapsed >= targetInterval) {
         lastFlushTime = now;
 
-        // Adaptive word count based on buffer depth:
-        // - Small buffer: 1-2 words (steady gentle pace)
-        // - Medium buffer: 2-3 words
-        // - Large buffer (> 80 chars): 4-6 words (catch up smoothly)
-        // - Draining after done: 6-8 words
+        // Keep chunks small (1-2 words) so words overlap smoothly in CSS reveal
         let wordCount = 1;
         if (isDone) {
-          wordCount = 7;
-        } else if (queue.length > 120) {
-          wordCount = 5;
-        } else if (queue.length > 60) {
+          wordCount = queue.length > 160 ? 5 : 3;
+        } else if (queue.length > 180) {
           wordCount = 3;
-        } else if (queue.length > 25) {
+        } else if (queue.length > 65) {
           wordCount = 2;
         } else {
           wordCount = 1;
@@ -117,10 +111,10 @@ export function createStreamPacer({ onFlush, onComplete }) {
 
   const startLoop = () => {
     if (!rafId && !isAborted) {
-      if (isDone && typeof document !== 'undefined' && document.hidden) {
+      if (isDone && typeof document !== "undefined" && document.hidden) {
         if (queue.length > 0) {
           const remaining = queue;
-          queue = '';
+          queue = "";
           onFlush?.(remaining);
         }
         if (resolveDrain) {
@@ -178,7 +172,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
           }
           if (queue.length > 0 && !isAborted) {
             const remaining = queue;
-            queue = '';
+            queue = "";
             onFlush?.(remaining);
           }
           if (resolveDrain === finish) {
@@ -198,7 +192,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
       }
       if (queue.length > 0 && !isAborted) {
         const remaining = queue;
-        queue = '';
+        queue = "";
         onFlush?.(remaining);
       }
       if (resolveDrain) {
@@ -212,7 +206,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
 
     abort() {
       isAborted = true;
-      queue = '';
+      queue = "";
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -225,6 +219,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
 
     getQueueLength() {
       return queue.length;
-    }
+    },
   };
 }
