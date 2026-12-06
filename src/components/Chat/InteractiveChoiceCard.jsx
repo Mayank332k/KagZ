@@ -143,7 +143,7 @@ const InteractiveChoiceCard = ({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 6, scale: 0.995 }}
       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-      className={`claude-composer-box w-full mx-auto flex flex-col overflow-hidden rounded-[14.5px] border font-sans text-[var(--c-text-primary)] transition-colors duration-200 select-none ${className}`}
+      className={`KagZ-composer-box w-full mx-auto flex flex-col overflow-hidden rounded-[14.5px] border font-sans text-[var(--c-text-primary)] transition-colors duration-200 select-none ${className}`}
     >
       {/* 1. HEADER (Question on left, Close button on right) */}
       <div className="flex items-center justify-between gap-3 px-4.5 pb-3 pt-3.5 sm:px-5">

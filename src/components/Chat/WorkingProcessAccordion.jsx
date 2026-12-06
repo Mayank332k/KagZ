@@ -14,6 +14,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { getCompactActionLabel } from '../../utils/thoughtParser';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
+import SolvingCube from './SolvingCube';
 
 /**
  * Formats seconds into human-readable duration:
@@ -109,7 +110,7 @@ const SHIMMER_DURATION_MS = 2400;
  * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
  * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
  */
-export const SmoothActionLabel = ({ text, className = '' }) => {
+export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) => {
   const measureRef = useRef(null);
   const widthMV = useMotionValue(0);
   const hasMeasuredRef = useRef(false);
@@ -180,7 +181,7 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
 
     clearOutgoingTimer = setTimeout(() => {
       setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
-    }, 260);
+    }, variant === 'slide' ? 380 : 260);
 
     return () => {
       if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);
@@ -208,7 +209,7 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
         {layers.outgoing && (
           <span
             key={`out-${layers.outgoing.id}`}
-            className="word-crossfade-out pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full"
+            className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
           >
             <span
               style={{ animationDelay: layers.outgoing.phaseDelay }}
@@ -220,7 +221,7 @@ export const SmoothActionLabel = ({ text, className = '' }) => {
         )}
         <span
           key={`in-${layers.current.id}`}
-          className={`${layers.current.animateIn ? 'word-crossfade-in' : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
+          className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
         >
           <span
             style={{ animationDelay: layers.current.phaseDelay }}
@@ -1140,18 +1141,18 @@ const WorkingProcessAccordion = ({
                                     key={sIdx}
                                     onClick={isClickable ? (e) => handleStepClick(e, subAction) : undefined}
                                     className={`flex items-center gap-2 text-neutral-600 dark:text-[#9c9a95] ${
-                                      isClickable ? 'cursor-pointer hover:text-black dark:hover:text-white group' : ''
+                                      isClickable ? 'cursor-pointer hover:text-[#007AFF] dark:hover:text-[#2f88ff] transition-colors group' : ''
                                     }`}
                                     title={subAction?.tooltip}
                                   >
                                     <div className="shrink-0">
                                       <StepIcon step={sub} isLive={false} />
                                     </div>
-                                    <span className={`truncate ${isClickable ? 'group-hover:underline underline-offset-2' : ''}`}>
+                                    <span className="truncate">
                                       {subText}
                                     </span>
                                     {isClickable && (
-                                      <span className="text-[10px] text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity">↗</span>
+                                      <span className="text-[10px] text-neutral-400 group-hover:text-[#007AFF] dark:group-hover:text-[#2f88ff] opacity-0 group-hover:opacity-100 transition-opacity">↗</span>
                                     )}
                                   </div>
                                 );
@@ -1172,7 +1173,7 @@ const WorkingProcessAccordion = ({
         <div className="w-full select-none text-left">
           {!isExpanded ? (
             <div className="relative w-full min-h-[26px] flex items-center max-w-full">
-              <button
+                <button
                 type="button"
                 onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
                 className={`group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
@@ -1180,18 +1181,26 @@ const WorkingProcessAccordion = ({
                 } select-none max-w-full min-w-0`}
                 title={hasToolsOrSteps ? 'Click to expand' : undefined}
               >
+                {!hasVisibleContent && (
+                  <span className="inline-flex items-center mr-2 shrink-0">
+                    <SolvingCube triggerKey={activeLiveLabel} />
+                  </span>
+                )}
                 <SmoothActionLabel
                   text={activeLiveLabel}
+                  variant={hasToolsOrSteps ? 'fade' : 'slide'}
                   className="font-light tracking-[-0.01em]"
                 />
-                <span className={`inline-flex items-center ml-1.5 shrink-0 text-[#8e8e93] ${hasToolsOrSteps ? 'group-hover/live:text-[#d1d1d6]' : ''}`}>
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
-                    size={14}
-                    strokeWidth={1.8}
-                    className="transition-transform duration-150 ease-out"
-                  />
-                </span>
+                {hasToolsOrSteps && (
+                  <span className="inline-flex items-center ml-1 shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]">
+                    <HugeiconsIcon
+                      icon={ArrowRight01Icon}
+                      size={14}
+                      strokeWidth={1.8}
+                      className="transition-transform duration-150 ease-out"
+                    />
+                  </span>
+                )}
               </button>
             </div>
           ) : (
@@ -1271,18 +1280,18 @@ const WorkingProcessAccordion = ({
                                     key={sIdx}
                                     onClick={isClickable ? (e) => handleStepClick(e, subAction) : undefined}
                                     className={`flex items-center gap-2 text-neutral-600 dark:text-[#9c9a95] ${
-                                      isClickable ? 'cursor-pointer hover:text-black dark:hover:text-white group' : ''
+                                      isClickable ? 'cursor-pointer hover:text-[#007AFF] dark:hover:text-[#2f88ff] transition-colors group' : ''
                                     }`}
                                     title={subAction?.tooltip}
                                   >
                                     <div className="shrink-0">
                                       <StepIcon step={sub} isLive={false} />
                                     </div>
-                                    <span className={`truncate ${isClickable ? 'group-hover:underline underline-offset-2' : ''}`}>
+                                    <span className="truncate">
                                       {subText}
                                     </span>
                                     {isClickable && (
-                                      <span className="text-[10px] text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity">↗</span>
+                                      <span className="text-[10px] text-neutral-400 group-hover:text-[#007AFF] dark:group-hover:text-[#2f88ff] opacity-0 group-hover:opacity-100 transition-opacity">↗</span>
                                     )}
                                   </div>
                                 );

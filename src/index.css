@@ -6,7 +6,7 @@
   font-family: 'Kag_Z Sans';
   src: url('/fonts/Kag_Z-Sans-Regular.woff2') format('woff2-variations'),
        url('/fonts/Kag_Z-Sans-Regular.woff2') format('woff2');
-  font-weight: 300 800;
+  font-weight: 280 800;
   font-style: normal;
   font-display: swap;
 }
@@ -15,7 +15,7 @@
   font-family: 'Kag_Z Sans';
   src: url('/fonts/Kag_Z-Sans-Italic.woff2') format('woff2-variations'),
        url('/fonts/Kag_Z-Sans-Italic.woff2') format('woff2');
-  font-weight: 300 800;
+  font-weight: 280 800;
   font-style: italic;
   font-display: swap;
 }
@@ -281,7 +281,7 @@ html {
 :root[data-font-system="kagz"] select,
 :root:not([data-font-system]) select {
   font-family: var(--ui-font);
-  font-weight: 300;
+  font-weight: 280;
 }
 
 /* High Contrast Mode */

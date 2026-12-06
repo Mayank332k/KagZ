@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loading03Icon } from 'hugeicons-react';
 import PageIcon from './PageIcon';
@@ -86,7 +87,7 @@ const ActionModal = ({
     return `${confirmText}...`;
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center font-sans p-4">
@@ -204,6 +205,9 @@ const ActionModal = ({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 };
 
 export default ActionModal;

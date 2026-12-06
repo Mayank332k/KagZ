@@ -1981,7 +1981,7 @@ const ChatComposer = ({
       </AnimatePresence>
 
       {isReplyMode ? (
-        /* Reply Mode (Rounded rectangle matching Claude when conversation has messages) */
+        /* Reply Mode (Rounded rectangle matching KagZ when conversation has messages) */
         <form onSubmit={onFormSubmit} className="flex flex-col w-full mx-auto">
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
@@ -2004,9 +2004,9 @@ const ChatComposer = ({
             </div>
           )}
 
-          {/* Claude Composer Box */}
+          {/* KagZ Composer Box */}
           <div 
-            className={`claude-composer-box relative flex ${isMultiLine ? 'items-end' : 'items-center'} w-full min-h-[46.5px] px-3.5 py-2 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text`}
+            className={`KagZ-composer-box relative flex ${isMultiLine ? 'items-end' : 'items-center'} w-full min-h-[44.5px] px-3.5 py-2 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text`}
             onClick={() => textareaRef?.current?.focus()}
           >
             {activeTool && (
@@ -2178,7 +2178,7 @@ const ChatComposer = ({
         </form>
       ) : (
         /* Regular Composer (New Chat / Empty messages state) */
-        <form onSubmit={onFormSubmit} className="claude-composer-box flex flex-col border rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2.5 mx-auto">
+        <form onSubmit={onFormSubmit} className="KagZ-composer-box flex flex-col border rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2.5 mx-auto">
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
             <div className="flex items-center gap-1.5 mb-2 pt-0.5 flex-wrap">
@@ -2452,29 +2452,51 @@ const AIChat = ({ isRightPanel = false }) => {
     }
   }, [isTitleMenuOpen]);
 
-  const timeGreeting = useMemo(() => {
+  const greetings = useMemo(() => {
     const hour = new Date().getHours();
-    const period =
-      hour >= 5 && hour < 12
-        ? 'Good morning'
-        : hour >= 12 && hour < 17
-          ? 'Good afternoon'
-          : 'Good evening';
+    const rawName = (user?.name || user?.username || '').trim().split(/\s+/)[0] || '';
+    const firstName = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : '';
+    const withName = (text) => (firstName ? `${text}, ${firstName}` : text);
 
-    const name = user?.username || (user?.name ? user.name.trim().split(' ')[0] : '');
-    return name ? `${period}, ${name}` : period;
+    if (hour >= 5 && hour < 12) {
+      return [
+        withName('Good morning'),
+        firstName ? `Fresh start, ${firstName} — what's first?` : "Fresh start — what's first?",
+        'Morning thoughts, clear canvas',
+        'Ready to map out your day?',
+        'Search anything across your workspace',
+      ];
+    }
+
+    if (hour >= 12 && hour < 17) {
+      return [
+        withName('Good afternoon'),
+        firstName ? `In the zone, ${firstName}?` : 'In the zone?',
+        'What are we working on this afternoon?',
+        'Pick up right where you left off',
+        'Search anything across your workspace',
+      ];
+    }
+
+    if (hour >= 17 && hour < 22) {
+      return [
+        withName('Good evening'),
+        firstName ? `Winding down or pushing through, ${firstName}?` : 'Winding down or pushing through?',
+        "What's on your mind this evening?",
+        'Wrap up today’s notes & ideas',
+        'Search anything across your workspace',
+      ];
+    }
+
+    return [
+      firstName ? `Hello night owl, ${firstName}` : 'Hello night owl',
+      firstName ? `Burning the midnight oil, ${firstName}?` : 'Burning the midnight oil?',
+      'Late-night thoughts hit different',
+      'Quiet hours — what are we thinking through?',
+      'Search anything across your workspace',
+    ];
   }, [user]);
-
-  const greetings = useMemo(() => [
-    timeGreeting,
-    "How can I help you today?",
-    "How is your day going?",
-    "Search anything across your workspace",
-    "Write an email or draft a page",
-    "Brainstorm ideas for your project",
-    "Summarize your recent notes"
-  ], [timeGreeting]);
-  const [greetingIndex, setGreetingIndex] = useState(0);
+  const [greetingIndex, setGreetingIndex] = useState(() => Math.floor(Math.random() * greetings.length));
   const [dismissedChoiceId, setDismissedChoiceId] = useState(null);
   const [activeSources, setActiveSources] = useState(null);
 
@@ -2532,7 +2554,7 @@ const AIChat = ({ isRightPanel = false }) => {
     if (messages.length === 0) {
       const interval = setInterval(() => {
         setGreetingIndex((prev) => (prev + 1) % greetings.length);
-      }, 4000);
+      }, 150000);
       return () => clearInterval(interval);
     }
   }, [messages.length, greetings.length]);
@@ -2946,21 +2968,27 @@ const AIChat = ({ isRightPanel = false }) => {
             <div className="chat-container flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
               {messages.length === 0 && !streamingMessage ? (
             <>
-              <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[770px] mx-auto px-3 sm:px-4 mt-[-6vh] sm:mt-[-10vh] z-10 relative">
-                {/* Logo Doodle */}
-                <div className="flex items-center justify-center mb-5 sm:mb-8 relative group cursor-default">
-                  <img src="/kagz.png" alt="KagZ Logo" className="w-[50px] h-[50px] sm:w-[64px] sm:h-[64px] object-contain transition-transform duration-300 group-hover:scale-105 select-none" />
+              <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[770px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
+                {/* Logo Emblem */}
+                <div className="flex items-center justify-center mb-4 sm:mb-5 relative group cursor-default">
+                  <img
+                    src="/kagz.png"
+                    alt="KagZ Logo"
+                    className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] object-contain transition-transform duration-300 group-hover:scale-105 select-none"
+                  />
                 </div>
 
-                <div className="h-[36px] sm:h-[40px] mb-6 sm:mb-8 w-full relative flex items-center justify-center">
+                {/* Editorial Serif Greeting */}
+                <div className="min-h-[38px] sm:min-h-[46px] mb-6 sm:mb-7 w-full relative flex items-center justify-center">
                   <AnimatePresence mode="wait">
                     <motion.h1
                       key={greetingIndex}
-                      initial={{ opacity: 0, y: 15 }}
+                      initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -15 }}
-                      transition={{ duration: 0.5, ease: "easeInOut" }}
-                      className="text-[22px] sm:text-[30px] leading-[28px] sm:leading-[36px] font-semibold text-gray-900 dark:text-[#f0efed] tracking-tight absolute text-center w-full"
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                      style={{ fontFamily: '"Kag_Z Serif", "Times New Roman", Georgia, serif' }}
+                      className="text-[26px] sm:text-[36px] leading-[1.2] font-normal text-[#1a1918] dark:text-[#f2f1ed] tracking-[-0.02em] text-center w-full px-2"
                     >
                       {greetings[greetingIndex]}
                     </motion.h1>

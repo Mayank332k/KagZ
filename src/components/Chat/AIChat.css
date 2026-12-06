@@ -208,20 +208,24 @@
   bottom: var(--kb-inset, 0px);
   left: 0;
   right: 0;
-  padding: 24px 20px 12px;
+  padding: 24px 20px 6px;
   z-index: 40;
   background: linear-gradient(to top, var(--bg-base) 65%, transparent 100%);
   pointer-events: none;
 }
 
-.claude-composer-box {
+.KagZ-composer-box {
   background-color: #ffffff;
-  border-color: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.14);
 }
 
-:where(.dark, .dark *) .claude-composer-box {
+.KagZ-composer-box:focus-within {
+  border-color: rgba(0, 0, 0, 0.24);
+}
+
+:where(.dark, .dark *) .KagZ-composer-box {
   background-color: rgb(46, 46, 46) !important;
-  border-color: rgb(62, 62, 62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
 /* --- Chat Messages --- */
@@ -321,13 +325,13 @@
   }
 
   .chat-footer {
-    padding: 16px 8px 12px;
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 8px 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   /* The home-indicator inset sits behind the keyboard, so drop it while open. */
   body.keyboard-open .chat-footer {
-    padding-bottom: 12px;
+    padding-bottom: 6px;
   }
 
   /* 16px prevents iOS Safari from zooming the page when the field is focused. */
@@ -588,9 +592,42 @@
   animation: wordCrossfadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
+/* Smooth vertical scroll/slide for pre-response thinking labels */
+@keyframes wordSlideUpIn {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wordSlideUpOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+.word-slide-in {
+  animation: wordSlideUpIn 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.word-slide-out {
+  animation: wordSlideUpOut 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .word-crossfade-in,
-  .word-crossfade-out {
+  .word-crossfade-out,
+  .word-slide-in,
+  .word-slide-out {
     animation: none;
   }
 }

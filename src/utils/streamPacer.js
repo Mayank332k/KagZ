@@ -50,7 +50,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
   let isAborted = false;
   let resolveDrain = null;
 
-  // 28ms target interval between flushes (~35 flushes/sec) for silky Claude-like token cadence
+  // 28ms target interval between flushes (~35 flushes/sec) for silky KagZ-like token cadence
   const FLUSH_INTERVAL_MS = 28;
 
   const tick = (now) => {
