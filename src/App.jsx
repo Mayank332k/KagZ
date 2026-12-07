@@ -114,7 +114,7 @@ function ThemeColorSync() {
 
 function App() {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange={false}>
       <ThemeColorSync />
       <GoogleOAuthProvider clientId={import.meta.env.Config_GOOGLE_CLIENT_ID}>
         <ToastProvider>
