@@ -45,6 +45,7 @@ export const ChatProvider = ({ children }) => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState(null);
   const [isResponseWriting, setIsResponseWriting] = useState(false);
+  const [contextStatus, setContextStatus] = useState(null);
   const streamingMessageRef = useRef(null);
   const isResponseWritingRef = useRef(false);
 
@@ -508,6 +509,10 @@ export const ChatProvider = ({ children }) => {
                   ],
                 };
               });
+            } else if (event.type === 'context_status') {
+              if (event.data && typeof event.data === 'object') {
+                setContextStatus(event.data);
+              }
             } else if (event.type === 'done') {
               completedSuccessfully = true;
               await pacer.drain();
@@ -669,6 +674,7 @@ export const ChatProvider = ({ children }) => {
 
   const loadSession = async (id) => {
     stopGeneration();
+    setContextStatus(null);
     try {
       const res = await chatAPI.getHistory(id);
       if (res.data.success) {
@@ -759,6 +765,7 @@ export const ChatProvider = ({ children }) => {
     setNextCursor(null);
     setHasMore(false);
     setChatError(null);
+    setContextStatus(null);
     localStorage.removeItem('noema-last-chat-session');
     localStorage.removeItem('noema-last-chat-messages');
   };
@@ -769,6 +776,7 @@ export const ChatProvider = ({ children }) => {
     setQuery,
     isStreaming,
     isResponseWriting,
+    contextStatus,
     isRightChatOpen,
     setIsRightChatOpen,
     selectedModel,
@@ -793,6 +801,7 @@ export const ChatProvider = ({ children }) => {
     query,
     isStreaming,
     isResponseWriting,
+    contextStatus,
     isRightChatOpen,
     selectedModel,
     isThinking,

@@ -1092,7 +1092,7 @@ const WorkingProcessAccordion = ({
                       {/* 1. Human Event Narration (Serif, upright regular, off-white #ededed) */}
                       <div
                         style={{ fontFamily: 'var(--font-quote)' }}
-                        className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#ededed] dark:text-[#edece8] select-text"
+                        className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                       >
                         {eventText}
                       </div>
@@ -1236,7 +1236,7 @@ const WorkingProcessAccordion = ({
                     <div key={step.id || idx} className="flex flex-col gap-1.5 text-left select-text">
                       <div
                         style={{ fontFamily: 'var(--font-quote)' }}
-                        className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#ededed] dark:text-[#edece8] select-text"
+                        className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                       >
                         {eventText}
                       </div>
@@ -1309,7 +1309,7 @@ const WorkingProcessAccordion = ({
                   {/* Line 1: Human Event Narration (Serif, upright regular, #ededed) */}
                   <div
                     style={{ fontFamily: 'var(--font-quote)' }}
-                    className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#ededed] dark:text-[#edece8] select-text"
+                    className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                   >
                     {activeLiveEvent}
                   </div>

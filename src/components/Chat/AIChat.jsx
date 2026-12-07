@@ -1,59 +1,91 @@
-import React, { useState, useRef, useEffect, useContext, useLayoutEffect, useMemo, useCallback } from 'react';
-import { ChevronRight, ChevronDown, Plus, Brain } from 'lucide-react';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { Edit03Icon, Cancel01Icon, Brain03Icon, ExpandIcon, LimitationIcon, Add01Icon, LeftToRightListBulletIcon, BookOpen02Icon, QuillWrite01Icon, Attachment01Icon, Globe02Icon } from '@hugeicons/core-free-icons';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
-import { ChatContext, ChatStreamContext } from '../../context/ChatContextDefinition';
-import { EditorContext } from '../../context/EditorContext';
-import { useToast } from '../../context/ToastContext';
-import { useAuth } from '../../hooks/useAuth';
-import { chatAPI } from '../../services/api';
-import { useChatScroll } from '../../hooks/useChatScroll';
-import { useKeyboardInset } from '../../hooks/useKeyboardInset';
-import MarkdownRenderer from '../UI/MarkdownRenderer';
-import CopyIcon from '../UI/CopyIcon';
-import NewChatIcon from '../UI/NewChatIcon';
-import DownArrowIcon from '../UI/DownArrowIcon';
-import UpArrowIcon from '../UI/UpArrowIcon';
-import PageIcon from '../UI/PageIcon';
-import SidebarToggleIcon from '../UI/SidebarToggleIcon';
-import InteractiveChoiceCard, { parseInlineMarkdown } from './InteractiveChoiceCard';
-import WorkingProcessAccordion, { formatDuration, PerCharShimmer } from './WorkingProcessAccordion';
-import { parseThoughtAndContent } from '../../utils/thoughtParser';
-import ToolMentionMenu, { AVAILABLE_TOOLS } from './ToolMentionMenu';
-import MemoryUpdateIcon from './MemoryUpdateIcon';
-import { CHAT_MODELS } from '../../constants/chatModels';
-import './AIChat.css';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useCallback,
+} from "react";
+import { ChevronRight, ChevronDown, Plus, Brain } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Edit03Icon,
+  Cancel01Icon,
+  Brain03Icon,
+  ExpandIcon,
+  LimitationIcon,
+  Add01Icon,
+  LeftToRightListBulletIcon,
+  BookOpen02Icon,
+  QuillWrite01Icon,
+  Attachment01Icon,
+  Globe02Icon,
+} from "@hugeicons/core-free-icons";
+import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
+import {
+  ChatContext,
+  ChatStreamContext,
+} from "../../context/ChatContextDefinition";
+import { EditorContext } from "../../context/EditorContext";
+import { useToast } from "../../context/ToastContext";
+import { useAuth } from "../../hooks/useAuth";
+import { chatAPI } from "../../services/api";
+import { useChatScroll } from "../../hooks/useChatScroll";
+import { useKeyboardInset } from "../../hooks/useKeyboardInset";
+import MarkdownRenderer from "../UI/MarkdownRenderer";
+import CopyIcon from "../UI/CopyIcon";
+import NewChatIcon from "../UI/NewChatIcon";
+import DownArrowIcon from "../UI/DownArrowIcon";
+import UpArrowIcon from "../UI/UpArrowIcon";
+import PageIcon from "../UI/PageIcon";
+import SidebarToggleIcon from "../UI/SidebarToggleIcon";
+import InteractiveChoiceCard, {
+  parseInlineMarkdown,
+} from "./InteractiveChoiceCard";
+import WorkingProcessAccordion, {
+  formatDuration,
+  PerCharShimmer,
+} from "./WorkingProcessAccordion";
+import { parseThoughtAndContent } from "../../utils/thoughtParser";
+import ToolMentionMenu, { AVAILABLE_TOOLS } from "./ToolMentionMenu";
+import MemoryUpdateIcon from "./MemoryUpdateIcon";
+import { CHAT_MODELS } from "../../constants/chatModels";
+import "./AIChat.css";
 
 // MarkdownRenderer imported from UI
 
 // Message action toolbar for assistant result cards
 
 const formatSource = (rawSrc) => {
-  const src = typeof rawSrc === 'string' ? { url: rawSrc, title: rawSrc } : (rawSrc || {});
+  const src =
+    typeof rawSrc === "string" ? { url: rawSrc, title: rawSrc } : rawSrc || {};
   if (src.url) {
     try {
-      const normalizedUrl = src.url.startsWith('http://') || src.url.startsWith('https://')
-        ? src.url
-        : `https://${src.url}`;
+      const normalizedUrl =
+        src.url.startsWith("http://") || src.url.startsWith("https://")
+          ? src.url
+          : `https://${src.url}`;
       const parsed = new URL(normalizedUrl);
-      const domain = parsed.hostname.replace(/^www\./, '');
+      const domain = parsed.hostname.replace(/^www\./, "");
       const domainMap = {
-        'nobroker.in': 'NoBroker',
-        'economictimes.indiatimes.com': 'The Economic Times',
-        'ilovenavimumbai.com': 'I Love Navi Mumbai',
-        'tavily.com': 'Tavily',
-        'github.com': 'GitHub',
-        'wikipedia.org': 'Wikipedia',
-        'en.wikipedia.org': 'Wikipedia',
-        'medium.com': 'Medium',
-        'nytimes.com': 'The New York Times',
-        'youtube.com': 'YouTube',
+        "nobroker.in": "NoBroker",
+        "economictimes.indiatimes.com": "The Economic Times",
+        "ilovenavimumbai.com": "I Love Navi Mumbai",
+        "tavily.com": "Tavily",
+        "github.com": "GitHub",
+        "wikipedia.org": "Wikipedia",
+        "en.wikipedia.org": "Wikipedia",
+        "medium.com": "Medium",
+        "nytimes.com": "The New York Times",
+        "youtube.com": "YouTube",
       };
-      const parts = domain.split('.');
+      const parts = domain.split(".");
       const baseName = parts.length > 2 ? parts[parts.length - 2] : parts[0];
-      const siteName = domainMap[domain] || (baseName.charAt(0).toUpperCase() + baseName.slice(1));
+      const siteName =
+        domainMap[domain] ||
+        baseName.charAt(0).toUpperCase() + baseName.slice(1);
       return {
         domain,
         siteName,
@@ -62,24 +94,25 @@ const formatSource = (rawSrc) => {
         url: normalizedUrl,
       };
     } catch {
-      const fallbackUrl = src.url.startsWith('http://') || src.url.startsWith('https://')
-        ? src.url
-        : `https://${src.url}`;
+      const fallbackUrl =
+        src.url.startsWith("http://") || src.url.startsWith("https://")
+          ? src.url
+          : `https://${src.url}`;
       return {
-        domain: 'web',
-        siteName: 'Web',
+        domain: "web",
+        siteName: "Web",
         isWeb: true,
-        title: src.title || 'Web Result',
+        title: src.title || "Web Result",
         url: fallbackUrl,
       };
     }
   }
 
   return {
-    domain: 'workspace',
-    siteName: 'Workspace Note',
+    domain: "workspace",
+    siteName: "Workspace Note",
     isWeb: false,
-    title: src.title || 'Untitled Note',
+    title: src.title || "Untitled Note",
     pageId: src.pageId || src._id || src.id,
   };
 };
@@ -89,37 +122,48 @@ const SourcesSheetContext = React.createContext({
 });
 
 const cleanSourceTitle = (title, domain) => {
-  if (!title) return domain || 'Source';
+  if (!title) return domain || "Source";
   let clean = String(title).trim();
 
   // Extract from quotes if search query
-  const searchMatch = clean.match(/^Search(?:ing)?(?:\s+web)?\s+for\s+["'“](.*?)["'”]/i);
+  const searchMatch = clean.match(
+    /^Search(?:ing)?(?:\s+web)?\s+for\s+["'“](.*?)["'”]/i,
+  );
   if (searchMatch) return searchMatch[1];
 
-  const noteMatch = clean.match(/^Search(?:ing)?\s+notes\s+for\s+["'“](.*?)["'”]/i);
+  const noteMatch = clean.match(
+    /^Search(?:ing)?\s+notes\s+for\s+["'“](.*?)["'”]/i,
+  );
   if (noteMatch) return noteMatch[1];
 
   // Strip prefix words like "Looking into ...", "Read ...", "Checking ..."
-  clean = clean.replace(/^(?:Looking into|Read|Checking|Reviewing|Searched|Searching)\s+/i, '');
-  clean = clean.replace(/^\s*["']|["']\s*$/g, '').trim();
+  clean = clean.replace(
+    /^(?:Looking into|Read|Checking|Reviewing|Searched|Searching)\s+/i,
+    "",
+  );
+  clean = clean.replace(/^\s*["']|["']\s*$/g, "").trim();
 
   // If title is a full URL, extract clean slug or domain
   if (/^https?:\/\//i.test(clean)) {
     try {
       const u = new URL(clean);
-      const slug = u.pathname.replace(/^\/|\/$/g, '').split('/').pop() || '';
+      const slug =
+        u.pathname
+          .replace(/^\/|\/$/g, "")
+          .split("/")
+          .pop() || "";
       if (slug && slug.length > 2) {
-        clean = slug.replace(/[-_]+/g, ' ');
+        clean = slug.replace(/[-_]+/g, " ");
         clean = clean.charAt(0).toUpperCase() + clean.slice(1);
       } else {
-        clean = u.hostname.replace(/^www\./, '');
+        clean = u.hostname.replace(/^www\./, "");
       }
     } catch {
       // keep clean
     }
   }
 
-  return clean || domain || 'Source';
+  return clean || domain || "Source";
 };
 
 const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
@@ -128,10 +172,10 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === "Escape") onClose();
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose]);
 
   if (!sources || sources.length === 0) return null;
@@ -139,10 +183,11 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
   const handleOpenItem = (item, idx) => {
     setOpeningIndex(idx);
     if (item.isWeb && item.url) {
-      const targetUrl = item.url.startsWith('http://') || item.url.startsWith('https://')
-        ? item.url
-        : `https://${item.url}`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      const targetUrl =
+        item.url.startsWith("http://") || item.url.startsWith("https://")
+          ? item.url
+          : `https://${item.url}`;
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
       setTimeout(() => setOpeningIndex(null), 150);
     } else {
       const targetPageId = item.pageId || item._id || item.id;
@@ -159,17 +204,45 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
   };
 
   const getItemIcon = (item) => {
-    if (item.isUpload || item.type === 'upload' || item.type === 'attachment') {
-      return <HugeiconsIcon icon={Attachment01Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
+    if (item.isUpload || item.type === "upload" || item.type === "attachment") {
+      return (
+        <HugeiconsIcon
+          icon={Attachment01Icon}
+          size={18}
+          strokeWidth={1.8}
+          className="select-none text-current"
+        />
+      );
     }
-    if (item.domain === 'memory' || item.type === 'memory' || item.stateType === 'memory') {
-      return <HugeiconsIcon icon={Brain03Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
+    if (
+      item.domain === "memory" ||
+      item.type === "memory" ||
+      item.stateType === "memory"
+    ) {
+      return (
+        <HugeiconsIcon
+          icon={Brain03Icon}
+          size={18}
+          strokeWidth={1.8}
+          className="select-none text-current"
+        />
+      );
     }
-    if (!item.isWeb && (item.domain === 'workspace' || item.pageId || item.type === 'note')) {
+    if (
+      !item.isWeb &&
+      (item.domain === "workspace" || item.pageId || item.type === "note")
+    ) {
       return <PageIcon size={18} className="select-none text-current" />;
     }
     // Web search: Clean web globe icon
-    return <HugeiconsIcon icon={Globe02Icon} size={18} strokeWidth={1.8} className="select-none text-current" />;
+    return (
+      <HugeiconsIcon
+        icon={Globe02Icon}
+        size={18}
+        strokeWidth={1.8}
+        className="select-none text-current"
+      />
+    );
   };
 
   const renderItemRow = (item, idx) => {
@@ -213,16 +286,19 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
         className="absolute top-[44px] sm:top-[46px] bottom-0 left-0 right-0 z-[160] flex flex-col justify-end pointer-events-auto bg-black/40 dark:bg-black/60 backdrop-blur-[2px]"
       >
         <motion.div
-          initial={{ y: '100%' }}
+          initial={{ y: "100%" }}
           animate={{ y: 0 }}
-          exit={{ y: '100%' }}
-          transition={{ type: 'spring', damping: 30, stiffness: 340 }}
+          exit={{ y: "100%" }}
+          transition={{ type: "spring", damping: 30, stiffness: 340 }}
           className="relative z-10 w-full h-[75%] max-h-[500px] bg-white dark:bg-[#1a1a1a] rounded-t-[20px] shadow-2xl flex flex-col overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08]"
         >
           {/* Header */}
           <div className="h-[48px] px-4.5 flex items-center justify-between border-b border-black/[0.04] dark:border-white/[0.06] shrink-0">
             <span
-              style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
+              style={{
+                fontFamily: '"Kag_Z Sans", sans-serif',
+                fontWeight: 300,
+              }}
               className="text-[14px] font-normal text-[#1a1918] dark:text-[#ededed] tracking-[-0.01em]"
             >
               Used in this session
@@ -295,16 +371,19 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
 
         {/* Right Drawer */}
         <motion.div
-          initial={{ x: '100%' }}
+          initial={{ x: "100%" }}
           animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+          exit={{ x: "100%" }}
+          transition={{ type: "spring", damping: 28, stiffness: 320 }}
           className="relative z-10 w-[85%] max-w-[340px] h-full bg-white dark:bg-[#1a1a1a] border-l border-black/[0.08] dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="h-[48px] px-4.5 flex items-center justify-between border-b border-black/[0.04] dark:border-white/[0.06] shrink-0">
             <span
-              style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
+              style={{
+                fontFamily: '"Kag_Z Sans", sans-serif',
+                fontWeight: 300,
+              }}
               className="text-[14px] font-normal text-[#1a1918] dark:text-[#ededed] tracking-[-0.01em]"
             >
               Used in this session
@@ -336,7 +415,10 @@ const SourcesPill = ({ sources }) => {
 
   const formattedSources = sources.map(formatSource);
   const primarySource = formattedSources[0];
-  const primaryLabel = primarySource.domain !== 'workspace' ? primarySource.domain : primarySource.title;
+  const primaryLabel =
+    primarySource.domain !== "workspace"
+      ? primarySource.domain
+      : primarySource.title;
   const extraCount = sources.length - 1;
 
   return (
@@ -365,7 +447,13 @@ const SourcesPill = ({ sources }) => {
 
 const MessageActions = ({ content, timestamp, isLatest, sources }) => {
   const { openSources } = useContext(SourcesSheetContext);
-  const { isPageOpen, appendContent, workspaceTree, triggerSidebarRefresh, activePage } = useContext(EditorContext);
+  const {
+    isPageOpen,
+    appendContent,
+    workspaceTree,
+    triggerSidebarRefresh,
+    activePage,
+  } = useContext(EditorContext);
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [copied, setCopied] = useState(false);
@@ -381,8 +469,8 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
         setShowAddMenu(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [showAddMenu]);
 
   const handleCopy = async () => {
@@ -391,14 +479,17 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Copy failed:', err);
+      console.error("Copy failed:", err);
     }
   };
 
   const handleAddToCurrentPage = () => {
     appendContent(content);
-    const targetTitle = activePage?.title && activePage.title !== 'Untitled' ? activePage.title : 'Current page';
-    showToast(`Added to "${targetTitle}"`, 'success');
+    const targetTitle =
+      activePage?.title && activePage.title !== "Untitled"
+        ? activePage.title
+        : "Current page";
+    showToast(`Added to "${targetTitle}"`, "success");
   };
 
   const handleCreateNewPage = async () => {
@@ -407,34 +498,42 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
     setIsCreatingPage(true);
     try {
       let workspaceId = workspaceTree?.[0]?.id;
-      
+
       if (!workspaceId) {
-        const { workspacesAPI } = await import('../../services/api');
+        const { workspacesAPI } = await import("../../services/api");
         const resWs = await workspacesAPI.getAll();
         const workspaces = resWs.data?.workspaces || [];
         workspaceId = workspaces.length > 0 ? workspaces[0]._id : null;
       }
 
-      const title = content.substring(0, 30).split('\n')[0].replace(/[#*`]/g, '').trim() || 'AI Note';
-      
-      const { pagesAPI } = await import('../../services/api');
+      const title =
+        content.substring(0, 30).split("\n")[0].replace(/[#*`]/g, "").trim() ||
+        "AI Note";
+
+      const { pagesAPI } = await import("../../services/api");
       const resPage = await pagesAPI.create({
         title,
         content,
-        workspaceId
+        workspaceId,
       });
-      
+
       if (resPage.data?.success) {
         const newPage = resPage.data.page;
         triggerSidebarRefresh?.();
-        const event = new CustomEvent("optimistic-add-page", { detail: { ...newPage, type: 'page', path: `/dashboard/page/${newPage._id}` } });
+        const event = new CustomEvent("optimistic-add-page", {
+          detail: {
+            ...newPage,
+            type: "page",
+            path: `/dashboard/page/${newPage._id}`,
+          },
+        });
         window.dispatchEvent(event);
-        showToast(`Created new page: "${title}"`, 'success');
+        showToast(`Created new page: "${title}"`, "success");
         navigate(`/dashboard/page/${newPage._id}`);
       }
     } catch (err) {
-      console.error('Failed to create page:', err);
-      showToast('Failed to create page', 'error');
+      console.error("Failed to create page:", err);
+      showToast("Failed to create page", "error");
     } finally {
       isCreatingPageRef.current = false;
       setIsCreatingPage(false);
@@ -446,14 +545,16 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
     try {
       const d = new Date(timestamp);
       if (isNaN(d.getTime())) return "";
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     } catch {
       return "";
     }
   })();
 
   return (
-    <div className={`flex items-center gap-1.5 mt-2 select-none transition-opacity duration-200 ${isLatest ? 'opacity-100' : 'opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100'}`}>
+    <div
+      className={`flex items-center gap-1.5 mt-2 select-none transition-opacity duration-200 ${isLatest ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100"}`}
+    >
       {/* Copy */}
       <button
         onClick={handleCopy}
@@ -480,8 +581,8 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
               handleCreateNewPage();
             }
           }}
-          className={`w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-[#b4b4bc] hover:text-black dark:hover:text-white transition-colors cursor-pointer ${showAddMenu ? 'bg-black/10 dark:bg-white/10 text-black dark:text-white' : ''}`}
-          title={isPageOpen ? 'Add options' : 'Create new page with this note'}
+          className={`w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-[#b4b4bc] hover:text-black dark:hover:text-white transition-colors cursor-pointer ${showAddMenu ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : ""}`}
+          title={isPageOpen ? "Add options" : "Create new page with this note"}
           aria-label="Add to page"
         >
           <span className="material-symbols-outlined text-[16px] leading-none select-none">
@@ -514,7 +615,12 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
                   </span>
                 </div>
                 <span className="truncate flex-1">
-                  Add to <strong className="font-medium text-[#2c2c2b] dark:text-[#f0efed]">{activePage?.title && activePage.title !== 'Untitled' ? activePage.title : 'Current page'}</strong>
+                  Add to{" "}
+                  <strong className="font-medium text-[#2c2c2b] dark:text-[#f0efed]">
+                    {activePage?.title && activePage.title !== "Untitled"
+                      ? activePage.title
+                      : "Current page"}
+                  </strong>
                 </span>
               </button>
 
@@ -532,9 +638,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
                     note_add
                   </span>
                 </div>
-                <span className="truncate flex-1">
-                  Create new page
-                </span>
+                <span className="truncate flex-1">Create new page</span>
               </button>
             </motion.div>
           )}
@@ -554,7 +658,12 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
           title={`View ${sources.length} sources`}
           aria-label="View sources"
         >
-          <HugeiconsIcon icon={BookOpen02Icon} size={15} strokeWidth={1.8} className="select-none text-current" />
+          <HugeiconsIcon
+            icon={BookOpen02Icon}
+            size={15}
+            strokeWidth={1.8}
+            className="select-none text-current"
+          />
         </button>
       )}
 
@@ -572,13 +681,13 @@ const StatusScrollReveal = React.memo(({ text }) => {
   return (
     <motion.div
       key={text}
-      initial={{ opacity: 0, y: 3, filter: 'blur(3px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      initial={{ opacity: 0, y: 3, filter: "blur(3px)" }}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       exit={{
         opacity: 0,
         y: -3,
-        filter: 'blur(3px)',
-        transition: { duration: 0.2, ease: 'easeIn' },
+        filter: "blur(3px)",
+        transition: { duration: 0.2, ease: "easeIn" },
       }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="flex items-center select-none py-0.5"
@@ -593,27 +702,61 @@ const StatusScrollReveal = React.memo(({ text }) => {
 const MIN_STATE_DISPLAY_MS = 2800; // Guaranteed 2.8s per state
 
 const resolveStateType = (type, text) => {
-  if (type === 'web_search' || type === 'workspace_search' || type === 'reconnecting' || type === 'task_management' || type === 'manage_tasks' || type === 'remembering' || type === 'memory') {
-    return type === 'manage_tasks' ? 'task_management' : type;
+  if (
+    type === "web_search" ||
+    type === "workspace_search" ||
+    type === "reconnecting" ||
+    type === "task_management" ||
+    type === "manage_tasks" ||
+    type === "remembering" ||
+    type === "memory"
+  ) {
+    return type === "manage_tasks" ? "task_management" : type;
   }
-  if (!text) return 'thinking';
+  if (!text) return "thinking";
   const lower = text.toLowerCase();
-  if (lower.includes('remember') || lower.includes('memory') || lower.includes('yaad')) {
-    return 'remembering';
+  if (
+    lower.includes("remember") ||
+    lower.includes("memory") ||
+    lower.includes("yaad")
+  ) {
+    return "remembering";
   }
-  if (lower.includes('reconnect') || lower.includes('trying to reconnect') || lower.includes('wifi')) {
-    return 'reconnecting';
+  if (
+    lower.includes("reconnect") ||
+    lower.includes("trying to reconnect") ||
+    lower.includes("wifi")
+  ) {
+    return "reconnecting";
   }
-  if (lower.includes('task') || lower.includes('fetching your task') || lower.includes('creating task') || lower.includes('updating task') || lower.includes('deleting task') || lower.includes('managing task') || lower.includes('kanban')) {
-    return 'task_management';
+  if (
+    lower.includes("task") ||
+    lower.includes("fetching your task") ||
+    lower.includes("creating task") ||
+    lower.includes("updating task") ||
+    lower.includes("deleting task") ||
+    lower.includes("managing task") ||
+    lower.includes("kanban")
+  ) {
+    return "task_management";
   }
-  if (lower.includes('file') || lower.includes('workspace') || lower.includes('note') || lower.includes('document')) {
-    return 'workspace_search';
+  if (
+    lower.includes("file") ||
+    lower.includes("workspace") ||
+    lower.includes("note") ||
+    lower.includes("document")
+  ) {
+    return "workspace_search";
   }
-  if (lower.includes('web') || lower.includes('google') || lower.includes('internet') || lower.includes('search')) {
-    return 'web_search';
+  if (
+    lower.includes("web") ||
+    lower.includes("google") ||
+    lower.includes("internet") ||
+    lower.includes("search")
+  ) {
+    return "web_search";
   }
-  return 'thinking';
+  return "thinking";
 };
 
 const UserMessageActions = ({ content, timestamp }) => {
@@ -626,7 +769,7 @@ const UserMessageActions = ({ content, timestamp }) => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error('Copy failed:', err);
+      console.error("Copy failed:", err);
     }
   };
 
@@ -635,7 +778,7 @@ const UserMessageActions = ({ content, timestamp }) => {
     try {
       const d = new Date(timestamp);
       if (isNaN(d.getTime())) return "";
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     } catch {
       return "";
     }
@@ -697,21 +840,24 @@ const CollapsibleUserPrompt = ({ children }) => {
 
     measure();
 
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   const isCollapsed = isOverflowing && !isExpanded;
-  const fadeMask = 'linear-gradient(to bottom, #000 calc(100% - 36px), transparent 100%)';
+  const fadeMask =
+    "linear-gradient(to bottom, #000 calc(100% - 36px), transparent 100%)";
 
   return (
     <div>
       <div
         className="overflow-hidden"
         style={{
-          maxHeight: isCollapsed ? `${USER_PROMPT_COLLAPSE_HEIGHT}px` : undefined,
+          maxHeight: isCollapsed
+            ? `${USER_PROMPT_COLLAPSE_HEIGHT}px`
+            : undefined,
           maskImage: isCollapsed ? fadeMask : undefined,
           WebkitMaskImage: isCollapsed ? fadeMask : undefined,
         }}
@@ -725,13 +871,13 @@ const CollapsibleUserPrompt = ({ children }) => {
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Collapse message' : 'Expand message'}
-            title={isExpanded ? 'Collapse message' : 'Expand message'}
+            aria-label={isExpanded ? "Collapse message" : "Expand message"}
+            title={isExpanded ? "Collapse message" : "Expand message"}
             className="w-7 h-7 -mb-1 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-neutral-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
             <ChevronDown
               size={16}
-              className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+              className={`transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -741,14 +887,16 @@ const CollapsibleUserPrompt = ({ children }) => {
 };
 
 const parseUserToolMessage = (content) => {
-  if (!content || typeof content !== 'string') {
-    return { tool: null, cleanContent: content || '' };
+  if (!content || typeof content !== "string") {
+    return { tool: null, cleanContent: content || "" };
   }
 
   // 1. Check Deep Research
-  const researchMatch = content.match(/^(?:@research\b|(?:Research deeply|Deep research):)\s*/i);
+  const researchMatch = content.match(
+    /^(?:@research\b|(?:Research deeply|Deep research):)\s*/i,
+  );
   if (researchMatch) {
-    const researchTool = AVAILABLE_TOOLS.find((t) => t.id === 'research');
+    const researchTool = AVAILABLE_TOOLS.find((t) => t.id === "research");
     return {
       tool: researchTool,
       cleanContent: content.slice(researchMatch[0].length),
@@ -758,7 +906,7 @@ const parseUserToolMessage = (content) => {
   // 2. Check Web Search
   const webMatch = content.match(/^(?:@web\b|(?:Search web|Web search):)\s*/i);
   if (webMatch) {
-    const webTool = AVAILABLE_TOOLS.find((t) => t.id === 'web');
+    const webTool = AVAILABLE_TOOLS.find((t) => t.id === "web");
     return {
       tool: webTool,
       cleanContent: content.slice(webMatch[0].length),
@@ -766,9 +914,11 @@ const parseUserToolMessage = (content) => {
   }
 
   // 3. Check Workspace Search
-  const workspaceMatch = content.match(/^(?:@workspace\b|(?:Search workspace|Workspace search):)\s*/i);
+  const workspaceMatch = content.match(
+    /^(?:@workspace\b|(?:Search workspace|Workspace search):)\s*/i,
+  );
   if (workspaceMatch) {
-    const workspaceTool = AVAILABLE_TOOLS.find((t) => t.id === 'workspace');
+    const workspaceTool = AVAILABLE_TOOLS.find((t) => t.id === "workspace");
     return {
       tool: workspaceTool,
       cleanContent: content.slice(workspaceMatch[0].length),
@@ -779,7 +929,9 @@ const parseUserToolMessage = (content) => {
 };
 
 const MessageSkeletonLoader = ({ isRightPanel = false }) => (
-  <div className={`w-full flex flex-col gap-3 py-2 animate-pulse ${isRightPanel ? 'px-1' : ''}`}>
+  <div
+    className={`w-full flex flex-col gap-3 py-2 animate-pulse ${isRightPanel ? "px-1" : ""}`}
+  >
     {/* Assistant message skeleton */}
     <div className="flex items-start gap-2.5 w-full">
       <div className="shrink-0 pt-1">
@@ -812,7 +964,12 @@ const MessageSkeletonLoader = ({ isRightPanel = false }) => (
  * Minimal collapsible thought status for pure thinking (non-tool chats).
  * Shows "Thought for {N}s" and expands to display inner thoughts if available.
  */
-const ThoughtHeader = ({ duration, startedAt, thoughts = [], isStreaming = false }) => {
+const ThoughtHeader = ({
+  duration,
+  startedAt,
+  thoughts = [],
+  isStreaming = false,
+}) => {
   const [isOpen, setIsOpen] = useState(isStreaming);
 
   useEffect(() => {
@@ -821,7 +978,8 @@ const ThoughtHeader = ({ duration, startedAt, thoughts = [], isStreaming = false
 
   const [elapsed, setElapsed] = useState(() => {
     if (duration) return duration;
-    if (startedAt) return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+    if (startedAt)
+      return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
     return 1;
   });
 
@@ -841,433 +999,558 @@ const ThoughtHeader = ({ duration, startedAt, thoughts = [], isStreaming = false
   if (!hasThoughts) return null;
 
   return (
-    <div className="mb-2 text-[14px] text-neutral-500 dark:text-[#8e8b86] select-none" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
+    <div
+      className="mb-2 text-[14px] text-neutral-500 dark:text-[#8e8b86] select-none"
+      style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
+    >
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="inline-flex items-center gap-1.5 py-0.5 px-0 text-neutral-500 dark:text-[#8e8b86] hover:text-neutral-800 dark:hover:text-[#f7f6f4] transition-colors border-0 bg-transparent outline-none cursor-pointer"
-        title={isOpen ? 'Collapse thoughts' : 'Expand thoughts'}
+        title={isOpen ? "Collapse thoughts" : "Expand thoughts"}
       >
-        <span className="font-light" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>Thought for {formatDuration(displaySeconds)}</span>
+        <span
+          className="font-light"
+          style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
+        >
+          Thought for {formatDuration(displaySeconds)}
+        </span>
         <ChevronRight
           size={13}
-          className={`transition-transform duration-200 text-neutral-400 dark:text-[#8e8b86] ${isOpen ? 'rotate-90' : ''}`}
+          className={`transition-transform duration-200 text-neutral-400 dark:text-[#8e8b86] ${isOpen ? "rotate-90" : ""}`}
         />
       </button>
 
       {isOpen && (
-        <div className="mt-1.5 pl-3 border-l-2 border-neutral-300 dark:border-white/15 text-[13.5px] text-neutral-600 dark:text-[#a09d96] font-light leading-relaxed whitespace-pre-wrap" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
-          {thoughts.join('\n\n')}
+        <div
+          className="mt-1.5 pl-3 border-l-2 border-neutral-300 dark:border-white/15 text-[13.5px] text-neutral-600 dark:text-[#a09d96] font-light leading-relaxed whitespace-pre-wrap"
+          style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
+        >
+          {thoughts.join("\n\n")}
         </div>
       )}
     </div>
   );
 };
 
-const ChatMessageItem = React.memo(({
-  msg,
-  idx,
-  isLatest,
-  isStreaming,
-  isChoiceResolved = false,
-  resolvedAnswer = null,
-  onSelectChoice,
-  onSkipChoice,
-  dismissedChoiceId,
-  choiceSelectedIndex,
-  onSelectedIndexChange,
-}) => {
-  const isLatestStreaming = isStreaming && isLatest;
-  const { openSources } = useContext(SourcesSheetContext);
+const ChatMessageItem = React.memo(
+  ({
+    msg,
+    idx,
+    isLatest,
+    isStreaming,
+    isChoiceResolved = false,
+    resolvedAnswer = null,
+    onSelectChoice,
+    onSkipChoice,
+    dismissedChoiceId,
+    choiceSelectedIndex,
+    onSelectedIndexChange,
+  }) => {
+    const isLatestStreaming = isStreaming && isLatest;
+    const { openSources } = useContext(SourcesSheetContext);
 
-  const { thoughts, finalContent, isThinkingTagActive } = useMemo(
-    () => {
-      if (msg.role !== 'assistant') return { thoughts: [], finalContent: msg.content, isThinkingTagActive: false };
+    const { thoughts, finalContent, isThinkingTagActive } = useMemo(() => {
+      if (msg.role !== "assistant")
+        return {
+          thoughts: [],
+          finalContent: msg.content,
+          isThinkingTagActive: false,
+        };
       const parsed = parseThoughtAndContent(msg.content);
       const combined = [
         ...(Array.isArray(msg.thoughts) ? msg.thoughts : []),
         ...(parsed.thoughts || []),
       ];
-      const uniqueThoughts = Array.from(new Set(combined.map((t) => (typeof t === 'string' ? t.trim() : '')).filter(Boolean)));
+      const uniqueThoughts = Array.from(
+        new Set(
+          combined
+            .map((t) => (typeof t === "string" ? t.trim() : ""))
+            .filter(Boolean),
+        ),
+      );
       return {
         thoughts: uniqueThoughts,
         finalContent: parsed.finalContent,
-        isThinkingTagActive: parsed.isThinkingTagActive || Boolean(msg.isThinkingActive),
+        isThinkingTagActive:
+          parsed.isThinkingTagActive || Boolean(msg.isThinkingActive),
       };
-    },
-    [msg.content, msg.role, msg.thoughts, msg.isThinkingActive]
-  );
+    }, [msg.content, msg.role, msg.thoughts, msg.isThinkingActive]);
 
-  const hasWorkingProcess = Boolean(
-    msg.role === 'assistant' &&
-    (
-      (Array.isArray(msg.workingSteps) && msg.workingSteps.length > 0) ||
-      (Array.isArray(msg.sources) && msg.sources.length > 0) ||
-      Boolean(msg.researchData)
-    )
-  );
-
-  const choiceData = useMemo(
-    () => (msg.role === 'assistant' ? parseInteractiveChoice(msg.content) : null),
-    [msg.content, msg.role]
-  );
-
-  const allSources = useMemo(() => {
-    if (Array.isArray(msg.sources) && msg.sources.length > 0) return msg.sources;
-    if (Array.isArray(msg.researchData?.sources) && msg.researchData.sources.length > 0) return msg.researchData.sources;
-    if (Array.isArray(msg.workingSteps)) {
-      const extracted = msg.workingSteps
-        .filter((s) => s && (s.url || (s.type === 'execution' && s.domain)))
-        .map((s) => ({ url: s.url, title: s.text, domain: s.domain }));
-      if (extracted.length > 0) return extracted;
-    }
-    return [];
-  }, [msg.sources, msg.researchData, msg.workingSteps]);
-
-  const displayAnswer = resolvedAnswer ? resolvedAnswer.replace(/^Delete task:\s*/i, '') : '';
-
-  const promptId = msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
-  const isChoiceActive = Boolean(
-    choiceData &&
-    !isChoiceResolved &&
-    isLatest &&
-    !isStreaming &&
-    dismissedChoiceId !== promptId
-  );
-
-  if (msg.role === 'user') {
-    const isChoiceResp = Boolean(msg.isChoiceResponse);
-
-    if (isChoiceResp) {
-      return null;
-    }
-
-    const { tool, cleanContent } = parseUserToolMessage(msg.content);
-
-    return (
-      <motion.div
-        data-role="user"
-        data-msg-index={idx}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
-        className="flex flex-col items-end group/msg"
-      >
-        <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[20px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
-          {msg.pageContext?.title && (
-            <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
-              <PageIcon size={16} className="shrink-0 text-current select-none" />
-              <span className="truncate max-w-[220px]">{msg.pageContext.title}</span>
-            </div>
-          )}
-          <CollapsibleUserPrompt>
-            {tool ? (
-              <div className="flex flex-wrap items-baseline gap-x-1.5 [&_p]:inline [&_p]:mb-0">
-                <span
-                  className="inline-flex items-center gap-1 font-medium select-none shrink-0"
-                  style={{ color: tool.iconColor || '#007AFF' }}
-                >
-                  {tool.icon && (
-                    typeof tool.icon === 'function' ? (
-                      <tool.icon size={14} className="shrink-0" />
-                    ) : (
-                      <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
-                    )
-                  )}
-                  <span>{tool.label}</span>
-                </span>
-                <MarkdownRenderer content={cleanContent} />
-              </div>
-            ) : (
-              <MarkdownRenderer content={msg.content} />
-            )}
-          </CollapsibleUserPrompt>
-        </div>
-        <UserMessageActions content={cleanContent || msg.content} timestamp={msg.createdAt || msg.timestamp} />
-      </motion.div>
+    const hasWorkingProcess = Boolean(
+      msg.role === "assistant" &&
+      ((Array.isArray(msg.workingSteps) && msg.workingSteps.length > 0) ||
+        (Array.isArray(msg.sources) && msg.sources.length > 0) ||
+        Boolean(msg.researchData)),
     );
-  }
 
-  return (
-    <div
-      data-role="assistant"
-      data-msg-index={idx}
-      className={`flex flex-col items-start group/msg w-full ${isLatest ? 'min-h-[calc(100%-120px)]' : ''}`}
-    >
-      <div className="bg-transparent text-gray-800 dark:text-gray-200 text-[15px] py-0.5 max-w-[100%] leading-relaxed w-full min-w-0">
-        {/* Continuous unified thinking + tool header with traveling chevron */}
-        {(hasWorkingProcess || (finalContent === '' && isLatestStreaming)) && (
-          <WorkingProcessAccordion
-            steps={msg.workingSteps}
-            sources={msg.sources}
-            researchData={msg.researchData}
-            status={msg.status}
-            stateType={msg.stateType}
-            isStreaming={isLatestStreaming}
-            duration={msg.workingDuration}
-            startedAt={msg.startedAt}
-            hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
-            thoughts={thoughts}
-            finalContent={finalContent}
-            onOpenSources={openSources}
-            stoppedByUser={Boolean(msg.stoppedByUser)}
-          />
-        )}
+    const choiceData = useMemo(
+      () =>
+        msg.role === "assistant" ? parseInteractiveChoice(msg.content) : null,
+      [msg.content, msg.role],
+    );
 
-        {finalContent && (
-          <div className="text-[15px] leading-relaxed">
-            <MarkdownRenderer content={finalContent} isStreaming={isLatestStreaming && !isThinkingTagActive} />
-          </div>
-        )}
+    const allSources = useMemo(() => {
+      if (Array.isArray(msg.sources) && msg.sources.length > 0)
+        return msg.sources;
+      if (
+        Array.isArray(msg.researchData?.sources) &&
+        msg.researchData.sources.length > 0
+      )
+        return msg.researchData.sources;
+      if (Array.isArray(msg.workingSteps)) {
+        const extracted = msg.workingSteps
+          .filter((s) => s && (s.url || (s.type === "execution" && s.domain)))
+          .map((s) => ({ url: s.url, title: s.text, domain: s.domain }));
+        if (extracted.length > 0) return extracted;
+      }
+      return [];
+    }, [msg.sources, msg.researchData, msg.workingSteps]);
 
-        {/* Inline Resolved Choice */}
-        {isChoiceResolved && (
-          <div
-            data-choice-resolved="true"
-            className="mt-3 inline-flex flex-col gap-1.5 p-3 rounded-[12px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] max-w-full"
-          >
-            {choiceData.question && (!finalContent || !finalContent.toLowerCase().includes(choiceData.question.toLowerCase().trim())) && (
-              <div className="text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8] font-normal leading-snug">
-                <span dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(choiceData.question) }} />
+    const displayAnswer = resolvedAnswer
+      ? resolvedAnswer.replace(/^Delete task:\s*/i, "")
+      : "";
+
+    const promptId =
+      msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
+    const isChoiceActive = Boolean(
+      choiceData &&
+      !isChoiceResolved &&
+      isLatest &&
+      !isStreaming &&
+      dismissedChoiceId !== promptId,
+    );
+
+    if (msg.role === "user") {
+      const isChoiceResp = Boolean(msg.isChoiceResponse);
+
+      if (isChoiceResp) {
+        return null;
+      }
+
+      const { tool, cleanContent } = parseUserToolMessage(msg.content);
+
+      return (
+        <motion.div
+          data-role="user"
+          data-msg-index={idx}
+          initial={{ opacity: 0, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="flex flex-col items-end group/msg"
+        >
+          <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[20px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
+            {msg.pageContext?.title && (
+              <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
+                <PageIcon
+                  size={16}
+                  className="shrink-0 text-current select-none"
+                />
+                <span className="truncate max-w-[220px]">
+                  {msg.pageContext.title}
+                </span>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <span className="material-symbols-outlined text-[13px] leading-none font-bold select-none">check</span>
-              </div>
-              <span className="text-[#8E8B86] dark:text-[#8A8A8A] text-[12.5px] font-normal">Selected:</span>
-              <span className="font-medium text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8]">
-                <span dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(displayAnswer) }} />
-              </span>
-            </div>
+            <CollapsibleUserPrompt>
+              {tool ? (
+                <div className="flex flex-wrap items-baseline gap-x-1.5 [&_p]:inline [&_p]:mb-0">
+                  <span
+                    className="inline-flex items-center gap-1 font-medium select-none shrink-0"
+                    style={{ color: tool.iconColor || "#007AFF" }}
+                  >
+                    {tool.icon &&
+                      (typeof tool.icon === "function" ? (
+                        <tool.icon size={14} className="shrink-0" />
+                      ) : (
+                        <HugeiconsIcon
+                          icon={tool.icon}
+                          size={14}
+                          strokeWidth={2}
+                          className="shrink-0"
+                        />
+                      ))}
+                    <span>{tool.label}</span>
+                  </span>
+                  <MarkdownRenderer content={cleanContent} />
+                </div>
+              ) : (
+                <MarkdownRenderer content={msg.content} />
+              )}
+            </CollapsibleUserPrompt>
           </div>
-        )}
-
-        {finalContent && !isLatestStreaming && (
-          <MessageActions
-            content={finalContent || msg.content}
+          <UserMessageActions
+            content={cleanContent || msg.content}
             timestamp={msg.createdAt || msg.timestamp}
-            isLatest={isLatest}
-            sources={allSources}
           />
-        )}
-      </div>
-    </div>
-  );
-});
-
-const RightPanelMessageItem = React.memo(({
-  msg,
-  idx,
-  isLatest,
-  isStreaming,
-  isChoiceResolved = false,
-  resolvedAnswer = null,
-  onSelectChoice,
-  onSkipChoice,
-  dismissedChoiceId,
-  choiceSelectedIndex,
-  onSelectedIndexChange,
-}) => {
-  const isLatestStreaming = isStreaming && isLatest;
-  const { openSources } = useContext(SourcesSheetContext);
-
-  const { thoughts, finalContent, isThinkingTagActive } = useMemo(
-    () => {
-      if (msg.role !== 'assistant') return { thoughts: [], finalContent: msg.content, isThinkingTagActive: false };
-      const parsed = parseThoughtAndContent(msg.content);
-      const combined = [
-        ...(Array.isArray(msg.thoughts) ? msg.thoughts : []),
-        ...(parsed.thoughts || []),
-      ];
-      const uniqueThoughts = Array.from(new Set(combined.map((t) => (typeof t === 'string' ? t.trim() : '')).filter(Boolean)));
-      return {
-        thoughts: uniqueThoughts,
-        finalContent: parsed.finalContent,
-        isThinkingTagActive: parsed.isThinkingTagActive || Boolean(msg.isThinkingActive),
-      };
-    },
-    [msg.content, msg.role, msg.thoughts, msg.isThinkingActive]
-  );
-
-  const hasWorkingProcess = Boolean(
-    msg.role === 'assistant' &&
-    (
-      (Array.isArray(msg.workingSteps) && msg.workingSteps.length > 0) ||
-      (Array.isArray(msg.sources) && msg.sources.length > 0) ||
-      Boolean(msg.researchData)
-    )
-  );
-
-  const choiceData = useMemo(
-    () => (msg.role === 'assistant' ? parseInteractiveChoice(msg.content) : null),
-    [msg.content, msg.role]
-  );
-
-  const allSources = useMemo(() => {
-    if (Array.isArray(msg.sources) && msg.sources.length > 0) return msg.sources;
-    if (Array.isArray(msg.researchData?.sources) && msg.researchData.sources.length > 0) return msg.researchData.sources;
-    if (Array.isArray(msg.workingSteps)) {
-      const extracted = msg.workingSteps
-        .filter((s) => s && (s.url || (s.type === 'execution' && s.domain)))
-        .map((s) => ({ url: s.url, title: s.text, domain: s.domain }));
-      if (extracted.length > 0) return extracted;
+        </motion.div>
+      );
     }
-    return [];
-  }, [msg.sources, msg.researchData, msg.workingSteps]);
-
-  const displayAnswer = resolvedAnswer ? resolvedAnswer.replace(/^Delete task:\s*/i, '') : '';
-
-  const promptId = msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
-  const isChoiceActive = Boolean(
-    choiceData &&
-    !isChoiceResolved &&
-    isLatest &&
-    !isStreaming &&
-    dismissedChoiceId !== promptId
-  );
-
-  if (msg.role === 'user') {
-    const isChoiceResp = Boolean(msg.isChoiceResponse);
-
-    if (isChoiceResp) {
-      return null;
-    }
-
-    const { tool, cleanContent } = parseUserToolMessage(msg.content);
 
     return (
-      <motion.div
-        data-role="user"
+      <div
+        data-role="assistant"
         data-msg-index={idx}
-        initial={{ opacity: 0, y: 0 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
-        className="message-row user group/msg flex flex-col items-end"
+        className={`flex flex-col items-start group/msg w-full ${isLatest ? "min-h-[calc(100%-120px)]" : ""}`}
       >
-        <div className="message-bubble-user">
-          {msg.pageContext?.title && (
-            <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
-              <PageIcon size={16} className="shrink-0 text-current select-none" />
-              <span className="truncate max-w-[220px]">{msg.pageContext.title}</span>
-            </div>
+        <div className="bg-transparent text-gray-800 dark:text-gray-200 text-[15px] py-0.5 max-w-[100%] leading-relaxed w-full min-w-0">
+          {/* Continuous unified thinking + tool header with traveling chevron */}
+          {(hasWorkingProcess ||
+            (finalContent === "" && isLatestStreaming)) && (
+            <WorkingProcessAccordion
+              steps={msg.workingSteps}
+              sources={msg.sources}
+              researchData={msg.researchData}
+              status={msg.status}
+              stateType={msg.stateType}
+              isStreaming={isLatestStreaming}
+              duration={msg.workingDuration}
+              startedAt={msg.startedAt}
+              hasVisibleContent={Boolean(
+                finalContent && finalContent.trim().length > 0,
+              )}
+              thoughts={thoughts}
+              finalContent={finalContent}
+              onOpenSources={openSources}
+              stoppedByUser={Boolean(msg.stoppedByUser)}
+            />
           )}
-          <CollapsibleUserPrompt>
-            {tool ? (
-              <div className="flex flex-wrap items-baseline gap-x-1.5 [&_p]:inline [&_p]:mb-0">
-                <span
-                  className="inline-flex items-center gap-1 font-medium select-none shrink-0"
-                  style={{ color: tool.iconColor || '#007AFF' }}
-                >
-                  {tool.icon && (
-                    typeof tool.icon === 'function' ? (
-                      <tool.icon size={14} className="shrink-0" />
-                    ) : (
-                      <HugeiconsIcon icon={tool.icon} size={14} strokeWidth={2} className="shrink-0" />
-                    )
-                  )}
-                  <span>{tool.label}</span>
-                </span>
-                <MarkdownRenderer content={cleanContent} />
-              </div>
-            ) : (
-              <MarkdownRenderer content={msg.content} />
-            )}
-          </CollapsibleUserPrompt>
-        </div>
-        <UserMessageActions content={cleanContent || msg.content} timestamp={msg.createdAt || msg.timestamp} />
-      </motion.div>
-    );
-  }
 
-  return (
-    <div
-      data-role="assistant"
-      data-msg-index={idx}
-      className={`message-row assistant group/msg w-full ${isLatest ? 'min-h-[calc(100vh-280px)]' : ''}`}
-    >
-      <div className="message-bubble-assistant w-full min-w-0">
-        {/* Continuous unified thinking + tool header with traveling chevron */}
-        {(hasWorkingProcess || (finalContent === '' && isLatestStreaming)) && (
-          <WorkingProcessAccordion
-            steps={msg.workingSteps}
-            sources={msg.sources}
-            researchData={msg.researchData}
-            status={msg.status}
-            stateType={msg.stateType}
-            isStreaming={isLatestStreaming}
-            duration={msg.workingDuration}
-            startedAt={msg.startedAt}
-            hasVisibleContent={Boolean(finalContent && finalContent.trim().length > 0)}
-            thoughts={thoughts}
-            finalContent={finalContent}
-            onOpenSources={openSources}
-            stoppedByUser={Boolean(msg.stoppedByUser)}
-          />
-        )}
-
-        <div className="markdown-content">
           {finalContent && (
-            <MarkdownRenderer content={finalContent} isStreaming={isLatestStreaming && !isThinkingTagActive} />
+            <div className="text-[15px] leading-relaxed">
+              <MarkdownRenderer
+                content={finalContent}
+                isStreaming={isLatestStreaming && !isThinkingTagActive}
+              />
+            </div>
+          )}
+
+          {/* Inline Resolved Choice */}
+          {isChoiceResolved && (
+            <div
+              data-choice-resolved="true"
+              className="mt-3 inline-flex flex-col gap-1.5 p-3 rounded-[12px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] max-w-full"
+            >
+              {choiceData.question &&
+                (!finalContent ||
+                  !finalContent
+                    .toLowerCase()
+                    .includes(choiceData.question.toLowerCase().trim())) && (
+                  <div className="text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8] font-normal leading-snug">
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: parseInlineMarkdown(choiceData.question),
+                      }}
+                    />
+                  </div>
+                )}
+              <div className="flex items-center gap-2">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <span className="material-symbols-outlined text-[13px] leading-none font-bold select-none">
+                    check
+                  </span>
+                </div>
+                <span className="text-[#8E8B86] dark:text-[#8A8A8A] text-[12.5px] font-normal">
+                  Selected:
+                </span>
+                <span className="font-medium text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8]">
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: parseInlineMarkdown(displayAnswer),
+                    }}
+                  />
+                </span>
+              </div>
+            </div>
+          )}
+
+          {finalContent && !isLatestStreaming && (
+            <MessageActions
+              content={finalContent || msg.content}
+              timestamp={msg.createdAt || msg.timestamp}
+              isLatest={isLatest}
+              sources={allSources}
+            />
           )}
         </div>
+      </div>
+    );
+  },
+);
 
-        {/* Inline Resolved Choice */}
-        {isChoiceResolved && (
-          <div
-            data-choice-resolved="true"
-            className="mt-3 inline-flex flex-col gap-1.5 p-3 rounded-[12px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] max-w-full"
-          >
-            {choiceData.question && (!finalContent || !finalContent.toLowerCase().includes(choiceData.question.toLowerCase().trim())) && (
-              <div className="text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8] font-normal leading-snug">
-                <span dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(choiceData.question) }} />
+const RightPanelMessageItem = React.memo(
+  ({
+    msg,
+    idx,
+    isLatest,
+    isStreaming,
+    isChoiceResolved = false,
+    resolvedAnswer = null,
+    onSelectChoice,
+    onSkipChoice,
+    dismissedChoiceId,
+    choiceSelectedIndex,
+    onSelectedIndexChange,
+  }) => {
+    const isLatestStreaming = isStreaming && isLatest;
+    const { openSources } = useContext(SourcesSheetContext);
+
+    const { thoughts, finalContent, isThinkingTagActive } = useMemo(() => {
+      if (msg.role !== "assistant")
+        return {
+          thoughts: [],
+          finalContent: msg.content,
+          isThinkingTagActive: false,
+        };
+      const parsed = parseThoughtAndContent(msg.content);
+      const combined = [
+        ...(Array.isArray(msg.thoughts) ? msg.thoughts : []),
+        ...(parsed.thoughts || []),
+      ];
+      const uniqueThoughts = Array.from(
+        new Set(
+          combined
+            .map((t) => (typeof t === "string" ? t.trim() : ""))
+            .filter(Boolean),
+        ),
+      );
+      return {
+        thoughts: uniqueThoughts,
+        finalContent: parsed.finalContent,
+        isThinkingTagActive:
+          parsed.isThinkingTagActive || Boolean(msg.isThinkingActive),
+      };
+    }, [msg.content, msg.role, msg.thoughts, msg.isThinkingActive]);
+
+    const hasWorkingProcess = Boolean(
+      msg.role === "assistant" &&
+      ((Array.isArray(msg.workingSteps) && msg.workingSteps.length > 0) ||
+        (Array.isArray(msg.sources) && msg.sources.length > 0) ||
+        Boolean(msg.researchData)),
+    );
+
+    const choiceData = useMemo(
+      () =>
+        msg.role === "assistant" ? parseInteractiveChoice(msg.content) : null,
+      [msg.content, msg.role],
+    );
+
+    const allSources = useMemo(() => {
+      if (Array.isArray(msg.sources) && msg.sources.length > 0)
+        return msg.sources;
+      if (
+        Array.isArray(msg.researchData?.sources) &&
+        msg.researchData.sources.length > 0
+      )
+        return msg.researchData.sources;
+      if (Array.isArray(msg.workingSteps)) {
+        const extracted = msg.workingSteps
+          .filter((s) => s && (s.url || (s.type === "execution" && s.domain)))
+          .map((s) => ({ url: s.url, title: s.text, domain: s.domain }));
+        if (extracted.length > 0) return extracted;
+      }
+      return [];
+    }, [msg.sources, msg.researchData, msg.workingSteps]);
+
+    const displayAnswer = resolvedAnswer
+      ? resolvedAnswer.replace(/^Delete task:\s*/i, "")
+      : "";
+
+    const promptId =
+      msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
+    const isChoiceActive = Boolean(
+      choiceData &&
+      !isChoiceResolved &&
+      isLatest &&
+      !isStreaming &&
+      dismissedChoiceId !== promptId,
+    );
+
+    if (msg.role === "user") {
+      const isChoiceResp = Boolean(msg.isChoiceResponse);
+
+      if (isChoiceResp) {
+        return null;
+      }
+
+      const { tool, cleanContent } = parseUserToolMessage(msg.content);
+
+      return (
+        <motion.div
+          data-role="user"
+          data-msg-index={idx}
+          initial={{ opacity: 0, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="message-row user group/msg flex flex-col items-end"
+        >
+          <div className="message-bubble-user">
+            {msg.pageContext?.title && (
+              <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
+                <PageIcon
+                  size={16}
+                  className="shrink-0 text-current select-none"
+                />
+                <span className="truncate max-w-[220px]">
+                  {msg.pageContext.title}
+                </span>
               </div>
             )}
-            <div className="flex items-center gap-2">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                <span className="material-symbols-outlined text-[13px] leading-none font-bold select-none">check</span>
-              </div>
-              <span className="text-[#8E8B86] dark:text-[#8A8A8A] text-[12.5px] font-normal">Selected:</span>
-              <span className="font-medium text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8]">
-                <span dangerouslySetInnerHTML={{ __html: parseInlineMarkdown(displayAnswer) }} />
-              </span>
-            </div>
+            <CollapsibleUserPrompt>
+              {tool ? (
+                <div className="flex flex-wrap items-baseline gap-x-1.5 [&_p]:inline [&_p]:mb-0">
+                  <span
+                    className="inline-flex items-center gap-1 font-medium select-none shrink-0"
+                    style={{ color: tool.iconColor || "#007AFF" }}
+                  >
+                    {tool.icon &&
+                      (typeof tool.icon === "function" ? (
+                        <tool.icon size={14} className="shrink-0" />
+                      ) : (
+                        <HugeiconsIcon
+                          icon={tool.icon}
+                          size={14}
+                          strokeWidth={2}
+                          className="shrink-0"
+                        />
+                      ))}
+                    <span>{tool.label}</span>
+                  </span>
+                  <MarkdownRenderer content={cleanContent} />
+                </div>
+              ) : (
+                <MarkdownRenderer content={msg.content} />
+              )}
+            </CollapsibleUserPrompt>
           </div>
-        )}
-
-        {finalContent && !isLatestStreaming && (
-          <MessageActions
-            content={finalContent || msg.content}
+          <UserMessageActions
+            content={cleanContent || msg.content}
             timestamp={msg.createdAt || msg.timestamp}
-            isLatest={isLatest}
-            sources={allSources}
           />
-        )}
+        </motion.div>
+      );
+    }
+
+    return (
+      <div
+        data-role="assistant"
+        data-msg-index={idx}
+        className={`message-row assistant group/msg w-full ${isLatest ? "min-h-[calc(100vh-280px)]" : ""}`}
+      >
+        <div className="message-bubble-assistant w-full min-w-0">
+          {/* Continuous unified thinking + tool header with traveling chevron */}
+          {(hasWorkingProcess ||
+            (finalContent === "" && isLatestStreaming)) && (
+            <WorkingProcessAccordion
+              steps={msg.workingSteps}
+              sources={msg.sources}
+              researchData={msg.researchData}
+              status={msg.status}
+              stateType={msg.stateType}
+              isStreaming={isLatestStreaming}
+              duration={msg.workingDuration}
+              startedAt={msg.startedAt}
+              hasVisibleContent={Boolean(
+                finalContent && finalContent.trim().length > 0,
+              )}
+              thoughts={thoughts}
+              finalContent={finalContent}
+              onOpenSources={openSources}
+              stoppedByUser={Boolean(msg.stoppedByUser)}
+            />
+          )}
+
+          <div className="markdown-content">
+            {finalContent && (
+              <MarkdownRenderer
+                content={finalContent}
+                isStreaming={isLatestStreaming && !isThinkingTagActive}
+              />
+            )}
+          </div>
+
+          {/* Inline Resolved Choice */}
+          {isChoiceResolved && (
+            <div
+              data-choice-resolved="true"
+              className="mt-3 inline-flex flex-col gap-1.5 p-3 rounded-[12px] bg-black/[0.03] dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] text-[13.5px] max-w-full"
+            >
+              {choiceData.question &&
+                (!finalContent ||
+                  !finalContent
+                    .toLowerCase()
+                    .includes(choiceData.question.toLowerCase().trim())) && (
+                  <div className="text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8] font-normal leading-snug">
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html: parseInlineMarkdown(choiceData.question),
+                      }}
+                    />
+                  </div>
+                )}
+              <div className="flex items-center gap-2">
+                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  <span className="material-symbols-outlined text-[13px] leading-none font-bold select-none">
+                    check
+                  </span>
+                </div>
+                <span className="text-[#8E8B86] dark:text-[#8A8A8A] text-[12.5px] font-normal">
+                  Selected:
+                </span>
+                <span className="font-medium text-[13px] text-[#2C2C2B] dark:text-[#E8E8E8]">
+                  <span
+                    dangerouslySetInnerHTML={{
+                      __html: parseInlineMarkdown(displayAnswer),
+                    }}
+                  />
+                </span>
+              </div>
+            </div>
+          )}
+
+          {finalContent && !isLatestStreaming && (
+            <MessageActions
+              content={finalContent || msg.content}
+              timestamp={msg.createdAt || msg.timestamp}
+              isLatest={isLatest}
+              sources={allSources}
+            />
+          )}
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  },
+);
 
 function parseInteractiveChoice(content) {
-  if (!content || typeof content !== 'string') return null;
+  if (!content || typeof content !== "string") return null;
 
   const tryParseJson = (str) => {
     try {
       let clean = str.trim();
-      if (clean.startsWith('```')) {
-        clean = clean.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/i, '').trim();
+      if (clean.startsWith("```")) {
+        clean = clean
+          .replace(/^```[a-z]*\n?/i, "")
+          .replace(/\n?```$/i, "")
+          .trim();
       }
       const data = JSON.parse(clean);
-      if (data && (data.question || data.prompt) && Array.isArray(data.options) && data.options.length > 0) {
-        const normalizedOptions = data.options.map((opt) => {
-          if (typeof opt === 'string') {
-            return { title: opt, description: '' };
-          }
-          return {
-            title: opt.title || opt.text || opt.label || '',
-            description: opt.description || opt.desc || opt.subtitle || '',
-          };
-        }).filter((opt) => opt.title);
+      if (
+        data &&
+        (data.question || data.prompt) &&
+        Array.isArray(data.options) &&
+        data.options.length > 0
+      ) {
+        const normalizedOptions = data.options
+          .map((opt) => {
+            if (typeof opt === "string") {
+              return { title: opt, description: "" };
+            }
+            return {
+              title: opt.title || opt.text || opt.label || "",
+              description: opt.description || opt.desc || opt.subtitle || "",
+            };
+          })
+          .filter((opt) => opt.title);
 
         if (normalizedOptions.length > 0) {
           return {
@@ -1284,14 +1567,16 @@ function parseInteractiveChoice(content) {
 
   // Only trigger interactive choice card when explicitly emitted by backend ask_user
   // (<interactive_choice>...</interactive_choice>)
-  const tagMatch = content.match(/<interactive_choice>([\s\S]*?)<\/interactive_choice>/i);
+  const tagMatch = content.match(
+    /<interactive_choice>([\s\S]*?)<\/interactive_choice>/i,
+  );
   if (tagMatch) {
     const result = tryParseJson(tagMatch[1]);
     if (result) return result;
   }
 
   return null;
-};
+}
 
 const PROMPT_SUGGESTIONS = [
   {
@@ -1316,7 +1601,7 @@ const PROMPT_SUGGESTIONS = [
   },
 ];
 
-const ModelPreviewCard = ({ model, side = 'right' }) => {
+const ModelPreviewCard = ({ model, side = "right" }) => {
   if (!model) return null;
 
   const renderMeter = (value = 4, total = 5) => (
@@ -1326,15 +1611,15 @@ const ModelPreviewCard = ({ model, side = 'right' }) => {
           key={i}
           className={`w-[20px] h-[3.5px] rounded-full transition-colors ${
             i < value
-              ? 'bg-[#181817] dark:bg-[#ededed]'
-              : 'bg-black/10 dark:bg-white/20'
+              ? "bg-[#181817] dark:bg-[#ededed]"
+              : "bg-black/10 dark:bg-white/20"
           }`}
         />
       ))}
     </div>
   );
 
-  const isLeft = side === 'left';
+  const isLeft = side === "left";
 
   return (
     <motion.div
@@ -1342,13 +1627,17 @@ const ModelPreviewCard = ({ model, side = 'right' }) => {
       initial={{ opacity: 0, x: isLeft ? 6 : -6, scale: 0.98 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: isLeft ? 6 : -6, scale: 0.98 }}
-      transition={{ duration: 0.14, ease: 'easeOut' }}
+      transition={{ duration: 0.14, ease: "easeOut" }}
       className={`absolute ${
-        isLeft ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
+        isLeft ? "right-[calc(100%+10px)]" : "left-[calc(100%+10px)]"
       } top-0 w-[252px] p-3.5 rounded-[14px] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] shadow-[var(--shadow-menu)] z-50 select-none pointer-events-none`}
     >
       <div className="flex items-center gap-2.5 mb-2">
-        <img src="/kagz.png" alt="kagZ" className="w-[28px] h-[28px] object-contain shrink-0 select-none" />
+        <img
+          src="/kagz.png"
+          alt="kagZ"
+          className="w-[28px] h-[28px] object-contain shrink-0 select-none"
+        />
         <span className="font-semibold text-[15px] text-[var(--c-text-primary)] leading-tight">
           {model.label}
         </span>
@@ -1372,74 +1661,90 @@ const ModelPreviewCard = ({ model, side = 'right' }) => {
   );
 };
 
-const MEMORY_RING_RADIUS = 7;
-const MEMORY_RING_CIRCUMFERENCE = 2 * Math.PI * MEMORY_RING_RADIUS;
+const CONTEXT_RING_RADIUS = 7;
+const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
 
-const MemoryUsageRing = ({ memoryStatus, className = 'w-7 h-7' }) => {
-  const usedWords = Number(memoryStatus?.usedWords);
-  const maxWords = Number(memoryStatus?.maxWords);
-  const hasWordData = Number.isFinite(usedWords) && Number.isFinite(maxWords) && maxWords > 0;
+const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
+  const usedTokens = Number(contextStatus?.usedTokens);
+  const budgetTokens = Number(contextStatus?.budgetTokens);
+  const hasTokenData =
+    Number.isFinite(usedTokens) && Number.isFinite(budgetTokens) && budgetTokens > 0;
 
   const rawPercent =
-    memoryStatus?.usagePercent != null
-      ? Number(memoryStatus.usagePercent)
-      : hasWordData
-        ? Math.round((usedWords / maxWords) * 100)
-        : memoryStatus?.remainingPercent != null
-          ? 100 - Number(memoryStatus.remainingPercent)
-          : null;
+    contextStatus?.usagePercent != null
+      ? Number(contextStatus.usagePercent)
+      : hasTokenData
+        ? Math.round((usedTokens / budgetTokens) * 100)
+        : 0;
 
-  if (!Number.isFinite(rawPercent)) return null;
-
-  const percent = Math.max(0, Math.min(100, rawPercent));
-  const dashOffset = MEMORY_RING_CIRCUMFERENCE * (1 - percent / 100);
+  const percent = Number.isFinite(rawPercent) ? Math.max(0, Math.min(100, rawPercent)) : 0;
+  const dashOffset = CONTEXT_RING_CIRCUMFERENCE * (1 - percent / 100);
+  const level = contextStatus?.level;
+  const status = contextStatus?.status || "ready";
+  const summarizedCount = Number(contextStatus?.summarizedCount) || 0;
+  const isSummarizing = status === "summarizing";
+  const isSummarized = status === "summarized";
 
   const toneClass =
-    percent > 95
-      ? 'text-[#FF3B30] dark:text-[#FF453A]'
-      : percent > 60
-        ? 'text-[#FFCC00] dark:text-[#FFD60A]'
-        : 'text-[#007AFF] dark:text-[#0A84FF]';
+    level === "full" || percent > 85
+      ? "text-[#FF3B30] dark:text-[#FF453A]"
+      : level === "half" || percent > 50
+        ? "text-[#FF9500] dark:text-[#FFD60A]"
+        : "text-[#007AFF] dark:text-[#0A84FF]";
+
+  const tooltipText = isSummarizing
+    ? "Summarizing older chat..."
+    : isSummarized && summarizedCount > 0
+      ? `Context ${percent}% · Compressed (+${summarizedCount} msgs)`
+      : hasTokenData
+        ? `Context ${percent}% (${usedTokens}/${budgetTokens})`
+        : `Context ${percent}%`;
 
   return (
     <div
       role="progressbar"
-      aria-label={`Memory: ${percent}% used`}
+      aria-label={tooltipText}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      className={`${className} group/mem relative flex items-center justify-center shrink-0 select-none ${toneClass}`}
+      className={`${className} group/ctx relative flex items-center justify-center shrink-0 select-none ${toneClass}`}
     >
       <div
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/mem:opacity-100 group-hover/mem:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums"
+        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/ctx:opacity-100 group-hover/ctx:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums"
       >
-        Memory {percent}%
+        {tooltipText}
       </div>
-      <svg viewBox="0 0 20 20" className="w-[17px] h-[17px] -rotate-90" aria-hidden="true">
+      <svg
+        viewBox="0 0 20 20"
+        className={`w-[17px] h-[17px] ${isSummarizing ? "animate-spin" : "-rotate-90"}`}
+        aria-hidden="true"
+      >
         <circle
           cx="10"
           cy="10"
-          r={MEMORY_RING_RADIUS}
+          r={CONTEXT_RING_RADIUS}
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"
           className="text-black/[0.1] dark:text-white/[0.14]"
         />
-        {percent > 0 && (
-          <circle
-            cx="10"
-            cy="10"
-            r={MEMORY_RING_RADIUS}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeDasharray={MEMORY_RING_CIRCUMFERENCE}
-            strokeDashoffset={dashOffset}
-            className="transition-[stroke-dashoffset,color] duration-300 ease-out"
-          />
-        )}
+        <circle
+          cx="10"
+          cy="10"
+          r={CONTEXT_RING_RADIUS}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeDasharray={CONTEXT_RING_CIRCUMFERENCE}
+          strokeDashoffset={isSummarizing ? CONTEXT_RING_CIRCUMFERENCE * 0.68 : dashOffset}
+          style={{
+            opacity: percent === 0 && !isSummarizing ? 0 : 1,
+            transition:
+              "stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1), color 350ms ease, opacity 250ms ease",
+          }}
+        />
       </svg>
     </div>
   );
@@ -1468,28 +1773,31 @@ const ChatComposer = ({
     clearChatError,
     retryLastMessage,
     isResponseWriting,
+    contextStatus,
   } = useContext(ChatContext);
   const { activePage } = useContext(EditorContext);
-  const { memory: memoryStatus } = useAuth() || {};
   const { showToast } = useToast();
   const [attachedPage, setAttachedPage] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [hoveredModel, setHoveredModel] = useState(null);
-  const [openDirection, setOpenDirection] = useState('down');
-  const [previewSide, setPreviewSide] = useState('right');
+  const [openDirection, setOpenDirection] = useState("down");
+  const [previewSide, setPreviewSide] = useState("right");
   const dropdownRef = useRef(null);
 
   // Advanced Tools (@ Mention) State
   const [activeTool, setActiveTool] = useState(null);
   const [isMentionOpen, setIsMentionOpen] = useState(false);
-  const [mentionFilter, setMentionFilter] = useState('');
+  const [mentionFilter, setMentionFilter] = useState("");
   const [mentionSelectedIndex, setMentionSelectedIndex] = useState(0);
   const [choiceSelectedIndex, setChoiceSelectedIndex] = useState(-1);
 
   // Rotating prompt suggestions for empty query
   const activeSuggestions = useMemo(() => {
     if (attachedPage) {
-      const pageTitle = attachedPage.title && attachedPage.title !== "Untitled" ? attachedPage.title : "this note";
+      const pageTitle =
+        attachedPage.title && attachedPage.title !== "Untitled"
+          ? attachedPage.title
+          : "this note";
       return [
         {
           placeholder: `Try asking to summarize "${pageTitle}"`,
@@ -1511,25 +1819,29 @@ const ChatComposer = ({
   const [suggestionIndex, setSuggestionIndex] = useState(0);
 
   useEffect(() => {
-    if (query.trim() !== '') return;
+    if (query.trim() !== "") return;
     const interval = setInterval(() => {
       setSuggestionIndex((prev) => (prev + 1) % activeSuggestions.length);
     }, 4500);
     return () => clearInterval(interval);
   }, [query, activeSuggestions.length]);
 
-  const currentSuggestion = activeSuggestions[suggestionIndex % activeSuggestions.length];
+  const currentSuggestion =
+    activeSuggestions[suggestionIndex % activeSuggestions.length];
 
   // Derive active choice prompt from last message if it's from assistant and streaming is done
   const activeChoicePrompt = useMemo(() => {
     if (isStreaming || !messages || messages.length === 0) return null;
     const lastMsg = messages[messages.length - 1];
-    if (!lastMsg || lastMsg.role !== 'assistant') return null;
+    if (!lastMsg || lastMsg.role !== "assistant") return null;
 
     const parsed = parseInteractiveChoice(lastMsg.content);
     if (!parsed) return null;
 
-    const promptId = lastMsg.id || lastMsg._id || `${lastMsg.createdAt || lastMsg.timestamp || (messages.length - 1)}`;
+    const promptId =
+      lastMsg.id ||
+      lastMsg._id ||
+      `${lastMsg.createdAt || lastMsg.timestamp || messages.length - 1}`;
     if (dismissedChoiceId === promptId) return null;
 
     return {
@@ -1571,8 +1883,8 @@ const ChatComposer = ({
         setHoveredModel(null);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   useLayoutEffect(() => {
@@ -1587,35 +1899,35 @@ const ChatComposer = ({
 
       if (!isRightPanel) {
         if (spaceBelow >= menuHeight + 14) {
-          setOpenDirection('down');
+          setOpenDirection("down");
         } else if (spaceAbove >= menuHeight + 14 || spaceAbove > spaceBelow) {
-          setOpenDirection('up');
+          setOpenDirection("up");
         } else {
-          setOpenDirection('down');
+          setOpenDirection("down");
         }
       } else {
         if (spaceBelow >= menuHeight + 14) {
-          setOpenDirection('down');
+          setOpenDirection("down");
         } else {
-          setOpenDirection('up');
+          setOpenDirection("up");
         }
       }
 
       const previewWidth = 262;
       if (rect.right + 10 + previewWidth > window.innerWidth - 12) {
-        setPreviewSide('left');
+        setPreviewSide("left");
       } else {
-        setPreviewSide('right');
+        setPreviewSide("right");
       }
     };
 
     if (isDropdownOpen) {
       updatePlacement();
-      window.addEventListener('resize', updatePlacement);
-      window.addEventListener('scroll', updatePlacement, true);
+      window.addEventListener("resize", updatePlacement);
+      window.addEventListener("scroll", updatePlacement, true);
       return () => {
-        window.removeEventListener('resize', updatePlacement);
-        window.removeEventListener('scroll', updatePlacement, true);
+        window.removeEventListener("resize", updatePlacement);
+        window.removeEventListener("scroll", updatePlacement, true);
       };
     }
   }, [isDropdownOpen, isRightPanel]);
@@ -1642,7 +1954,7 @@ const ChatComposer = ({
     } else if (activePage && activePage.id) {
       setAttachedPage(activePage);
     } else {
-      showToast('No active page open to add', 'info');
+      showToast("No active page open to add", "info");
     }
   };
 
@@ -1654,11 +1966,11 @@ const ChatComposer = ({
     }
 
     let finalQuery = query.trim();
-    if (activeTool?.id === 'research') {
+    if (activeTool?.id === "research") {
       finalQuery = `@research ${finalQuery}`;
-    } else if (activeTool?.id === 'web') {
+    } else if (activeTool?.id === "web") {
       finalQuery = `@web ${finalQuery}`;
-    } else if (activeTool?.id === 'workspace') {
+    } else if (activeTool?.id === "workspace") {
       finalQuery = `@workspace ${finalQuery}`;
     }
 
@@ -1670,7 +1982,7 @@ const ChatComposer = ({
     if (isMentionOpen) {
       const filtered = AVAILABLE_TOOLS.filter((tool) => {
         if (!mentionFilter) return true;
-        const clean = mentionFilter.toLowerCase().replace(/^@/, '');
+        const clean = mentionFilter.toLowerCase().replace(/^@/, "");
         return (
           tool.id.toLowerCase().includes(clean) ||
           tool.label.toLowerCase().includes(clean) ||
@@ -1678,50 +1990,59 @@ const ChatComposer = ({
         );
       });
 
-      if (e.key === 'ArrowDown') {
+      if (e.key === "ArrowDown") {
         e.preventDefault();
         setMentionSelectedIndex((prev) => (prev + 1) % filtered.length);
         return;
       }
-      if (e.key === 'ArrowUp') {
+      if (e.key === "ArrowUp") {
         e.preventDefault();
-        setMentionSelectedIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+        setMentionSelectedIndex(
+          (prev) => (prev - 1 + filtered.length) % filtered.length,
+        );
         return;
       }
-      if ((e.key === 'Enter' || e.key === 'Tab') && filtered.length > 0) {
+      if ((e.key === "Enter" || e.key === "Tab") && filtered.length > 0) {
         e.preventDefault();
         const chosen = filtered[mentionSelectedIndex] || filtered[0];
-        if (chosen.id === 'thinking') {
+        if (chosen.id === "thinking") {
           setIsThinking(true);
         } else {
           setActiveTool(chosen);
         }
         setIsMentionOpen(false);
-        const cleaned = query.replace(/(?:^|\s)@[a-zA-Z0-9_-]*$/, '').trim();
+        const cleaned = query.replace(/(?:^|\s)@[a-zA-Z0-9_-]*$/, "").trim();
         setQuery(cleaned);
         return;
       }
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         setIsMentionOpen(false);
         return;
       }
     }
 
-    if (e.key === 'Backspace' && query === '' && activeTool) {
+    if (e.key === "Backspace" && query === "" && activeTool) {
       e.preventDefault();
       setActiveTool(null);
       return;
     }
 
     // Tab autocompletion for suggested query when textarea is empty
-    if (e.key === 'Tab' && !e.shiftKey && !query && !isMentionOpen && !activeChoicePrompt && currentSuggestion) {
+    if (
+      e.key === "Tab" &&
+      !e.shiftKey &&
+      !query &&
+      !isMentionOpen &&
+      !activeChoicePrompt &&
+      currentSuggestion
+    ) {
       e.preventDefault();
       const insertVal = currentSuggestion.tabValue;
       setQuery(insertVal);
-      if (insertVal === '@') {
+      if (insertVal === "@") {
         setIsMentionOpen(true);
-        setMentionFilter('');
+        setMentionFilter("");
         setMentionSelectedIndex(0);
       }
       setTimeout(() => {
@@ -1735,54 +2056,72 @@ const ChatComposer = ({
     }
 
     // Interactive Question Navigation (1-9, Arrows, and Enter)
-    if (activeChoicePrompt && Array.isArray(activeChoicePrompt.options) && activeChoicePrompt.options.length > 0) {
+    if (
+      activeChoicePrompt &&
+      Array.isArray(activeChoicePrompt.options) &&
+      activeChoicePrompt.options.length > 0
+    ) {
       const opts = activeChoicePrompt.options;
 
       // 1. Enter key
-      if (e.key === 'Enter' && !e.shiftKey) {
+      if (e.key === "Enter" && !e.shiftKey) {
         const trimmed = query.trim();
         const num = parseInt(trimmed, 10);
         if (!isNaN(num) && num >= 1 && num <= opts.length) {
           e.preventDefault();
           const targetOpt = opts[num - 1];
-          handleSelectChoice(targetOpt.title || targetOpt.text || String(targetOpt));
-          setQuery('');
+          handleSelectChoice(
+            targetOpt.title || targetOpt.text || String(targetOpt),
+          );
+          setQuery("");
           return;
         }
-        if (trimmed === '') {
+        if (trimmed === "") {
           e.preventDefault();
           const targetOpt = opts[choiceSelectedIndex] || opts[0];
-          handleSelectChoice(targetOpt.title || targetOpt.text || String(targetOpt));
+          handleSelectChoice(
+            targetOpt.title || targetOpt.text || String(targetOpt),
+          );
           return;
         }
         // If user typed custom text, fall through to regular form submission
       }
 
       // 2. Numeric hotkeys (1-9) when textarea is empty
-      if (query === '' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+      if (
+        query === "" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey
+      ) {
         const num = parseInt(e.key, 10);
         if (!isNaN(num) && num >= 1 && num <= opts.length) {
           e.preventDefault();
           const targetOpt = opts[num - 1];
-          handleSelectChoice(targetOpt.title || targetOpt.text || String(targetOpt));
+          handleSelectChoice(
+            targetOpt.title || targetOpt.text || String(targetOpt),
+          );
           return;
         }
       }
 
       // 3. ArrowUp / ArrowDown navigation when textarea is empty
-      if (query === '' && e.key === 'ArrowDown') {
+      if (query === "" && e.key === "ArrowDown") {
         e.preventDefault();
         setChoiceSelectedIndex((prev) => (prev + 1) % opts.length);
         return;
       }
-      if (query === '' && e.key === 'ArrowUp') {
+      if (query === "" && e.key === "ArrowUp") {
         e.preventDefault();
-        setChoiceSelectedIndex((prev) => (prev <= 0 ? opts.length - 1 : prev - 1));
+        setChoiceSelectedIndex((prev) =>
+          prev <= 0 ? opts.length - 1 : prev - 1,
+        );
         return;
       }
     }
 
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       onFormSubmit(e);
     } else if (handleKeyDown) {
@@ -1792,7 +2131,8 @@ const ChatComposer = ({
 
   const models = CHAT_MODELS;
 
-  const activeModel = models.find(m => m.value === selectedModel) || models[0];
+  const activeModel =
+    models.find((m) => m.value === selectedModel) || models[0];
 
   const isReplyMode = messages && messages.length > 0;
 
@@ -1800,51 +2140,64 @@ const ChatComposer = ({
     <div className="relative" ref={dropdownRef}>
       <button
         type="button"
-        onClick={() => {
+        onClick={(e) => {
+          e.stopPropagation();
           setIsDropdownOpen((prev) => !prev);
           setHoveredModel(null);
         }}
         className={
           isMinimal
-            ? `flex items-center gap-1 text-[13px] font-normal transition-opacity cursor-pointer select-none py-1 px-1 bg-transparent border-0 text-gray-900 dark:text-white hover:opacity-80`
-            : `flex items-center gap-1.5 px-2 py-1 rounded-[6px] text-[13px] font-normal transition-colors duration-160 cursor-pointer ${
+            ? `flex items-center gap-1 text-[13px] transition-colors cursor-pointer select-none py-1 px-2 rounded-[7px] border-0 text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] ${
                 isDropdownOpen
-                  ? 'text-[var(--c-text-primary)] bg-black/5 dark:bg-white/10'
-                  : 'text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-black/5 dark:hover:bg-white/5'
+                  ? "bg-black/[0.05] dark:bg-white/[0.08] text-[#3d3b37] dark:text-[#d8d5ce]"
+                  : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
+              }`
+            : `flex items-center gap-1.5 px-2 py-1 rounded-[7px] text-[13px] transition-colors duration-160 cursor-pointer ${
+                isDropdownOpen
+                  ? "text-[#3d3b37] dark:text-[#d8d5ce] bg-black/[0.05] dark:bg-white/[0.08]"
+                  : "text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
               }`
         }
       >
-        {!isMinimal && <img src="/kagz.png" alt="kagZ" className="w-[18px] h-[18px] object-contain shrink-0 select-none" />}
-        <span>{activeModel.label}</span>
-        <svg 
-          width="12" 
-          height="12" 
-          viewBox="0 0 16 16" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="1.6" 
-          className={`shrink-0 text-gray-700 dark:text-white transition-transform duration-160 ${isDropdownOpen ? 'rotate-180' : ''}`}
-        >
-          <path d="M4 6l4 4 4-4" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
+        {!isMinimal && (
+          <img
+            src="/kagz.png"
+            alt="kagZ"
+            className="w-[18px] h-[18px] object-contain shrink-0 select-none"
+          />
+        )}
+        <span style={{ fontWeight: 450 }}>{activeModel.label}</span>
       </button>
 
       <AnimatePresence>
         {isDropdownOpen && (
           <motion.div
             role="listbox"
-            initial={{ opacity: 0, y: openDirection === 'down' ? -4 : 4, scale: 0.98 }}
+            initial={{
+              opacity: 0,
+              y: openDirection === "down" ? -4 : 4,
+              scale: 0.98,
+            }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: openDirection === 'down' ? -4 : 4, scale: 0.98 }}
+            exit={{
+              opacity: 0,
+              y: openDirection === "down" ? -4 : 4,
+              scale: 0.98,
+            }}
             transition={{ duration: 0.16, ease: "easeOut" }}
             onMouseLeave={() => setHoveredModel(null)}
             className={`absolute right-0 ${
-              openDirection === 'down' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+              openDirection === "down"
+                ? "top-full mt-1.5"
+                : "bottom-full mb-1.5"
             } w-[315px] max-w-[calc(100vw-32px)] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] shadow-[var(--shadow-menu)] z-50 overflow-visible rounded-[14px] p-1.5 select-none`}
           >
-            {!isRightPanel && typeof window !== 'undefined' && window.innerWidth >= 768 && hoveredModel && (
-              <ModelPreviewCard model={hoveredModel} side={previewSide} />
-            )}
+            {!isRightPanel &&
+              typeof window !== "undefined" &&
+              window.innerWidth >= 768 &&
+              hoveredModel && (
+                <ModelPreviewCard model={hoveredModel} side={previewSide} />
+              )}
 
             <div className="flex flex-col gap-0.5">
               {models.map((model) => {
@@ -1865,17 +2218,23 @@ const ChatComposer = ({
                       setHoveredModel(null);
                     }}
                     className={`flex items-start w-full px-2.5 py-2 rounded-[8px] text-left transition-colors duration-160 cursor-pointer ${
-                      isActive 
-                        ? 'bg-[var(--ca-selected)] text-[var(--c-text-primary)]' 
-                        : 'text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]'
+                      isActive
+                        ? "bg-[var(--ca-selected)] text-[var(--c-text-primary)]"
+                        : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
                     }`}
                   >
                     <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
-                      <img src="/kagz.png" alt="kagZ" className="w-[24px] h-[24px] object-contain select-none" />
+                      <img
+                        src="/kagz.png"
+                        alt="kagZ"
+                        className="w-[24px] h-[24px] object-contain select-none"
+                      />
                     </div>
                     <div className="flex flex-col ml-1.5 min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className={`text-[14.5px] leading-snug ${isActive ? 'font-medium text-[var(--c-text-primary)]' : 'font-normal text-[var(--c-text-primary)]'}`}>
+                        <span
+                          className={`text-[14.5px] leading-snug ${isActive ? "font-medium text-[var(--c-text-primary)]" : "font-normal text-[var(--c-text-primary)]"}`}
+                        >
                           {model.label}
                         </span>
                         {model.badge && (
@@ -1898,8 +2257,6 @@ const ChatComposer = ({
     </div>
   );
 
-  const isMultiLine = Boolean(query && (query.includes('\n') || (textareaRef?.current && textareaRef.current.scrollHeight > 30)));
-
   return (
     <div className="w-full relative">
       {/* Floating Tool Mention Menu */}
@@ -1910,13 +2267,15 @@ const ChatComposer = ({
             selectedIndex={mentionSelectedIndex}
             filterText={mentionFilter}
             onSelect={(tool) => {
-              if (tool.id === 'thinking') {
+              if (tool.id === "thinking") {
                 setIsThinking(true);
               } else {
                 setActiveTool(tool);
               }
               setIsMentionOpen(false);
-              const cleaned = query.replace(/(?:^|\s)@[a-zA-Z0-9_-]*$/, '').trim();
+              const cleaned = query
+                .replace(/(?:^|\s)@[a-zA-Z0-9_-]*$/, "")
+                .trim();
               setQuery(cleaned);
               if (textareaRef?.current) textareaRef.current.focus();
             }}
@@ -1935,7 +2294,9 @@ const ChatComposer = ({
             className="flex items-center justify-between mb-2 px-3.5 py-2 rounded-[16px] bg-[var(--sources-card-bg)] border border-[var(--border)] shadow-[0_4px_16px_rgba(0,0,0,0.06)] text-[13.5px] backdrop-blur-md"
           >
             <div className="flex items-center gap-2 min-w-0 pr-2">
-              <span className="material-symbols-outlined text-[16px] leading-none select-none text-red-500 shrink-0">error</span>
+              <span className="material-symbols-outlined text-[16px] leading-none select-none text-red-500 shrink-0">
+                error
+              </span>
               <span className="truncate font-medium text-[var(--composer-text)]">
                 {chatError.message || "Failed to generate response"}
               </span>
@@ -1947,7 +2308,9 @@ const ChatComposer = ({
                 onClick={retryLastMessage}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12.5px] font-medium bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 transition-colors shadow-sm cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[14px] leading-none select-none">refresh</span>
+                <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                  refresh
+                </span>
                 <span>Retry</span>
               </button>
               <button
@@ -1956,7 +2319,9 @@ const ChatComposer = ({
                 className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors cursor-pointer"
                 title="Dismiss"
               >
-                <span className="material-symbols-outlined text-[14px] leading-none select-none">close</span>
+                <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                  close
+                </span>
               </button>
             </div>
           </motion.div>
@@ -1987,7 +2352,10 @@ const ChatComposer = ({
           {attachedPage && (
             <div className="flex items-center gap-1.5 mb-2 px-1 flex-wrap">
               <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.08] text-[13px] font-medium text-gray-600 dark:text-neutral-300 transition-colors select-none group max-w-full">
-                <PageIcon size={17} className="shrink-0 text-gray-400 dark:text-neutral-400" />
+                <PageIcon
+                  size={17}
+                  className="shrink-0 text-gray-400 dark:text-neutral-400"
+                />
                 <span className="max-w-[260px] truncate leading-tight">
                   {attachedPage.title || "Untitled"}
                 </span>
@@ -1998,192 +2366,224 @@ const ChatComposer = ({
                   title="Remove page context"
                   aria-label="Remove page context"
                 >
-                  <HugeiconsIcon icon={Cancel01Icon} size={10} className="shrink-0 select-none" />
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    size={10}
+                    className="shrink-0 select-none"
+                  />
                 </button>
               </div>
             </div>
           )}
 
           {/* KagZ Composer Box */}
-          <div 
-            className={`KagZ-composer-box relative flex ${isMultiLine ? 'items-end' : 'items-center'} w-full min-h-[44.5px] px-3.5 py-2 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text`}
+          <div
+            className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-2.5 pb-1.5 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
             onClick={() => textareaRef?.current?.focus()}
           >
-            {activeTool && (
-              <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-2 text-[13.5px] self-center">
-                {activeTool.icon && (
-                  <HugeiconsIcon 
-                    icon={activeTool.icon} 
-                    size={15} 
-                    strokeWidth={2} 
-                    className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]" 
-                  />
-                )}
-                <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
-                  {activeTool.label}
-                </span>
-              </div>
-            )}
-
-            <textarea
-              ref={textareaRef}
-              value={query}
-              onChange={(e) => {
-                const val = e.target.value;
-                setQuery(val);
-                if (textareaRef.current) {
-                  textareaRef.current.style.height = '23px';
-                  if (val.trim() !== '') {
-                    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
-                  }
-                }
-                const cursor = e.target.selectionStart ?? val.length;
-                const textBeforeCursor = val.slice(0, cursor);
-                const match = textBeforeCursor.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
-                if (match) {
-                  setIsMentionOpen(true);
-                  setMentionFilter(match[1]);
-                  setMentionSelectedIndex(0);
-                } else if (isMentionOpen) {
-                  setIsMentionOpen(false);
-                }
-              }}
-              onKeyUp={(e) => {
-                const cursor = e.target.selectionStart ?? e.target.value.length;
-                const textBeforeCursor = e.target.value.slice(0, cursor);
-                const match = textBeforeCursor.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
-                if (match) {
-                  setIsMentionOpen(true);
-                  setMentionFilter(match[1]);
-                } else if (isMentionOpen) {
-                  setIsMentionOpen(false);
-                }
-              }}
-              onKeyDown={onKeyDown}
-              onFocus={onComposerFocus}
-              enterKeyHint="send"
-              placeholder={
-                activeChoicePrompt
-                  ? "Or reply directly..."
-                  : activeTool?.id === 'research'
-                  ? "Ask anything to research deeply..."
-                  : activeTool
-                  ? `Ask anything with ${activeTool.label.toLowerCase()}...`
-                  : "Reply"
-              }
-              rows={1}
-              autoFocus
-              className="flex-1 bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 py-0 custom-scrollbar min-h-[23px] max-h-[180px] self-center"
-              style={{ height: '23px' }}
-            />
-
-            {/* Action Icon on right inside box */}
-            <div className={`shrink-0 ml-2 flex items-center justify-center ${isMultiLine ? 'self-end mb-0.5' : 'self-center'}`}>
-              {isStreaming ? (
-                isResponseWriting ? (
-                  <button
-                    type="button"
-                    onClick={stopGeneration}
-                    className="group/stop relative w-[28px] h-[28px] flex items-center justify-center rounded-[6px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                    title="Stop generation"
-                  >
-                    {/* Normal state: Animated Feather/Quill with writing sway */}
-                    <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
-                      <span className="quill-writing-animation">
-                        <HugeiconsIcon icon={QuillWrite01Icon} size={16} strokeWidth={1.8} />
-                      </span>
-                    </span>
-
-                    {/* Hover state: Stop Button */}
-                    <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-0 group-hover/stop:opacity-100 text-gray-900 dark:text-white">
-                      <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
-                    </span>
-                  </button>
-                ) : (
-                  /* Thinking / Tool phase: Direct Stop Button (No feather writing animation) */
-                  <button
-                    type="button"
-                    onClick={stopGeneration}
-                    className="w-[28px] h-[28px] flex items-center justify-center rounded-[6px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                    title="Stop generation"
-                  >
-                    <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
-                  </button>
-                )
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!query.trim()}
-                  className="w-[28px] h-[28px] rounded-[6px] flex items-center justify-center text-[#9c9a94] dark:text-[#7e7c76] hover:text-gray-900 dark:hover:text-white disabled:opacity-30 disabled:hover:text-[#9c9a94] dark:disabled:hover:text-[#7e7c76] hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer"
-                  title="Send message (Enter)"
-                >
-                  <UpArrowIcon size={17} className="shrink-0 select-none text-current" />
-                </button>
+            <div className="flex items-start flex-wrap w-full gap-x-1.5">
+              {activeTool && (
+                <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
+                  {activeTool.icon && (
+                    <HugeiconsIcon
+                      icon={activeTool.icon}
+                      size={15}
+                      strokeWidth={2}
+                      className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                    />
+                  )}
+                  <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
+                    {activeTool.label}
+                  </span>
+                </div>
               )}
+
+              <textarea
+                ref={textareaRef}
+                value={query}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuery(val);
+                  if (textareaRef.current) {
+                    textareaRef.current.style.height = "26px";
+                    if (val.trim() !== "") {
+                      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
+                    }
+                  }
+                  const cursor = e.target.selectionStart ?? val.length;
+                  const textBeforeCursor = val.slice(0, cursor);
+                  const match = textBeforeCursor.match(
+                    /(?:^|\s)@([a-zA-Z0-9_-]*)$/,
+                  );
+                  if (match) {
+                    setIsMentionOpen(true);
+                    setMentionFilter(match[1]);
+                    setMentionSelectedIndex(0);
+                  } else if (isMentionOpen) {
+                    setIsMentionOpen(false);
+                  }
+                }}
+                onKeyUp={(e) => {
+                  const cursor =
+                    e.target.selectionStart ?? e.target.value.length;
+                  const textBeforeCursor = e.target.value.slice(0, cursor);
+                  const match = textBeforeCursor.match(
+                    /(?:^|\s)@([a-zA-Z0-9_-]*)$/,
+                  );
+                  if (match) {
+                    setIsMentionOpen(true);
+                    setMentionFilter(match[1]);
+                  } else if (isMentionOpen) {
+                    setIsMentionOpen(false);
+                  }
+                }}
+                onKeyDown={onKeyDown}
+                onFocus={onComposerFocus}
+                enterKeyHint="send"
+                placeholder={
+                  activeChoicePrompt
+                    ? "Or reply directly..."
+                    : activeTool?.id === "research"
+                      ? "Ask anything to research deeply..."
+                      : activeTool
+                        ? `Ask anything with ${activeTool.label.toLowerCase()}...`
+                        : "Reply"
+                }
+                rows={1}
+                autoFocus
+                className="flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 py-0 custom-scrollbar min-h-[26px] max-h-[180px]"
+                style={{ height: "26px" }}
+              />
+            </div>
+
+            {/* Bottom Controls inside composer box */}
+            <div className="flex items-center justify-between mt-1 relative">
+              <div className="flex items-center gap-1 -ml-1 z-10">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleAttachPage();
+                  }}
+                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
+                    attachedPage
+                      ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
+                      : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                  }`}
+                  title={
+                    attachedPage
+                      ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)`
+                      : activePage
+                        ? `Add current page: ${activePage.title || "Untitled"}`
+                        : "Add current page"
+                  }
+                  aria-label="Add current page context"
+                >
+                  <Plus size={17} strokeWidth={1.75} className="shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsThinking(!isThinking);
+                  }}
+                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
+                    isThinking
+                      ? "text-red-500 dark:text-red-400 bg-red-500/10"
+                      : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                  }`}
+                  title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
+                  aria-label="Toggle Thinking"
+                >
+                  <Brain size={17} strokeWidth={1.75} className="shrink-0" />
+                </button>
+
+                <ContextUsageRing
+                  contextStatus={contextStatus}
+                  className="w-7 h-7"
+                />
+              </div>
+
+              <div className="z-10 flex items-center gap-3 justify-end">
+                {renderModelDropdown(true)}
+
+                {isStreaming ? (
+                  isResponseWriting ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stopGeneration();
+                      }}
+                      className="group/stop relative w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                      title="Stop generation"
+                    >
+                      <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
+                        <span className="quill-writing-animation">
+                          <HugeiconsIcon
+                            icon={QuillWrite01Icon}
+                            size={16}
+                            strokeWidth={1.8}
+                          />
+                        </span>
+                      </span>
+                      <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-0 group-hover/stop:opacity-100 text-gray-900 dark:text-white">
+                        <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        stopGeneration();
+                      }}
+                      className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                      title="Stop generation"
+                    >
+                      <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
+                    </button>
+                  )
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!query.trim()}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-[30px] h-[30px] rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer"
+                    title="Send message (Enter)"
+                  >
+                    <UpArrowIcon
+                      size={17}
+                      className="shrink-0 select-none text-current"
+                    />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Sub-row below box: Left (+ / thinking) | Center disclaimer | Right model */}
-          <div className="relative flex items-center justify-between mt-2 w-full px-[5px]">
-            <div className="flex items-center gap-1 z-10">
-              <button
-                type="button"
-                onClick={handleToggleAttachPage}
-                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
-                  attachedPage 
-                    ? 'text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10' 
-                    : 'text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
-                }`}
-                title={
-                  attachedPage 
-                    ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)` 
-                    : activePage 
-                    ? `Add current page: ${activePage.title || "Untitled"}` 
-                    : "Add current page"
-                }
-                aria-label="Add current page context"
-              >
-                <Plus size={17} strokeWidth={1.75} className="shrink-0" />
-              </button>
-
-              <button 
-                type="button"
-                onClick={() => setIsThinking(!isThinking)}
-                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
-                  isThinking 
-                    ? 'text-red-500 dark:text-red-400 bg-red-500/10' 
-                    : 'text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
-                }`}
-                title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
-                aria-label="Toggle Thinking"
-              >
-                <Brain size={17} strokeWidth={1.75} className="shrink-0" />
-              </button>
-
-              <MemoryUsageRing memoryStatus={memoryStatus} className="w-7 h-7" />
-            </div>
-
-            {/* Center Disclaimer: absolutely centered for 100% true horizontal center */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="text-[12px] text-[#7A7875] select-none text-center hidden sm:block">
-                KagZ is AI and can make mistakes.
-              </span>
-            </div>
-
-            {/* Right: Clean minimal model name matching Image 1 */}
-            <div className="z-10 flex items-center justify-end">
-              {renderModelDropdown(true)}
-            </div>
+          {/* Centered Disclaimer below box */}
+          <div className="flex items-center justify-center mt-1.5 pointer-events-none">
+            <span className="text-[11.5px] text-[#7A7875] select-none text-center hidden sm:block">
+              KagZ is AI and can make mistakes.
+            </span>
           </div>
         </form>
       ) : (
         /* Regular Composer (New Chat / Empty messages state) */
-        <form onSubmit={onFormSubmit} className="KagZ-composer-box flex flex-col border rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2.5 mx-auto">
+        <form
+          onSubmit={onFormSubmit}
+          className="KagZ-composer-box flex flex-col border rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2.5 mx-auto"
+        >
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
             <div className="flex items-center gap-1.5 mb-2 pt-0.5 flex-wrap">
               <div className="inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-[10px] bg-black/[0.04] dark:bg-white/[0.06] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] border border-black/[0.04] dark:border-white/[0.08] text-[13px] font-medium text-gray-600 dark:text-neutral-300 transition-colors select-none group max-w-full">
-                <PageIcon size={17} className="shrink-0 text-gray-400 dark:text-neutral-400" />
+                <PageIcon
+                  size={17}
+                  className="shrink-0 text-gray-400 dark:text-neutral-400"
+                />
                 <span className="max-w-[260px] truncate leading-tight">
                   {attachedPage.title || "Untitled"}
                 </span>
@@ -2194,24 +2594,28 @@ const ChatComposer = ({
                   title="Remove page context"
                   aria-label="Remove page context"
                 >
-                  <HugeiconsIcon icon={Cancel01Icon} size={10} className="shrink-0 select-none" />
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    size={10}
+                    className="shrink-0 select-none"
+                  />
                 </button>
               </div>
             </div>
           )}
 
-          <div 
+          <div
             className="flex items-start flex-wrap w-full cursor-text gap-x-1.5"
             onClick={() => textareaRef?.current?.focus()}
           >
             {activeTool && (
               <div className="inline-flex items-center gap-1.5 py-1 select-none shrink-0 text-[16px] leading-[1.5]">
                 {activeTool.icon && (
-                  <HugeiconsIcon 
-                    icon={activeTool.icon} 
-                    size={17} 
-                    strokeWidth={2} 
-                    className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]" 
+                  <HugeiconsIcon
+                    icon={activeTool.icon}
+                    size={17}
+                    strokeWidth={2}
+                    className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
                   />
                 )}
                 <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium leading-[1.5]">
@@ -2219,7 +2623,9 @@ const ChatComposer = ({
                 </span>
               </div>
             )}
-            <div className={`relative ${activeTool ? "flex-1 min-w-[120px]" : "w-full"}`}>
+            <div
+              className={`relative ${activeTool ? "flex-1 min-w-[120px]" : "w-full"}`}
+            >
               {!query && !activeChoicePrompt && !activeTool && (
                 <div className="absolute top-0 left-0 right-0 pointer-events-none px-1 py-1 text-[15.5px] leading-[1.5] text-[var(--text-muted)] select-none overflow-hidden">
                   <AnimatePresence mode="wait" initial={false}>
@@ -2231,7 +2637,9 @@ const ChatComposer = ({
                       transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                       className="inline-flex items-baseline gap-2 truncate max-w-full leading-[1.5]"
                     >
-                      <span className="truncate leading-[1.5]">{currentSuggestion?.placeholder}</span>
+                      <span className="truncate leading-[1.5]">
+                        {currentSuggestion?.placeholder}
+                      </span>
                       {!isRightPanel && (
                         <span className="shrink-0 text-[11px] leading-none px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-neutral-400 font-mono tracking-wide align-middle inline-block">
                           Tab ⇥
@@ -2249,7 +2657,9 @@ const ChatComposer = ({
                   setQuery(val);
                   const cursor = e.target.selectionStart ?? val.length;
                   const textBeforeCursor = val.slice(0, cursor);
-                  const match = textBeforeCursor.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
+                  const match = textBeforeCursor.match(
+                    /(?:^|\s)@([a-zA-Z0-9_-]*)$/,
+                  );
                   if (match) {
                     setIsMentionOpen(true);
                     setMentionFilter(match[1]);
@@ -2259,9 +2669,12 @@ const ChatComposer = ({
                   }
                 }}
                 onKeyUp={(e) => {
-                  const cursor = e.target.selectionStart ?? e.target.value.length;
+                  const cursor =
+                    e.target.selectionStart ?? e.target.value.length;
                   const textBeforeCursor = e.target.value.slice(0, cursor);
-                  const match = textBeforeCursor.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/);
+                  const match = textBeforeCursor.match(
+                    /(?:^|\s)@([a-zA-Z0-9_-]*)$/,
+                  );
                   if (match) {
                     setIsMentionOpen(true);
                     setMentionFilter(match[1]);
@@ -2275,20 +2688,20 @@ const ChatComposer = ({
                 placeholder={
                   activeChoicePrompt
                     ? "Or reply directly..."
-                    : activeTool?.id === 'research'
-                    ? "Ask anything to research deeply..."
-                    : activeTool
-                    ? `Ask anything with ${activeTool.label.toLowerCase()}...`
-                    : ""
+                    : activeTool?.id === "research"
+                      ? "Ask anything to research deeply..."
+                      : activeTool
+                        ? `Ask anything with ${activeTool.label.toLowerCase()}...`
+                        : ""
                 }
                 rows={1}
                 autoFocus
                 className="w-full bg-transparent resize-none outline-none border-0 m-0 text-[15px] leading-[22px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-1 py-1 custom-scrollbar min-h-[31.5px]"
-                style={{ maxHeight: '250px' }}
+                style={{ maxHeight: "250px" }}
               />
             </div>
           </div>
-          
+
           <div className="flex items-center justify-between mt-1.5 pt-0.5 relative">
             {/* Left Controls */}
             <div className="flex items-center gap-1 -ml-1">
@@ -2296,47 +2709,50 @@ const ChatComposer = ({
                 type="button"
                 onClick={handleToggleAttachPage}
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer select-none border-0 ${
-                  attachedPage 
-                    ? 'text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10 dark:bg-[#007AFF]/15 hover:bg-[#007AFF]/20' 
-                    : 'text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+                  attachedPage
+                    ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10 dark:bg-[#007AFF]/15 hover:bg-[#007AFF]/20"
+                    : "text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
                 title={
-                  attachedPage 
-                    ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)` 
-                    : activePage 
-                    ? `Add current page: ${activePage.title || "Untitled"}` 
-                    : "Add current page"
+                  attachedPage
+                    ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)`
+                    : activePage
+                      ? `Add current page: ${activePage.title || "Untitled"}`
+                      : "Add current page"
                 }
                 aria-label="Add current page context"
               >
-                <HugeiconsIcon 
-                  icon={Add01Icon} 
-                  size={18.5} 
-                  strokeWidth={1.8} 
-                  className="shrink-0" 
+                <HugeiconsIcon
+                  icon={Add01Icon}
+                  size={18.5}
+                  strokeWidth={1.8}
+                  className="shrink-0"
                 />
               </button>
 
-              <button 
+              <button
                 type="button"
                 onClick={() => setIsThinking(!isThinking)}
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer select-none border-0 ${
-                  isThinking 
-                    ? 'text-red-500 dark:text-red-400 hover:bg-red-500/10' 
-                    : 'text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
+                  isThinking
+                    ? "text-red-500 dark:text-red-400 hover:bg-red-500/10"
+                    : "text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
                 title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
                 aria-label="Toggle Thinking"
               >
-                <HugeiconsIcon 
-                  icon={isThinking ? LimitationIcon : Brain03Icon} 
-                  size={18.5} 
-                  strokeWidth={1.8} 
-                  className="shrink-0" 
+                <HugeiconsIcon
+                  icon={isThinking ? LimitationIcon : Brain03Icon}
+                  size={18.5}
+                  strokeWidth={1.8}
+                  className="shrink-0"
                 />
               </button>
 
-              <MemoryUsageRing memoryStatus={memoryStatus} className="w-8 h-8" />
+              <ContextUsageRing
+                contextStatus={contextStatus}
+                className="w-8 h-8"
+              />
             </div>
 
             {/* Right Controls */}
@@ -2348,13 +2764,17 @@ const ChatComposer = ({
                   <button
                     type="button"
                     onClick={stopGeneration}
-                    className="group/stop relative w-[38px] h-[38px] rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
+                    className="group/stop relative w-[38px] h-[38px] rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
                     title="Stop generation"
                   >
                     {/* Normal state: Animated Feather/Quill with writing sway */}
                     <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
                       <span className="quill-writing-animation">
-                        <HugeiconsIcon icon={QuillWrite01Icon} size={18} strokeWidth={1.8} />
+                        <HugeiconsIcon
+                          icon={QuillWrite01Icon}
+                          size={18}
+                          strokeWidth={1.8}
+                        />
                       </span>
                     </span>
 
@@ -2368,7 +2788,7 @@ const ChatComposer = ({
                   <button
                     type="button"
                     onClick={stopGeneration}
-                    className="w-[38px] h-[38px] rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
+                    className="w-[38px] h-[38px] rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
                     title="Stop generation"
                   >
                     <div className="w-4 h-4 bg-black dark:bg-white rounded-[3px]" />
@@ -2378,7 +2798,7 @@ const ChatComposer = ({
                 <button
                   type="submit"
                   disabled={!query.trim()}
-                  className="w-[38px] h-[38px] rounded-full bg-[#9CA3AF] dark:bg-white flex items-center justify-center text-white dark:text-black hover:bg-[#6B7280] dark:hover:bg-gray-200 disabled:opacity-40 transition-colors shadow-sm ml-1 cursor-pointer"
+                  className="w-[38px] h-[38px] rounded-[9px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-40 transition-colors shadow-sm ml-1 cursor-pointer"
                 >
                   <UpArrowIcon size={20} className="select-none text-current" />
                 </button>
@@ -2404,12 +2824,17 @@ const AIChat = ({ isRightPanel = false }) => {
     hasMore,
     fetchMoreMessages,
     loadSession,
-    sessionId
+    sessionId,
   } = useContext(ChatContext);
   const streamingMessage = useContext(ChatStreamContext);
-  const { toggleSidebar, isSidebarCollapsed, isMobileSidebarOpen, peekSidebar } = useContext(EditorContext) || {};
+  const {
+    toggleSidebar,
+    isSidebarCollapsed,
+    isMobileSidebarOpen,
+    peekSidebar,
+  } = useContext(EditorContext) || {};
   const { user } = useAuth();
-  
+
   const textareaRef = useRef(null);
   const chatScrollRef = useRef(null);
   const titleDropdownRef = useRef(null);
@@ -2420,83 +2845,100 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const activeChatTitle = useMemo(() => {
     if (messages && messages.length > 0) {
-      const firstUserMsg = messages.find((m) => m.role === 'user');
+      const firstUserMsg = messages.find((m) => m.role === "user");
       if (firstUserMsg && firstUserMsg.content) {
-        const clean = firstUserMsg.content.trim().replace(/^#+\s*/, '');
-        return clean.length > 38 ? clean.slice(0, 38) + '...' : clean;
+        const clean = firstUserMsg.content.trim().replace(/^#+\s*/, "");
+        return clean.length > 38 ? clean.slice(0, 38) + "..." : clean;
       }
     }
-    return 'New Chat';
+    return "New Chat";
   }, [messages]);
 
   // Click outside to close title dropdown
   useEffect(() => {
     if (!isTitleMenuOpen) return;
     const handleClickOutside = (e) => {
-      if (titleDropdownRef.current && !titleDropdownRef.current.contains(e.target)) {
+      if (
+        titleDropdownRef.current &&
+        !titleDropdownRef.current.contains(e.target)
+      ) {
         setIsTitleMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isTitleMenuOpen]);
 
   // Load recent sessions when title dropdown opens
   useEffect(() => {
     if (isTitleMenuOpen) {
-      chatAPI.getSessions().then((res) => {
-        if (res.data?.sessions) {
-          setRecentSessions(res.data.sessions);
-        }
-      }).catch((err) => console.warn('Failed to load recent sessions:', err));
+      chatAPI
+        .getSessions()
+        .then((res) => {
+          if (res.data?.sessions) {
+            setRecentSessions(res.data.sessions);
+          }
+        })
+        .catch((err) => console.warn("Failed to load recent sessions:", err));
     }
   }, [isTitleMenuOpen]);
 
   const greetings = useMemo(() => {
     const hour = new Date().getHours();
-    const rawName = (user?.name || user?.username || '').trim().split(/\s+/)[0] || '';
-    const firstName = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : '';
+    const rawName =
+      (user?.name || user?.username || "").trim().split(/\s+/)[0] || "";
+    const firstName = rawName
+      ? rawName.charAt(0).toUpperCase() + rawName.slice(1)
+      : "";
     const withName = (text) => (firstName ? `${text}, ${firstName}` : text);
 
     if (hour >= 5 && hour < 12) {
       return [
-        withName('Good morning'),
-        firstName ? `Fresh start, ${firstName} — what's first?` : "Fresh start — what's first?",
-        'Morning thoughts, clear canvas',
-        'Ready to map out your day?',
-        'Search anything across your workspace',
+        withName("Good morning"),
+        firstName
+          ? `Fresh start, ${firstName} — what's first?`
+          : "Fresh start — what's first?",
+        "Morning thoughts, clear canvas",
+        "Ready to map out your day?",
+        "Search anything across your workspace",
       ];
     }
 
     if (hour >= 12 && hour < 17) {
       return [
-        withName('Good afternoon'),
-        firstName ? `In the zone, ${firstName}?` : 'In the zone?',
-        'What are we working on this afternoon?',
-        'Pick up right where you left off',
-        'Search anything across your workspace',
+        withName("Good afternoon"),
+        firstName ? `In the zone, ${firstName}?` : "In the zone?",
+        "What are we working on this afternoon?",
+        "Pick up right where you left off",
+        "Search anything across your workspace",
       ];
     }
 
     if (hour >= 17 && hour < 22) {
       return [
-        withName('Good evening'),
-        firstName ? `Winding down or pushing through, ${firstName}?` : 'Winding down or pushing through?',
+        withName("Good evening"),
+        firstName
+          ? `Winding down or pushing through, ${firstName}?`
+          : "Winding down or pushing through?",
         "What's on your mind this evening?",
-        'Wrap up today’s notes & ideas',
-        'Search anything across your workspace',
+        "Wrap up today’s notes & ideas",
+        "Search anything across your workspace",
       ];
     }
 
     return [
-      firstName ? `Hello night owl, ${firstName}` : 'Hello night owl',
-      firstName ? `Burning the midnight oil, ${firstName}?` : 'Burning the midnight oil?',
-      'Late-night thoughts hit different',
-      'Quiet hours — what are we thinking through?',
-      'Search anything across your workspace',
+      firstName ? `Hello night owl, ${firstName}` : "Hello night owl",
+      firstName
+        ? `Burning the midnight oil, ${firstName}?`
+        : "Burning the midnight oil?",
+      "Late-night thoughts hit different",
+      "Quiet hours — what are we thinking through?",
+      "Search anything across your workspace",
     ];
   }, [user]);
-  const [greetingIndex, setGreetingIndex] = useState(() => Math.floor(Math.random() * greetings.length));
+  const [greetingIndex, setGreetingIndex] = useState(() =>
+    Math.floor(Math.random() * greetings.length),
+  );
   const [dismissedChoiceId, setDismissedChoiceId] = useState(null);
   const [activeSources, setActiveSources] = useState(null);
 
@@ -2505,47 +2947,69 @@ const AIChat = ({ isRightPanel = false }) => {
     if (Array.isArray(messages)) {
       messages.forEach((m) => {
         if (m.pageContext?.title) {
-          list.push({ title: m.pageContext.title, pageId: m.pageContext.id, domain: 'workspace' });
+          list.push({
+            title: m.pageContext.title,
+            pageId: m.pageContext.id,
+            domain: "workspace",
+          });
         }
-        if (m.role === 'assistant') {
+        if (m.role === "assistant") {
           if (Array.isArray(m.sources)) list.push(...m.sources);
-          if (Array.isArray(m.researchData?.sources)) list.push(...m.researchData.sources);
+          if (Array.isArray(m.researchData?.sources))
+            list.push(...m.researchData.sources);
           if (Array.isArray(m.workingSteps)) {
             m.workingSteps.forEach((s) => {
-              if (s && (s.url || s.domain)) list.push({ url: s.url, title: s.text || s.query, domain: s.domain });
+              if (s && (s.url || s.domain))
+                list.push({
+                  url: s.url,
+                  title: s.text || s.query,
+                  domain: s.domain,
+                });
             });
           }
         }
       });
     }
     if (streamingMessage) {
-      if (Array.isArray(streamingMessage.sources)) list.push(...streamingMessage.sources);
-      if (Array.isArray(streamingMessage.researchData?.sources)) list.push(...streamingMessage.researchData.sources);
+      if (Array.isArray(streamingMessage.sources))
+        list.push(...streamingMessage.sources);
+      if (Array.isArray(streamingMessage.researchData?.sources))
+        list.push(...streamingMessage.researchData.sources);
       if (Array.isArray(streamingMessage.workingSteps)) {
         streamingMessage.workingSteps.forEach((s) => {
-          if (s && (s.url || s.domain)) list.push({ url: s.url, title: s.text || s.query, domain: s.domain });
+          if (s && (s.url || s.domain))
+            list.push({
+              url: s.url,
+              title: s.text || s.query,
+              domain: s.domain,
+            });
         });
       }
     }
     const seen = new Set();
-    return list.filter((s) => {
-      const key = s.url || s.pageId || s.title;
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).map(formatSource);
+    return list
+      .filter((s) => {
+        const key = s.url || s.pageId || s.title;
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map(formatSource);
   }, [messages, streamingMessage]);
 
   const handleDockToSidebar = () => {
     setIsRightChatOpen(true);
-    const lastPage = localStorage.getItem('noema-last-page-route');
-    const targetRoute = (lastPage && lastPage.startsWith('/dashboard/') && lastPage !== '/dashboard/chat')
-      ? lastPage
-      : '/dashboard/page/new';
+    const lastPage = localStorage.getItem("noema-last-page-route");
+    const targetRoute =
+      lastPage &&
+      lastPage.startsWith("/dashboard/") &&
+      lastPage !== "/dashboard/chat"
+        ? lastPage
+        : "/dashboard/page/new";
 
-    const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
-    if (mode === 'resume') {
-      localStorage.setItem('noema-last-route', targetRoute);
+    const mode = localStorage.getItem("noema-chat-startup-mode") || "resume";
+    if (mode === "resume") {
+      localStorage.setItem("noema-last-route", targetRoute);
     }
     navigate(targetRoute);
   };
@@ -2563,13 +3027,13 @@ const AIChat = ({ isRightPanel = false }) => {
   useEffect(() => {
     if (textareaRef.current) {
       if (messages.length > 0) {
-        textareaRef.current.style.height = '23px';
-        if (query.trim() !== '') {
+        textareaRef.current.style.height = "26px";
+        if (query.trim() !== "") {
           textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
         }
       } else {
-        textareaRef.current.style.height = 'auto';
-        if (query.trim() !== '') {
+        textareaRef.current.style.height = "auto";
+        if (query.trim() !== "") {
           textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 250)}px`;
         }
       }
@@ -2578,11 +3042,7 @@ const AIChat = ({ isRightPanel = false }) => {
 
   useKeyboardInset();
 
-  const {
-    showScrollButton,
-    handleScroll,
-    scrollToBottom,
-  } = useChatScroll({
+  const { showScrollButton, handleScroll, scrollToBottom } = useChatScroll({
     chatScrollRef,
     messages,
     isStreaming,
@@ -2595,7 +3055,7 @@ const AIChat = ({ isRightPanel = false }) => {
 
   // Mobile: keep the newest turn visible when focusing the composer without a delayed jump
   const handleComposerFocus = useCallback(() => {
-    if (typeof window === 'undefined' || window.innerWidth >= 768) return;
+    if (typeof window === "undefined" || window.innerWidth >= 768) return;
 
     requestAnimationFrame(() => {
       const container = chatScrollRef.current;
@@ -2604,34 +3064,43 @@ const AIChat = ({ isRightPanel = false }) => {
       const distanceFromBottom =
         container.scrollHeight - container.scrollTop - container.clientHeight;
       if (distanceFromBottom < 160) {
-        scrollToBottom('auto');
+        scrollToBottom("auto");
       }
     });
   }, [scrollToBottom]);
 
   const [choiceSelectedIndex, setChoiceSelectedIndex] = useState(-1);
 
-  const handleSend = async (pageCtx = null, overrideText = null, sendOptions = {}) => {
-    const text = (overrideText !== null && overrideText !== undefined ? overrideText : query).trim();
+  const handleSend = async (
+    pageCtx = null,
+    overrideText = null,
+    sendOptions = {},
+  ) => {
+    const text = (
+      overrideText !== null && overrideText !== undefined ? overrideText : query
+    ).trim();
     if (!text || isStreaming) return;
     sendMessage(text, null, pageCtx, sendOptions);
   };
 
-  const handleSelectChoice = useCallback((chosenAnswer, prompt) => {
-    if (prompt?.id) {
-      setDismissedChoiceId(prompt.id);
-    }
-    let payload = chosenAnswer;
-    if (
-      prompt?.question &&
-      /delete/i.test(prompt.question) &&
-      !/^delete/i.test(chosenAnswer) &&
-      !/^(yes|no|cancel|skip)/i.test(chosenAnswer)
-    ) {
-      payload = `Delete task: ${chosenAnswer}`;
-    }
-    handleSend(null, payload, { isChoiceResponse: true });
-  }, [isStreaming, query]);
+  const handleSelectChoice = useCallback(
+    (chosenAnswer, prompt) => {
+      if (prompt?.id) {
+        setDismissedChoiceId(prompt.id);
+      }
+      let payload = chosenAnswer;
+      if (
+        prompt?.question &&
+        /delete/i.test(prompt.question) &&
+        !/^delete/i.test(chosenAnswer) &&
+        !/^(yes|no|cancel|skip)/i.test(chosenAnswer)
+      ) {
+        payload = `Delete task: ${chosenAnswer}`;
+      }
+      handleSend(null, payload, { isChoiceResponse: true });
+    },
+    [isStreaming, query],
+  );
 
   const handleSkipChoice = useCallback((promptId) => {
     if (promptId) {
@@ -2640,7 +3109,7 @@ const AIChat = ({ isRightPanel = false }) => {
   }, []);
 
   const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
@@ -2655,26 +3124,33 @@ const AIChat = ({ isRightPanel = false }) => {
           <div className="h-[44px] sm:h-[46px] w-full px-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
             {/* Left: Back/Close + Title */}
             <div className="flex items-center gap-1.5 min-w-0">
-              <button 
+              <button
                 onClick={() => {
                   if (setIsRightChatOpen) {
                     setIsRightChatOpen(false);
-                  } else if (window.history.state && window.history.state.idx > 0) {
+                  } else if (
+                    window.history.state &&
+                    window.history.state.idx > 0
+                  ) {
                     navigate(-1);
                   } else {
-                    const lastPage = localStorage.getItem('noema-last-page-route');
-                    navigate(lastPage || '/dashboard/page/new');
+                    const lastPage = localStorage.getItem(
+                      "noema-last-page-route",
+                    );
+                    navigate(lastPage || "/dashboard/page/new");
                   }
                 }}
                 className="w-8 h-8 flex items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
                 title="Close chat"
                 aria-label="Close chat"
               >
-                <span className="material-symbols-outlined text-[18px] leading-none select-none text-current">keyboard_backspace</span>
+                <span className="material-symbols-outlined text-[18px] leading-none select-none text-current">
+                  keyboard_backspace
+                </span>
               </button>
 
               <span className="text-[13.5px] font-medium text-gray-800 dark:text-white truncate max-w-[140px] select-none">
-                {activeChatTitle || 'Chat'}
+                {activeChatTitle || "Chat"}
               </span>
             </div>
 
@@ -2683,16 +3159,27 @@ const AIChat = ({ isRightPanel = false }) => {
               {sessionSources.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setActiveSources((prev) => (prev ? null : sessionSources))}
+                  onClick={() =>
+                    setActiveSources((prev) => (prev ? null : sessionSources))
+                  }
                   className={`w-8 h-8 flex items-center justify-center rounded-[7px] transition-colors cursor-pointer ${
                     activeSources
-                      ? 'bg-black/10 dark:bg-white/15 text-black dark:text-white'
-                      : 'text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
+                      ? "bg-black/10 dark:bg-white/15 text-black dark:text-white"
+                      : "text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
                   }`}
-                  title={activeSources ? "Hide sources" : "View sources used in this session"}
+                  title={
+                    activeSources
+                      ? "Hide sources"
+                      : "View sources used in this session"
+                  }
                   aria-label="Toggle sources"
                 >
-                  <HugeiconsIcon icon={LeftToRightListBulletIcon} size={17} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                  <HugeiconsIcon
+                    icon={LeftToRightListBulletIcon}
+                    size={17}
+                    strokeWidth={1.8}
+                    className="shrink-0 select-none text-current"
+                  />
                 </button>
               )}
 
@@ -2702,22 +3189,34 @@ const AIChat = ({ isRightPanel = false }) => {
                 title="New Chat"
                 aria-label="New Chat"
               >
-                <NewChatIcon size={18} className="shrink-0 select-none text-current" />
+                <NewChatIcon
+                  size={18}
+                  className="shrink-0 select-none text-current"
+                />
               </button>
 
               <button
-                onClick={() => navigate('/dashboard/chat')}
+                onClick={() => navigate("/dashboard/chat")}
                 className="w-8 h-8 flex items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                 title="Expand to full chat"
                 aria-label="Expand to full chat"
               >
-                <HugeiconsIcon icon={ExpandIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none text-current" />
+                <HugeiconsIcon
+                  icon={ExpandIcon}
+                  size={18}
+                  strokeWidth={1.8}
+                  className="shrink-0 select-none text-current"
+                />
               </button>
             </div>
           </div>
 
           {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto px-4 pb-4 pt-[18px] custom-scrollbar space-y-4" ref={chatScrollRef} onScroll={handleScroll}>
+          <div
+            className="flex-1 overflow-y-auto px-4 pb-4 pt-[18px] custom-scrollbar space-y-4"
+            ref={chatScrollRef}
+            onScroll={handleScroll}
+          >
             {isLoadingMore && <MessageSkeletonLoader />}
             {messages.length === 0 && !streamingMessage ? (
               <div className="h-full flex flex-col items-center justify-center text-center p-6 text-gray-400">
@@ -2739,15 +3238,28 @@ const AIChat = ({ isRightPanel = false }) => {
             ) : (
               <>
                 {messages.map((msg, idx) => {
-                  const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
-                  const isChoiceResolved = Boolean(nextMsg && nextMsg.role === 'user' && nextMsg.isChoiceResponse);
-                  const resolvedAnswer = isChoiceResolved ? nextMsg.content : null;
+                  const nextMsg =
+                    idx < messages.length - 1 ? messages[idx + 1] : null;
+                  const isChoiceResolved = Boolean(
+                    nextMsg &&
+                    nextMsg.role === "user" &&
+                    nextMsg.isChoiceResponse,
+                  );
+                  const resolvedAnswer = isChoiceResolved
+                    ? nextMsg.content
+                    : null;
                   return (
                     <ChatMessageItem
-                      key={msg.id || msg._id || `${msg.role}-${msg.createdAt || msg.timestamp || idx}`}
+                      key={
+                        msg.id ||
+                        msg._id ||
+                        `${msg.role}-${msg.createdAt || msg.timestamp || idx}`
+                      }
                       msg={msg}
                       idx={idx}
-                      isLatest={idx === messages.length - 1 && !streamingMessage}
+                      isLatest={
+                        idx === messages.length - 1 && !streamingMessage
+                      }
                       isStreaming={false}
                       isChoiceResolved={isChoiceResolved}
                       resolvedAnswer={resolvedAnswer}
@@ -2789,16 +3301,19 @@ const AIChat = ({ isRightPanel = false }) => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.15 }}
-                  onClick={() => scrollToBottom('smooth')}
+                  onClick={() => scrollToBottom("smooth")}
                   className="absolute -top-14 left-1/2 -translate-x-1/2 z-50 w-11 h-11 rounded-full bg-white dark:bg-[#252525] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_4px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] flex items-center justify-center text-gray-700 hover:text-black dark:text-neutral-200 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#2e2e2e] transition-all hover:scale-105 active:scale-95 cursor-pointer"
                   title="Scroll to bottom"
                   aria-label="Scroll to bottom"
                 >
-                  <DownArrowIcon size={20} className="select-none text-current" />
+                  <DownArrowIcon
+                    size={20}
+                    className="select-none text-current"
+                  />
                 </motion.button>
               )}
             </AnimatePresence>
-            <ChatComposer 
+            <ChatComposer
               textareaRef={textareaRef}
               query={query}
               setQuery={setQuery}
@@ -2827,306 +3342,361 @@ const AIChat = ({ isRightPanel = false }) => {
     );
   }
 
-
   // Full Screen View (/dashboard/chat)
   return (
     <SourcesSheetContext.Provider value={{ openSources: setActiveSources }}>
       <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
         {/* Top Navbar carrying icons - spans across top */}
         <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
-            {/* Left: Sidebar Toggle + Chat Title Dropdown */}
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-              {(!isMobileSidebarOpen || isSidebarCollapsed) && (
-                <button
-                  type="button"
-                  onClick={toggleSidebar}
-                  onMouseEnter={() => {
-                    if (isSidebarCollapsed) peekSidebar?.();
-                  }}
-                  className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
-                    !isMobileSidebarOpen ? 'flex' : 'hidden'
-                  } ${isSidebarCollapsed ? 'md:flex' : 'md:hidden'}`}
-                  title="Open sidebar"
-                  aria-label="Open sidebar"
-                >
-                  <SidebarToggleIcon isOpen={false} size={20} className="shrink-0 select-none text-current" />
-                </button>
-              )}
+          {/* Left: Sidebar Toggle + Chat Title Dropdown */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            {(!isMobileSidebarOpen || isSidebarCollapsed) && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                onMouseEnter={() => {
+                  if (isSidebarCollapsed) peekSidebar?.();
+                }}
+                className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
+                  !isMobileSidebarOpen ? "flex" : "hidden"
+                } ${isSidebarCollapsed ? "md:flex" : "md:hidden"}`}
+                title="Open sidebar"
+                aria-label="Open sidebar"
+              >
+                <SidebarToggleIcon
+                  isOpen={false}
+                  size={20}
+                  className="shrink-0 select-none text-current"
+                />
+              </button>
+            )}
 
-              <div className="relative" ref={titleDropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setIsTitleMenuOpen((prev) => !prev)}
-                  className="flex items-center gap-1 px-2 py-1 rounded-[7px] text-[13.5px] sm:text-[14px] font-medium text-gray-800 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer select-none max-w-[200px] xs:max-w-[300px] sm:max-w-[460px]"
+            <div className="relative" ref={titleDropdownRef}>
+              <button
+                type="button"
+                onClick={() => setIsTitleMenuOpen((prev) => !prev)}
+                className="flex items-center gap-1 px-2 py-1 rounded-[7px] text-[13.5px] sm:text-[14px] font-medium text-gray-800 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer select-none max-w-[200px] xs:max-w-[300px] sm:max-w-[460px]"
+              >
+                <span className="truncate">{activeChatTitle}</span>
+                <span
+                  className={`material-symbols-outlined text-[16px] text-gray-500 dark:text-white leading-none transition-transform duration-200 ${isTitleMenuOpen ? "rotate-180" : ""}`}
                 >
-                  <span className="truncate">{activeChatTitle}</span>
-                  <span className={`material-symbols-outlined text-[16px] text-gray-500 dark:text-white leading-none transition-transform duration-200 ${isTitleMenuOpen ? 'rotate-180' : ''}`}>
-                    keyboard_arrow_down
-                  </span>
-                </button>
+                  keyboard_arrow_down
+                </span>
+              </button>
 
-                {/* Dropdown Menu for Recent Chats & Actions */}
-                <AnimatePresence>
-                  {isTitleMenuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 4, scale: 0.98 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: 4, scale: 0.98 }}
-                      transition={{ duration: 0.15 }}
-                      className="absolute left-0 top-full mt-1.5 w-68 max-h-[360px] overflow-y-auto custom-scrollbar bg-white dark:bg-[#1e1e1e] border border-black/[0.08] dark:border-white/[0.1] rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] p-1.5 z-50 flex flex-col gap-0.5"
+              {/* Dropdown Menu for Recent Chats & Actions */}
+              <AnimatePresence>
+                {isTitleMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 4, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute left-0 top-full mt-1.5 w-68 max-h-[360px] overflow-y-auto custom-scrollbar bg-white dark:bg-[#1e1e1e] border border-black/[0.08] dark:border-white/[0.1] rounded-xl shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.45)] p-1.5 z-50 flex flex-col gap-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearChat();
+                        setIsTitleMenuOpen(false);
+                      }}
+                      className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-[13px] text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-left cursor-pointer"
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearChat();
-                          setIsTitleMenuOpen(false);
-                        }}
-                        className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-[13px] text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-left cursor-pointer"
-                      >
-                        <NewChatIcon size={16} className="shrink-0 text-gray-500 dark:text-gray-400" />
-                        <span className="font-medium">New Chat</span>
-                      </button>
+                      <NewChatIcon
+                        size={16}
+                        className="shrink-0 text-gray-500 dark:text-gray-400"
+                      />
+                      <span className="font-medium">New Chat</span>
+                    </button>
 
-                      {recentSessions.length > 0 && (
-                        <>
-                          <div className="h-px bg-black/[0.06] dark:bg-white/[0.08] my-1" />
-                          <div className="px-2.5 py-1 text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                            Recent Chats
-                          </div>
-                          {recentSessions.slice(0, 8).map((session) => (
-                            <button
-                              key={session.sessionId}
-                              type="button"
-                              onClick={() => {
-                                if (session.sessionId !== sessionId) {
-                                  loadSession(session.sessionId);
-                                }
-                                setIsTitleMenuOpen(false);
-                              }}
-                              className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-[13px] transition-colors text-left cursor-pointer ${
-                                session.sessionId === sessionId
-                                  ? 'bg-black/[0.05] dark:bg-white/[0.1] text-gray-900 dark:text-white font-medium'
-                                  : 'text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10'
-                              }`}
-                            >
-                              <span className="truncate">{session.title || 'Untitled Chat'}</span>
-                              {session.sessionId === sessionId && (
-                                <span className="material-symbols-outlined text-[15px] text-blue-500 shrink-0 ml-1">check</span>
-                              )}
-                            </button>
-                          ))}
-                        </>
-                      )}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            {/* Right: Sources Toggle + Dock to Sidebar + New Chat */}
-            <div className="flex items-center gap-1 shrink-0">
-              {sessionSources.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveSources((prev) => (prev ? null : sessionSources))}
-                  className={`w-8 h-8 flex items-center justify-center rounded-[7px] transition-colors cursor-pointer ${
-                    activeSources
-                      ? 'bg-black/10 dark:bg-white/15 text-black dark:text-white'
-                      : 'text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10'
-                  }`}
-                  title={activeSources ? "Hide sources" : "View sources used in this session"}
-                  aria-label="Toggle sources"
-                >
-                  <HugeiconsIcon icon={LeftToRightListBulletIcon} size={18} strokeWidth={1.8} className="shrink-0 select-none text-current" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleDockToSidebar}
-                className="hidden md:flex w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                title="Open in Sidebar"
-                aria-label="Open in Sidebar"
-              >
-                <SidebarToggleIcon isOpen={false} side="right" size={20} className="shrink-0 select-none text-current" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => clearChat()}
-                className="w-8 h-8 flex items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
-                title="New Chat"
-                aria-label="New Chat"
-              >
-                <NewChatIcon size={19} className="shrink-0 select-none text-current" />
-              </button>
+                    {recentSessions.length > 0 && (
+                      <>
+                        <div className="h-px bg-black/[0.06] dark:bg-white/[0.08] my-1" />
+                        <div className="px-2.5 py-1 text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                          Recent Chats
+                        </div>
+                        {recentSessions.slice(0, 8).map((session) => (
+                          <button
+                            key={session.sessionId}
+                            type="button"
+                            onClick={() => {
+                              if (session.sessionId !== sessionId) {
+                                loadSession(session.sessionId);
+                              }
+                              setIsTitleMenuOpen(false);
+                            }}
+                            className={`flex items-center justify-between w-full px-2.5 py-1.5 rounded-lg text-[13px] transition-colors text-left cursor-pointer ${
+                              session.sessionId === sessionId
+                                ? "bg-black/[0.05] dark:bg-white/[0.1] text-gray-900 dark:text-white font-medium"
+                                : "text-gray-700 dark:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10"
+                            }`}
+                          >
+                            <span className="truncate">
+                              {session.title || "Untitled Chat"}
+                            </span>
+                            {session.sessionId === sessionId && (
+                              <span className="material-symbols-outlined text-[15px] text-blue-500 shrink-0 ml-1">
+                                check
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
 
-          {/* Content area BELOW top header */}
-          <div className="flex flex-row flex-1 w-full min-h-0 relative overflow-hidden">
-            <div className="chat-container flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
-              {messages.length === 0 && !streamingMessage ? (
-            <>
-              <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[770px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
-                {/* Logo Emblem */}
-                <div className="flex items-center justify-center mb-4 sm:mb-5 relative group cursor-default">
-                  <img
-                    src="/kagz.png"
-                    alt="KagZ Logo"
-                    className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] object-contain transition-transform duration-300 group-hover:scale-105 select-none"
-                  />
+          {/* Right: Sources Toggle + Dock to Sidebar + New Chat */}
+          <div className="flex items-center gap-1 shrink-0">
+            {sessionSources.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setActiveSources((prev) => (prev ? null : sessionSources))
+                }
+                className={`w-8 h-8 flex items-center justify-center rounded-[7px] transition-colors cursor-pointer ${
+                  activeSources
+                    ? "bg-black/10 dark:bg-white/15 text-black dark:text-white"
+                    : "text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                }`}
+                title={
+                  activeSources
+                    ? "Hide sources"
+                    : "View sources used in this session"
+                }
+                aria-label="Toggle sources"
+              >
+                <HugeiconsIcon
+                  icon={LeftToRightListBulletIcon}
+                  size={18}
+                  strokeWidth={1.8}
+                  className="shrink-0 select-none text-current"
+                />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDockToSidebar}
+              className="hidden md:flex w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              title="Open in Sidebar"
+              aria-label="Open in Sidebar"
+            >
+              <SidebarToggleIcon
+                isOpen={false}
+                side="right"
+                size={20}
+                className="shrink-0 select-none text-current"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => clearChat()}
+              className="w-8 h-8 flex items-center justify-center rounded-[7px] text-gray-700 dark:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              title="New Chat"
+              aria-label="New Chat"
+            >
+              <NewChatIcon
+                size={19}
+                className="shrink-0 select-none text-current"
+              />
+            </button>
+          </div>
+        </div>
+
+        {/* Content area BELOW top header */}
+        <div className="flex flex-row flex-1 w-full min-h-0 relative overflow-hidden">
+          <div className="chat-container flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
+            {messages.length === 0 && !streamingMessage ? (
+              <>
+                <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[770px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
+                  {/* Logo Emblem */}
+                  <div className="flex items-center justify-center mb-4 sm:mb-5 relative group cursor-default">
+                    <img
+                      src="/kagz.png"
+                      alt="KagZ Logo"
+                      className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] object-contain transition-transform duration-300 group-hover:scale-105 select-none"
+                    />
+                  </div>
+
+                  {/* Editorial Serif Greeting */}
+                  <div className="min-h-[38px] sm:min-h-[46px] mb-6 sm:mb-7 w-full relative flex items-center justify-center">
+                    <AnimatePresence mode="wait">
+                      <motion.h1
+                        key={greetingIndex}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                        style={{
+                          fontFamily:
+                            '"Kag_Z Serif", "Times New Roman", Georgia, serif',
+                        }}
+                        className="text-[26px] sm:text-[36px] leading-[1.2] font-normal text-[#1a1918] dark:text-[#f2f1ed] tracking-[-0.02em] text-center w-full px-2"
+                      >
+                        {greetings[greetingIndex]}
+                      </motion.h1>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Centered Composer - Desktop Only */}
+                  <div className="w-full max-w-[770px] mb-8 relative z-20 px-2 sm:px-4 hidden sm:block">
+                    <ChatComposer
+                      textareaRef={textareaRef}
+                      query={query}
+                      setQuery={setQuery}
+                      handleKeyDown={handleKeyDown}
+                      handleSend={handleSend}
+                      isStreaming={isStreaming}
+                      dismissedChoiceId={dismissedChoiceId}
+                      setDismissedChoiceId={setDismissedChoiceId}
+                      isRightPanel={isRightPanel}
+                      onComposerFocus={handleComposerFocus}
+                    />
+                  </div>
                 </div>
 
-                {/* Editorial Serif Greeting */}
-                <div className="min-h-[38px] sm:min-h-[46px] mb-6 sm:mb-7 w-full relative flex items-center justify-center">
-                  <AnimatePresence mode="wait">
-                    <motion.h1
-                      key={greetingIndex}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                      style={{ fontFamily: '"Kag_Z Serif", "Times New Roman", Georgia, serif' }}
-                      className="text-[26px] sm:text-[36px] leading-[1.2] font-normal text-[#1a1918] dark:text-[#f2f1ed] tracking-[-0.02em] text-center w-full px-2"
-                    >
-                      {greetings[greetingIndex]}
-                    </motion.h1>
-                  </AnimatePresence>
+                {/* Bottom Composer on Mobile in Normal Reply Position */}
+                <div className="chat-footer sm:hidden">
+                  <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                    <ChatComposer
+                      textareaRef={textareaRef}
+                      query={query}
+                      setQuery={setQuery}
+                      handleKeyDown={handleKeyDown}
+                      handleSend={handleSend}
+                      isStreaming={isStreaming}
+                      dismissedChoiceId={dismissedChoiceId}
+                      setDismissedChoiceId={setDismissedChoiceId}
+                      isRightPanel={isRightPanel}
+                      onComposerFocus={handleComposerFocus}
+                    />
+                  </div>
                 </div>
-
-                {/* Centered Composer - Desktop Only */}
-                <div className="w-full max-w-[770px] mb-8 relative z-20 px-2 sm:px-4 hidden sm:block">
-                  <ChatComposer 
-                    textareaRef={textareaRef}
-                    query={query}
-                    setQuery={setQuery}
-                    handleKeyDown={handleKeyDown}
-                    handleSend={handleSend}
-                    isStreaming={isStreaming}
-                    dismissedChoiceId={dismissedChoiceId}
-                    setDismissedChoiceId={setDismissedChoiceId}
-                    isRightPanel={isRightPanel}
-                    onComposerFocus={handleComposerFocus}
-                  />
-                </div>
-              </div>
-
-              {/* Bottom Composer on Mobile in Normal Reply Position */}
-              <div className="chat-footer sm:hidden">
-                <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
-                  <ChatComposer 
-                    textareaRef={textareaRef}
-                    query={query}
-                    setQuery={setQuery}
-                    handleKeyDown={handleKeyDown}
-                    handleSend={handleSend}
-                    isStreaming={isStreaming}
-                    dismissedChoiceId={dismissedChoiceId}
-                    setDismissedChoiceId={setDismissedChoiceId}
-                    isRightPanel={isRightPanel}
-                    onComposerFocus={handleComposerFocus}
-                  />
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Chat Scroll Area */}
-              <div className="chat-scroll-area custom-scrollbar" ref={chatScrollRef} onScroll={handleScroll}>
-                {isLoadingMore && <MessageSkeletonLoader isRightPanel={true} />}
-                <div className="message-list">
-                  {messages.map((msg, idx) => {
-                    const nextMsg = idx < messages.length - 1 ? messages[idx + 1] : null;
-                    const isChoiceResolved = Boolean(nextMsg && nextMsg.role === 'user' && nextMsg.isChoiceResponse);
-                    const resolvedAnswer = isChoiceResolved ? nextMsg.content : null;
-                    return (
+              </>
+            ) : (
+              <>
+                {/* Chat Scroll Area */}
+                <div
+                  className="chat-scroll-area custom-scrollbar"
+                  ref={chatScrollRef}
+                  onScroll={handleScroll}
+                >
+                  {isLoadingMore && (
+                    <MessageSkeletonLoader isRightPanel={true} />
+                  )}
+                  <div className="message-list">
+                    {messages.map((msg, idx) => {
+                      const nextMsg =
+                        idx < messages.length - 1 ? messages[idx + 1] : null;
+                      const isChoiceResolved = Boolean(
+                        nextMsg &&
+                        nextMsg.role === "user" &&
+                        nextMsg.isChoiceResponse,
+                      );
+                      const resolvedAnswer = isChoiceResolved
+                        ? nextMsg.content
+                        : null;
+                      return (
+                        <RightPanelMessageItem
+                          key={
+                            msg.id ||
+                            msg._id ||
+                            `${msg.role}-${msg.createdAt || msg.timestamp || idx}`
+                          }
+                          msg={msg}
+                          idx={idx}
+                          isLatest={
+                            idx === messages.length - 1 && !streamingMessage
+                          }
+                          isStreaming={false}
+                          isChoiceResolved={isChoiceResolved}
+                          resolvedAnswer={resolvedAnswer}
+                          onSelectChoice={handleSelectChoice}
+                          onSkipChoice={handleSkipChoice}
+                          dismissedChoiceId={dismissedChoiceId}
+                          choiceSelectedIndex={choiceSelectedIndex}
+                          onSelectedIndexChange={setChoiceSelectedIndex}
+                        />
+                      );
+                    })}
+                    {streamingMessage && (
                       <RightPanelMessageItem
-                        key={msg.id || msg._id || `${msg.role}-${msg.createdAt || msg.timestamp || idx}`}
-                        msg={msg}
-                        idx={idx}
-                        isLatest={idx === messages.length - 1 && !streamingMessage}
-                        isStreaming={false}
-                        isChoiceResolved={isChoiceResolved}
-                        resolvedAnswer={resolvedAnswer}
+                        key="active-streaming-message"
+                        msg={streamingMessage}
+                        idx={messages.length}
+                        isLatest={true}
+                        isStreaming={true}
+                        isChoiceResolved={false}
+                        resolvedAnswer={null}
                         onSelectChoice={handleSelectChoice}
                         onSkipChoice={handleSkipChoice}
                         dismissedChoiceId={dismissedChoiceId}
                         choiceSelectedIndex={choiceSelectedIndex}
                         onSelectedIndexChange={setChoiceSelectedIndex}
                       />
-                    );
-                  })}
-                  {streamingMessage && (
-                    <RightPanelMessageItem
-                      key="active-streaming-message"
-                      msg={streamingMessage}
-                      idx={messages.length}
-                      isLatest={true}
-                      isStreaming={true}
-                      isChoiceResolved={false}
-                      resolvedAnswer={null}
-                      onSelectChoice={handleSelectChoice}
-                      onSkipChoice={handleSkipChoice}
-                      dismissedChoiceId={dismissedChoiceId}
-                      choiceSelectedIndex={choiceSelectedIndex}
-                      onSelectedIndexChange={setChoiceSelectedIndex}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Footer with Composer */}
-              <div className="chat-footer">
-                <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
-                  <AnimatePresence>
-                    {showScrollButton && (
-                      <motion.button
-                        type="button"
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 6 }}
-                        transition={{ duration: 0.15 }}
-                        onClick={() => scrollToBottom('smooth')}
-                        className="absolute -top-14 left-1/2 -translate-x-1/2 z-50 w-11 h-11 rounded-full bg-white dark:bg-[#252525] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_4px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] flex items-center justify-center text-gray-700 hover:text-black dark:text-neutral-200 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#2e2e2e] transition-all hover:scale-105 active:scale-95 cursor-pointer"
-                        title="Scroll to bottom"
-                        aria-label="Scroll to bottom"
-                      >
-                        <DownArrowIcon size={20} className="select-none text-current" />
-                      </motion.button>
                     )}
-                  </AnimatePresence>
-                  <ChatComposer 
-                    textareaRef={textareaRef}
-                    query={query}
-                    setQuery={setQuery}
-                    handleKeyDown={handleKeyDown}
-                    handleSend={handleSend}
-                    isStreaming={isStreaming}
-                    dismissedChoiceId={dismissedChoiceId}
-                    setDismissedChoiceId={setDismissedChoiceId}
-                    isRightPanel={isRightPanel}
-                    onComposerFocus={handleComposerFocus}
-                  />
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
 
-            </div>
-
-            {/* Sources Sidebar (Desktop In-Flow / Mobile Slide-over) */}
-            <AnimatePresence>
-              {activeSources && (
-                <SourcesSidebar
-                  sources={activeSources}
-                  onClose={() => setActiveSources(null)}
-                  isRightPanel={false}
-                />
-              )}
-            </AnimatePresence>
+                {/* Footer with Composer */}
+                <div className="chat-footer">
+                  <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                    <AnimatePresence>
+                      {showScrollButton && (
+                        <motion.button
+                          type="button"
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 6 }}
+                          transition={{ duration: 0.15 }}
+                          onClick={() => scrollToBottom("smooth")}
+                          className="absolute -top-14 left-1/2 -translate-x-1/2 z-50 w-11 h-11 rounded-full bg-white dark:bg-[#252525] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_4px_20px_rgba(0,0,0,0.18)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.6)] flex items-center justify-center text-gray-700 hover:text-black dark:text-neutral-200 dark:hover:text-white hover:bg-gray-50 dark:hover:bg-[#2e2e2e] transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                          title="Scroll to bottom"
+                          aria-label="Scroll to bottom"
+                        >
+                          <DownArrowIcon
+                            size={20}
+                            className="select-none text-current"
+                          />
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
+                    <ChatComposer
+                      textareaRef={textareaRef}
+                      query={query}
+                      setQuery={setQuery}
+                      handleKeyDown={handleKeyDown}
+                      handleSend={handleSend}
+                      isStreaming={isStreaming}
+                      dismissedChoiceId={dismissedChoiceId}
+                      setDismissedChoiceId={setDismissedChoiceId}
+                      isRightPanel={isRightPanel}
+                      onComposerFocus={handleComposerFocus}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
+
+          {/* Sources Sidebar (Desktop In-Flow / Mobile Slide-over) */}
+          <AnimatePresence>
+            {activeSources && (
+              <SourcesSidebar
+                sources={activeSources}
+                onClose={() => setActiveSources(null)}
+                isRightPanel={false}
+              />
+            )}
+          </AnimatePresence>
         </div>
+      </div>
     </SourcesSheetContext.Provider>
   );
 };

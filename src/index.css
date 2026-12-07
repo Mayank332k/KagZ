@@ -258,6 +258,33 @@ html {
   }
 }
 
+@keyframes mobileSheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mobileSheetBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-sheet-enter {
+    animation: mobileSheetSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .mobile-sheet-backdrop-enter {
+    animation: mobileSheetBackdropIn 0.2s ease-out both;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--c-surface);

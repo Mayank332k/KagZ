@@ -86,7 +86,6 @@ const MOBILE_SETTINGS_ITEMS = [
   { label: "Theme", keywords: "appearance dark light system", tab: "preferences" },
   { label: "High contrast", keywords: "contrast visibility borders", tab: "preferences" },
   { label: "On startup & reload", keywords: "resume last chat fresh", tab: "preferences" },
-  { label: "Reasoning process", keywords: "thinking orb", tab: "preferences" },
   { label: "Typography & Editor", keywords: "font typeface text size", tab: "typography" },
   { label: "Font family", keywords: "inter serif mono typeface", tab: "typography" },
   { label: "Font size", keywords: "text size interface", tab: "typography" },
@@ -1442,24 +1441,61 @@ const Sidebar = () => {
       );
     };
 
-    const openSettingsTab = (tab) => {
-      setSettingsTab(tab);
-      setSettingsSearchQuery("");
-      setSettingsMobileView("content");
+    const closeAllSettingsDropdowns = () => {
+      setShowThemeDropdown(false);
+      setShowStartupDropdown(false);
+      setShowFontDropdown(false);
+      setShowPersonaDropdown(false);
     };
 
-    const handleMobileBack = () => {
-      setSettingsSearchQuery("");
-      setSettingsMobileView("menu");
+    const renderSettingsDropdownMenu = ({
+      isOpen,
+      options,
+      selectedValue,
+      onSelect,
+      widthClass = "w-48",
+      renderOption,
+    }) => {
+      if (!isOpen) return null;
+      return (
+        <>
+          <div
+            className="hidden max-md:block mobile-sheet-backdrop-enter fixed inset-0 bg-black/55 z-[100000]"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeAllSettingsDropdowns();
+            }}
+          />
+          <div
+            className={`mobile-sheet-enter absolute right-0 top-full mt-1 ${widthClass} py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:mt-0 max-md:w-full max-md:rounded-t-[18px] max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:border-[var(--c-border-hairline)] max-md:pt-2 max-md:pb-[calc(18px+env(safe-area-inset-bottom,0px))] max-md:px-2 max-md:max-h-[75dvh] max-md:overflow-y-auto max-md:z-[100001] max-md:text-[15px] max-md:shadow-[0_-12px_36px_rgba(0,0,0,0.35)]`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="hidden max-md:block w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-2.5 shrink-0" />
+            {options.map((opt) => {
+              const isSelected = typeof opt.isSelected === "boolean" ? opt.isSelected : selectedValue === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(opt.id);
+                    closeAllSettingsDropdowns();
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:min-h-[44px] max-md:rounded-[10px] max-md:px-3.5 max-md:py-2.5 max-md:text-[var(--c-text-primary)]"
+                >
+                  {renderOption ? renderOption(opt) : <span>{opt.label}</span>}
+                  {isSelected && (
+                    <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none shrink-0 ml-2">
+                      check
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      );
     };
-
-    const activeSettingsTitle = settingsSearchQuery
-      ? "Search Results"
-      : SETTINGS_TAB_TITLES[settingsTab] || "Settings";
-    const mobileSearchResults = MOBILE_SETTINGS_ITEMS.filter((item) =>
-      matchesQuery(item.label, item.keywords),
-    );
-    const showMobileMenu = isSettingsMobile && settingsMobileView === "menu";
 
     return createPortal(
       <div
@@ -1494,217 +1530,7 @@ const Sidebar = () => {
             </span>
           </button>
 
-          {/* Mobile Settings Menu */}
-          {showMobileMenu && (
-            <div className="md:hidden flex-1 min-h-0 flex flex-col bg-[var(--c-surface)] overflow-y-auto custom-scrollbar">
-              <div className="px-4 pt-4 pb-2">
-                <div className="flex items-center justify-between h-11">
-                  <h1 className="text-[28px] font-semibold tracking-tight text-[var(--c-text-primary)]">
-                    Settings
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => setShowSettingsCard(false)}
-                    aria-label="Close settings"
-                    className="w-9 h-9 -mr-1.5 flex items-center justify-center rounded-full text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] active:scale-95 transition-all cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[22px] leading-none select-none">
-                      close
-                    </span>
-                  </button>
-                </div>
-
-                <div className="mt-4 flex items-center gap-2.5 h-11 px-3 rounded-[20px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] focus-within:border-[var(--c-border-strong)] transition-colors duration-100">
-                  <span className="material-symbols-outlined text-[20px] text-[var(--c-icon-secondary)] leading-none select-none">
-                    search
-                  </span>
-                  <input
-                    type="text"
-                    value={settingsSearchQuery}
-                    onChange={(e) => setSettingsSearchQuery(e.target.value)}
-                    placeholder="Search settings"
-                    className="flex-1 min-w-0 bg-transparent text-[16px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] outline-none"
-                  />
-                  {settingsSearchQuery ? (
-                    <button
-                      type="button"
-                      onClick={() => setSettingsSearchQuery("")}
-                      aria-label="Clear search"
-                      className="w-6 h-6 flex items-center justify-center rounded-full text-[var(--c-icon-secondary)] hover:bg-[var(--ca-hover)] cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[16px] leading-none select-none">
-                        cancel
-                      </span>
-                    </button>
-                  ) : (
-                    <span className="text-[12px] font-medium text-[var(--c-text-tertiary)] select-none">
-                      ⌘K
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {settingsSearchQuery ? (
-                <div className="px-4 pb-10 mt-2">
-                  {mobileSearchResults.length > 0 ? (
-                    <div className="rounded-[30px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] divide-y divide-[var(--c-border)] dark:divide-[var(--c-border-hairline)] overflow-hidden">
-                      {mobileSearchResults.map((item) => (
-                        <button
-                          key={item.label}
-                          type="button"
-                          onClick={() => openSettingsTab(item.tab)}
-                          className="w-full flex items-center justify-between gap-3 px-4 h-12 text-left text-[14.5px] text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)] transition-colors duration-100 cursor-pointer"
-                        >
-                          <span className="truncate">{item.label}</span>
-                          <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] shrink-0 select-none">
-                            chevron_right
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="px-1 pt-6 text-[13px] text-[var(--c-text-secondary)]">
-                      No settings found for “{settingsSearchQuery}”.
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="px-4 pb-8 flex-1 flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() => openSettingsTab("preferences")}
-                    className="relative w-full flex items-center gap-3.5 rounded-[24px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] px-4 py-3.5 mt-1 mb-6 text-left overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.5)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] active:scale-[0.995] transition-transform duration-100 cursor-pointer"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-br from-sky-400/15 via-indigo-400/5 to-violet-400/15 dark:from-sky-500/15 dark:via-indigo-500/10 dark:to-violet-500/15"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-indigo-400/20 blur-3xl dark:bg-indigo-500/20"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -left-14 -bottom-20 h-40 w-40 rounded-full bg-sky-300/20 blur-3xl dark:bg-sky-500/15"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-white/10 dark:from-white/[0.03] dark:to-transparent"
-                    />
-                    {avatar ? (
-                      <img
-                        src={avatar}
-                        alt="Avatar"
-                        className="relative w-12 h-12 rounded-full object-cover shrink-0 ring-2 ring-[var(--c-brand)]/20"
-                      />
-                    ) : (
-                      <div className="relative w-12 h-12 rounded-full bg-[var(--c-brand-subtle)] text-[var(--c-brand)] ring-1 ring-[var(--c-brand)]/25 flex items-center justify-center font-semibold text-[18px] shrink-0 select-none">
-                        {displayName.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="relative flex flex-col min-w-0 flex-1">
-                      <span className="font-semibold text-[var(--c-text-primary)] text-[15.5px] leading-tight truncate">
-                        {displayName}
-                      </span>
-                      <span className="text-[12.5px] text-[var(--c-text-secondary)] mt-0.5 truncate">
-                        {user?.email || "Personal account"}
-                      </span>
-                    </div>
-                    <span className="relative material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none shrink-0">
-                      chevron_right
-                    </span>
-                  </button>
-
-                  <div className="text-[14px] font-medium text-[var(--c-text-secondary)] px-1 mt-0 mb-2">
-                    General
-                  </div>
-                  <div className="rounded-[30px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] divide-y divide-[var(--c-border)] dark:divide-[var(--c-border-hairline)] overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => openSettingsTab("preferences")}
-                      className="w-full flex items-center gap-3 px-4 h-[54px] text-left hover:bg-[var(--ca-hover)] transition-colors duration-100 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        person
-                      </span>
-                      <span className="flex-1 truncate text-[15px] font-medium text-[var(--c-text-primary)]">
-                        Account & Preferences
-                      </span>
-                      <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
-                        chevron_right
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openSettingsTab("typography")}
-                      className="w-full flex items-center gap-3 px-4 h-[54px] text-left hover:bg-[var(--ca-hover)] transition-colors duration-100 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        text_fields
-                      </span>
-                      <span className="flex-1 truncate text-[15px] font-medium text-[var(--c-text-primary)]">
-                        Typography & Editor
-                      </span>
-                      <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
-                        chevron_right
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="text-[14px] font-medium text-[var(--c-text-secondary)] px-1 mt-7 mb-2">
-                    Workspace
-                  </div>
-                  <div className="rounded-[30px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] divide-y divide-[var(--c-border)] dark:divide-[var(--c-border-hairline)] overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => openSettingsTab("privacy")}
-                      className="w-full flex items-center gap-3 px-4 h-[54px] text-left hover:bg-[var(--ca-hover)] transition-colors duration-100 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        shield
-                      </span>
-                      <span className="flex-1 truncate text-[15px] font-medium text-[var(--c-text-primary)]">
-                        Privacy & Data
-                      </span>
-                      <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
-                        chevron_right
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openSettingsTab("ai")}
-                      className="w-full flex items-center gap-3 px-4 h-[54px] text-left hover:bg-[var(--ca-hover)] transition-colors duration-100 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        auto_awesome
-                      </span>
-                      <span className="flex-1 truncate text-[15px] font-medium text-[var(--c-text-primary)]">
-                        KagZ AI
-                      </span>
-                      <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
-                        chevron_right
-                      </span>
-                    </button>
-                  </div>
-
-                  <div className="mt-auto pt-10">
-                    <button
-                      type="button"
-                      onClick={() => setShowLogoutConfirm(true)}
-                      className="w-full flex items-center gap-3 px-4 h-[54px] rounded-[16px] text-left text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)] active:bg-[var(--ca-selected)] transition-colors duration-100 cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[20px] leading-none select-none">
-                        logout
-                      </span>
-                      <span className="text-[15px] font-medium">Log out</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Left Sidebar Nav */}
+          {/* Left Sidebar Nav (Desktop) */}
           <div className="hidden md:flex w-[240px] bg-[var(--c-surface-elevated)] border-r border-[var(--c-border-hairline)] flex-col py-3.5 px-2.5 shrink-0 select-none">
             {/* Search settings */}
             <div className="mb-2 px-0.5">
@@ -1832,43 +1658,98 @@ const Sidebar = () => {
           </div>
 
           {/* Right Content */}
-          <div
-            className={`${showMobileMenu ? "hidden md:flex" : "flex"} flex-1 min-h-0 flex-col overflow-y-auto custom-scrollbar px-0 py-0 md:px-12 md:py-8 relative bg-[var(--c-surface)]`}
-          >
-            {/* Mobile subpage top bar */}
-            <div className="md:hidden sticky top-0 z-30 flex items-center h-14 px-2 bg-[var(--c-surface)]/95 backdrop-blur-md border-b border-[var(--c-border-hairline)] shrink-0">
-              <button
-                type="button"
-                onClick={handleMobileBack}
-                aria-label="Back to settings"
-                className="w-10 h-10 flex items-center justify-center rounded-full text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)] active:scale-95 transition-all cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[22px] leading-none select-none">
-                  arrow_back
+          <div className="flex flex-1 min-h-0 flex-col overflow-y-auto custom-scrollbar px-0 py-0 md:px-12 md:py-8 relative bg-[var(--c-surface)]">
+            {/* Unified Mobile Settings Header (Title + Search + Horizontal Tabs) */}
+            <div className="md:hidden sticky top-0 z-30 bg-[var(--c-surface)]/95 backdrop-blur-md px-5 pt-[calc(18px+env(safe-area-inset-top,0px))] pb-3 shrink-0">
+              <div className="flex items-center justify-between h-9">
+                <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--c-text-primary)]">
+                  Settings
+                </h1>
+                <div className="flex items-center gap-2">
+                  {settingsTab === "ai" && !settingsSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={handleSaveAiPrefs}
+                      disabled={
+                        isSavingAiPrefs ||
+                        !hasAiPrefsChanged ||
+                        countWords(aiCustomInstructions) > 100
+                      }
+                      className="h-8 px-2.5 rounded-[7px] text-[13.5px] font-semibold text-[var(--c-brand)] disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+                    >
+                      {isSavingAiPrefs ? "Saving..." : "Save"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowSettingsCard(false)}
+                    aria-label="Close settings"
+                    className="w-8 h-8 -mr-1 flex items-center justify-center rounded-full text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] active:scale-95 transition-all cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[21px] leading-none select-none">
+                      close
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Search */}
+              <div className="mt-3.5 flex items-center gap-2.5 h-10 px-3.5 rounded-[10px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] focus-within:border-[var(--c-border-strong)] transition-colors duration-100">
+                <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
+                  search
                 </span>
-              </button>
-              <span className="absolute left-1/2 -translate-x-1/2 text-[16px] font-semibold text-[var(--c-text-primary)] max-w-[55%] truncate">
-                {activeSettingsTitle}
-              </span>
-              {settingsTab === "ai" && !settingsSearchQuery ? (
-                <button
-                  type="button"
-                  onClick={handleSaveAiPrefs}
-                  disabled={
-                    isSavingAiPrefs ||
-                    !hasAiPrefsChanged ||
-                    countWords(aiCustomInstructions) > 100
-                  }
-                  className="ml-auto mr-2 h-9 px-2 text-[14px] font-semibold text-[var(--c-brand)] disabled:opacity-40 disabled:cursor-not-allowed transition-opacity cursor-pointer"
-                >
-                  {isSavingAiPrefs ? "Saving..." : "Save"}
-                </button>
-              ) : (
-                <span className="w-10 ml-auto" />
-              )}
+                <input
+                  type="text"
+                  value={settingsSearchQuery}
+                  onChange={(e) => setSettingsSearchQuery(e.target.value)}
+                  placeholder="Search"
+                  className="flex-1 min-w-0 bg-transparent text-[14.5px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] outline-none"
+                />
+                {settingsSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingsSearchQuery("")}
+                    aria-label="Clear search"
+                    className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--c-icon-secondary)] hover:bg-[var(--ca-hover)] cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none select-none">
+                      cancel
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Horizontal Tab Pills */}
+              <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {[
+                  { id: "preferences", label: "Account" },
+                  { id: "typography", label: "Typography" },
+                  { id: "privacy", label: "Privacy" },
+                  { id: "ai", label: "KagZ AI" },
+                ].map((tab) => {
+                  const isActive = !settingsSearchQuery && settingsTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setSettingsTab(tab.id);
+                        setSettingsSearchQuery("");
+                      }}
+                      className={`shrink-0 px-3 py-1.5 rounded-[8px] text-[14px] transition-colors duration-100 cursor-pointer select-none ${
+                        isActive
+                          ? "bg-[var(--ca-selected)] text-[var(--c-text-primary)] font-medium"
+                          : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="px-4 pb-10 pt-4 md:px-0 md:pb-0 md:pt-0 md:flex md:flex-col md:flex-1">
+            <div className="px-5 pb-12 pt-3 md:px-0 md:pb-0 md:pt-0 md:flex md:flex-col md:flex-1">
             {/* Account & Preferences Tab */}
             {settingsTab === "preferences" && !settingsSearchQuery && (
               <div className="flex flex-col max-w-[680px] w-full mx-auto">
@@ -1882,22 +1763,21 @@ const Sidebar = () => {
                 <div className="flex flex-col gap-7">
                   {/* Account Section */}
                   <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:px-1 max-md:text-[14px] max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
                       Account
                     </h3>
 
-                    <div className="rounded-[10px] max-md:rounded-[22px] bg-[var(--c-surface-elevated)] max-md:bg-[var(--c-surface-well)] dark:max-md:bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] max-md:border-0 divide-y divide-[var(--c-border-hairline)] max-md:divide-[var(--c-border)] dark:max-md:divide-[var(--c-border-hairline)] overflow-hidden">
+                    <div className="rounded-[10px] max-md:rounded-none bg-[var(--c-surface-elevated)] max-md:bg-transparent border border-[var(--c-border-hairline)] max-md:border-0 max-md:border-b max-md:border-[var(--c-border-hairline)] divide-y divide-[var(--c-border-hairline)] overflow-hidden">
                       {/* Identity Row */}
-                      <div className="relative flex items-center gap-3.5 p-3.5 max-md:p-4 overflow-hidden">
-                        <div className="md:hidden pointer-events-none absolute -right-8 -top-12 h-32 w-32 rounded-full bg-[var(--c-brand)]/10 blur-2xl" />
+                      <div className="relative flex items-center gap-3.5 p-3.5 max-md:px-0 max-md:py-3.5 overflow-hidden">
                         {avatar ? (
                           <img
                             src={avatar}
                             alt="Avatar"
-                            className="relative w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--c-border-hairline)] max-md:border-0 max-md:w-12 max-md:h-12 max-md:ring-2 max-md:ring-[var(--c-brand)]/20"
+                            className="relative w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--c-border-hairline)] max-md:w-10 max-md:h-10"
                           />
                         ) : (
-                          <div className="relative w-11 h-11 rounded-full bg-[var(--c-brand-subtle)] text-[var(--c-brand)] border border-[var(--c-brand)]/20 flex items-center justify-center font-medium text-base shrink-0 select-none max-md:border-0 max-md:ring-1 max-md:ring-[var(--c-brand)]/25 max-md:font-semibold max-md:text-[18px]">
+                          <div className="relative w-11 h-11 rounded-full bg-[var(--c-brand-subtle)] text-[var(--c-brand)] border border-[var(--c-brand)]/20 flex items-center justify-center font-medium text-base shrink-0 select-none max-md:w-10 max-md:h-10 max-md:text-[15px]">
                             {displayName.charAt(0).toUpperCase()}
                           </div>
                         )}
@@ -1912,7 +1792,7 @@ const Sidebar = () => {
                       </div>
 
                       {/* Metadata Rows */}
-                      <div className="px-3.5 py-2.5 flex items-center justify-between text-[12.5px]">
+                      <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
                         <span className="text-[var(--c-text-secondary)]">
                           Sign-in method
                         </span>
@@ -1944,7 +1824,7 @@ const Sidebar = () => {
                           )}
                         </span>
                       </div>
-                      <div className="px-3.5 py-2.5 flex items-center justify-between text-[12.5px]">
+                      <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
                         <span className="text-[var(--c-text-secondary)]">
                           Member since
                         </span>
@@ -1957,18 +1837,15 @@ const Sidebar = () => {
 
                   {/* Appearance Section */}
                   <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:px-1 max-md:text-[14px] max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
                       Appearance
                     </h3>
 
-                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] max-md:rounded-[14px] max-md:border max-md:border-[var(--c-border-hairline)] max-md:bg-[var(--c-surface-elevated)] max-md:px-4 md:border-y md:border-[var(--c-border-hairline)]">
-                      {/* Theme Dropdown */}
-                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-wrap max-md:gap-y-0">
-                        <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                          dark_mode
-                        </span>
-                        <div className="flex flex-col pr-4 max-md:flex-1 max-md:pr-0">
-                          <span className="text-[13px] max-md:text-[15px] font-medium text-[var(--c-text-primary)] leading-snug">
+                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
+                      {/* Theme */}
+                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-2.5">
+                        <div className="flex flex-col pr-4 max-md:pr-0">
+                          <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
                             Theme
                           </span>
                           <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-md:hidden">
@@ -1976,7 +1853,33 @@ const Sidebar = () => {
                           </span>
                         </div>
 
-                        <div className="relative shrink-0 max-md:w-full max-md:mt-2">
+                        {/* Mobile 3-icon Segmented Theme Switcher */}
+                        <div className="flex md:hidden items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
+                          {[
+                            { id: "system", icon: "desktop_windows", label: "System" },
+                            { id: "light", icon: "light_mode", label: "Light" },
+                            { id: "dark", icon: "dark_mode", label: "Dark" },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setTheme(opt.id)}
+                              aria-label={opt.label}
+                              className={`w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-100 cursor-pointer ${
+                                theme === opt.id
+                                  ? "bg-[var(--c-surface-elevated)] text-[var(--c-text-primary)] shadow-xs"
+                                  : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-[17px] leading-none select-none">
+                                {opt.icon}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* Desktop Theme Dropdown */}
+                        <div className="relative shrink-0 hidden md:block">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1986,7 +1889,7 @@ const Sidebar = () => {
                               setShowFontDropdown(false);
                               setShowPersonaDropdown(false);
                             }}
-                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] max-md:w-full max-md:h-11 max-md:min-w-0 max-md:rounded-[14px] max-md:border-0 max-md:bg-[var(--c-surface-input)] max-md:px-3.5 max-md:text-[14px]"
+                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)]"
                           >
                             <span>
                               {theme === "system"
@@ -1996,50 +1899,28 @@ const Sidebar = () => {
                                   : "Dark"}
                             </span>
                             <span
-                              className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showThemeDropdown ? "rotate-180" : ""}`}
+                              className={`material-symbols-outlined text-[15px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showThemeDropdown ? "rotate-180" : ""}`}
                             >
                               expand_more
                             </span>
                           </button>
-                          {showThemeDropdown && (
-                            <div
-                              className="absolute right-0 top-full mt-1 w-48 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:left-0 max-md:right-0 max-md:mt-1.5 max-md:w-auto max-md:rounded-[16px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[14px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)] dark:max-md:shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {[
-                                { id: "system", label: "System default" },
-                                { id: "light", label: "Light" },
-                                { id: "dark", label: "Dark" },
-                              ].map((opt) => (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setTheme(opt.id);
-                                    setShowThemeDropdown(false);
-                                  }}
-                                  className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:h-11 max-md:rounded-[10px] max-md:px-3"
-                                >
-                                  <span>{opt.label}</span>
-                                  {theme === opt.id && (
-                                    <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none">
-                                      check
-                                    </span>
-                                  )}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                          {renderSettingsDropdownMenu({
+                            isOpen: showThemeDropdown,
+                            options: [
+                              { id: "system", label: "System default" },
+                              { id: "light", label: "Light" },
+                              { id: "dark", label: "Dark" },
+                            ],
+                            selectedValue: theme,
+                            onSelect: setTheme,
+                          })}
                         </div>
                       </div>
 
                       {/* High Contrast */}
                       <div className="flex items-center justify-between gap-3 py-3">
-                        <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                          light_mode
-                        </span>
-                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                          <span className="text-[13px] max-md:text-[15px] font-medium text-[var(--c-text-primary)] leading-snug">
+                        <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                          <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
                             High contrast
                           </span>
                           <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
@@ -2052,14 +1933,14 @@ const Sidebar = () => {
                           role="switch"
                           aria-checked={extraContrast}
                           onClick={() => setExtraContrast(!extraContrast)}
-                          className={`w-9 h-5 max-md:w-11 max-md:h-[26px] max-md:p-[3px] rounded-full p-0.5 relative transition-colors duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] ${
+                          className={`w-9 h-5 max-md:w-10 max-md:h-[22px] rounded-full p-0.5 relative transition-colors duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] ${
                             extraContrast
                               ? "bg-[var(--c-brand)]"
                               : "bg-black/15 dark:bg-white/15"
                           }`}
                         >
                           <div
-                            className={`w-4 h-4 max-md:w-5 max-md:h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${extraContrast ? "translate-x-4 max-md:translate-x-[18px]" : "translate-x-0"}`}
+                            className={`w-4 h-4 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white shadow-sm transition-transform duration-200 ${extraContrast ? "translate-x-4 max-md:translate-x-[18px]" : "translate-x-0"}`}
                           />
                         </button>
                       </div>
@@ -2068,29 +1949,24 @@ const Sidebar = () => {
 
                   {/* Input options Section */}
                   <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:px-1 max-md:text-[14px] max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
                       Input & Interaction
                     </h3>
 
-                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] max-md:rounded-[14px] max-md:border max-md:border-[var(--c-border-hairline)] max-md:bg-[var(--c-surface-elevated)] max-md:px-4 md:border-y md:border-[var(--c-border-hairline)]">
+                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
                       {/* On Startup & Reload Dropdown */}
-                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-stretch max-md:gap-0">
-                        <div className="flex items-start gap-3">
-                          <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none mt-0.5">
-                            history
+                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-1">
+                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
+                          <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
+                            On startup & reload
                           </span>
-                          <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                            <span className="text-[13px] max-md:text-[15px] font-medium text-[var(--c-text-primary)] leading-snug">
-                              On startup & reload
-                            </span>
-                            <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-w-[420px] max-md:hidden">
-                              {chatStartupMode === "resume"
-                                ? "Resumes previous chat session on reload"
-                                : "Opens fresh on a clean new chat"}
-                            </span>
-                          </div>
+                          <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-w-[420px] max-md:text-[12.5px]">
+                            {chatStartupMode === "resume"
+                              ? "Resumes previous chat session on reload"
+                              : "Opens fresh on a clean new chat"}
+                          </span>
                         </div>
-                        <div className="relative shrink-0 max-md:mt-3 max-md:ml-0 max-md:w-full">
+                        <div className="relative shrink-0 max-md:mt-0.5">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -2100,7 +1976,7 @@ const Sidebar = () => {
                               setShowFontDropdown(false);
                               setShowPersonaDropdown(false);
                             }}
-                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] max-md:w-full max-md:h-11 max-md:min-w-0 max-md:rounded-[14px] max-md:border-0 max-md:bg-[var(--c-surface-input)] max-md:px-3.5 max-md:text-[14px]"
+                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
                           >
                             <span>
                               {chatStartupMode === "resume"
@@ -2108,74 +1984,39 @@ const Sidebar = () => {
                                 : "Fresh new chat"}
                             </span>
                             <span
-                              className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showStartupDropdown ? "rotate-180" : ""}`}
+                              className={`material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showStartupDropdown ? "rotate-180" : ""}`}
                             >
                               expand_more
                             </span>
                           </button>
-                          {showStartupDropdown && (
-                            <div
-                              className="absolute right-0 top-full mt-1 w-48 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:left-0 max-md:right-0 max-md:mt-1.5 max-md:w-auto max-md:rounded-[16px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[14px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)] dark:max-md:shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              {[
-                                { id: "resume", label: "Resume last chat" },
-                                { id: "fresh", label: "Fresh new chat" },
-                              ].map((opt) => (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setChatStartupMode(opt.id);
-                                    setShowStartupDropdown(false);
-                                  }}
-                                  className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:h-11 max-md:rounded-[10px] max-md:px-3"
-                                >
-                                  <span>{opt.label}</span>
-                                  {chatStartupMode === opt.id && (
-                                    <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none">
-                                      check
-                                    </span>
-                                  )}
-                                </button>
-                              ))}
-                            </div>
-                          )}
+                          {renderSettingsDropdownMenu({
+                            isOpen: showStartupDropdown,
+                            options: [
+                              { id: "resume", label: "Resume last chat" },
+                              { id: "fresh", label: "Fresh new chat" },
+                            ],
+                            selectedValue: chatStartupMode,
+                            onSelect: setChatStartupMode,
+                          })}
                         </div>
                       </div>
 
-                      {/* Reasoning Process Toggle */}
-                      <div className="flex items-center justify-between gap-3 py-3">
-                        <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                          hub
-                        </span>
-                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                          <span className="text-[13px] max-md:text-[15px] font-medium text-[var(--c-text-primary)] leading-snug">
-                            Reasoning process
-                          </span>
-                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                            Show step-by-step thinking orb animation when
-                            responding
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={isThinking}
-                          onClick={() => setIsThinking(!isThinking)}
-                          className={`w-9 h-5 max-md:w-11 max-md:h-[26px] max-md:p-[3px] rounded-full p-0.5 relative transition-colors duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] ${
-                            isThinking
-                              ? "bg-[var(--c-brand)]"
-                              : "bg-black/15 dark:bg-white/15"
-                          }`}
-                        >
-                          <div
-                            className={`w-4 h-4 max-md:w-5 max-md:h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${isThinking ? "translate-x-4 max-md:translate-x-[18px]" : "translate-x-0"}`}
-                          />
-                        </button>
-                      </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Mobile Log out */}
+                <div className="md:hidden mt-6 pt-5 border-t border-[var(--c-border-hairline)]">
+                  <button
+                    type="button"
+                    onClick={() => setShowLogoutConfirm(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 h-10 rounded-[10px] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] text-[#d93025] dark:text-[#ff6961] hover:bg-red-500/[0.06] active:bg-red-500/[0.1] transition-colors duration-100 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[18px] leading-none select-none">
+                      logout
+                    </span>
+                    <span className="text-[14px] font-medium">Log out</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -2194,24 +2035,21 @@ const Sidebar = () => {
                 <div className="flex flex-col gap-6">
                   {/* Editor typography */}
                   <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:px-1 max-md:text-[14px] max-md:font-medium max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
                       Editor typography
                     </h3>
 
                     {/* Font Family */}
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 max-md:flex-wrap max-md:gap-y-0 border-b border-[var(--c-border-hairline)]">
-                      <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        text_fields
-                      </span>
+                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
                       <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                        <span className="text-[13.5px] max-md:text-[15px] font-medium text-[var(--c-text-primary)]">
+                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                           Font family
                         </span>
                         <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
                           Choose the default typeface
                         </span>
                       </div>
-                      <div className="relative shrink-0 max-md:w-full max-md:mt-2">
+                      <div className="relative shrink-0 max-md:mt-0.5">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -2221,7 +2059,7 @@ const Sidebar = () => {
                             setShowStartupDropdown(false);
                             setShowPersonaDropdown(false);
                           }}
-                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-normal max-md:w-full max-md:h-11 max-md:min-w-0 max-md:rounded-[14px] max-md:border-0 max-md:bg-[var(--c-surface-input)] max-md:px-3.5 max-md:text-[14px] max-md:font-medium"
+                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-normal max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:gap-1.5"
                         >
                           <span className="capitalize">
                             {fontFamily === "inter"
@@ -2239,74 +2077,55 @@ const Sidebar = () => {
                           </span>
                         </button>
 
-                        {showFontDropdown && (
-                          <div
-                            className="absolute right-0 top-full mt-1 w-48 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:left-0 max-md:right-0 max-md:mt-1.5 max-md:w-auto max-md:rounded-[16px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[14px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)] dark:max-md:shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {[
-                              { id: "kagz", label: "KagZ" },
-                              { id: "inter", label: "Inter" },
-                              { id: "source-serif", label: "Source Serif 4" },
-                              { id: "system", label: "System Default" },
-                            ].map((f) => {
-                              const isSelected = f.id === "kagz"
-                                ? (fontFamily === "kagz" || fontFamily === "sans" || fontFamily === "serif" || fontFamily === "mono")
-                                : fontFamily === f.id;
-                              return (
-                                <button
-                                  key={f.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setFontFamily(f.id);
-                                    setShowFontDropdown(false);
-                                  }}
-                                  className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:h-11 max-md:rounded-[10px] max-md:px-3"
-                                >
-                                  <span>{f.label}</span>
-                                  {isSelected && (
-                                    <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none">
-                                      check
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
+                        {renderSettingsDropdownMenu({
+                          isOpen: showFontDropdown,
+                          options: [
+                            {
+                              id: "kagz",
+                              label: "KagZ",
+                              isSelected:
+                                fontFamily === "kagz" ||
+                                fontFamily === "sans" ||
+                                fontFamily === "serif" ||
+                                fontFamily === "mono",
+                            },
+                            { id: "inter", label: "Inter" },
+                            { id: "source-serif", label: "Source Serif 4" },
+                            { id: "system", label: "System Default" },
+                          ],
+                          selectedValue: fontFamily,
+                          onSelect: setFontFamily,
+                        })}
                       </div>
                     </div>
 
                     {/* Font Size */}
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3">
-                      <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        format_size
-                      </span>
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                        <span className="text-[13.5px] max-md:text-[15px] font-medium text-[var(--c-text-primary)]">
+                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                           Font size
                         </span>
                         <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
                           Adjust interface and editor text size ({fontSize}px)
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0 max-md:h-11 max-md:gap-1.5 max-md:rounded-full max-md:border-0 max-md:bg-[var(--c-surface-input)] max-md:px-1.5">
+                      <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0 max-md:h-8 max-md:rounded-[8px]">
                         <button
                           type="button"
                           onClick={() => handleFontSizeChange(-1)}
                           disabled={fontSize <= 12}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100 max-md:w-9 max-md:h-9 max-md:rounded-full max-md:text-[18px]"
+                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
                         >
                           -
                         </button>
-                        <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)] max-md:text-[14px] max-md:w-9">
+                        <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)]">
                           {fontSize}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleFontSizeChange(1)}
                           disabled={fontSize >= 24}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100 max-md:w-9 max-md:h-9 max-md:rounded-full max-md:text-[18px]"
+                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
                         >
                           +
                         </button>
@@ -2318,15 +2137,12 @@ const Sidebar = () => {
 
                   {/* Writing assistance */}
                   <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:px-1 max-md:text-[14px] max-md:font-medium max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
                       Writing assistance
                     </h3>
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3">
-                      <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        spellcheck
-                      </span>
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                        <span className="text-[13.5px] max-md:text-[15px] font-medium text-[var(--c-text-primary)]">
+                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                           Spell check
                         </span>
                         <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
@@ -2338,10 +2154,10 @@ const Sidebar = () => {
                         role="switch"
                         aria-checked={spellCheck}
                         onClick={() => setSpellCheck(!spellCheck)}
-                        className={`w-8 h-[18px] max-md:w-11 max-md:h-[26px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
+                        className={`w-8 h-[18px] max-md:w-10 max-md:h-[22px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
                       >
                         <div
-                          className={`absolute top-[2px] left-[2px] max-md:top-[3px] max-md:left-[3px] w-3.5 h-3.5 max-md:w-5 max-md:h-5 rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
+                          className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
                         />
                       </button>
                     </div>
@@ -2362,7 +2178,7 @@ const Sidebar = () => {
 
                 <div className="flex flex-col gap-6">
                   <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:px-1 max-md:text-[14px] max-md:font-medium max-md:text-[var(--c-text-secondary)]">
+                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
                       Cookies & Storage
                     </h3>
                     <div>
@@ -2371,11 +2187,8 @@ const Sidebar = () => {
                         className="flex items-center justify-between cursor-pointer group"
                         onClick={() => setShowCookiePanel(!showCookiePanel)}
                       >
-                        <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                          cookie
-                        </span>
-                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                          <span className="text-[13.5px] max-md:text-[15px] font-medium text-[var(--c-text-primary)]">
+                        <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                             Cookie preferences
                           </span>
                           <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
@@ -2439,12 +2252,9 @@ const Sidebar = () => {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3">
-                      <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        database
-                      </span>
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                        <span className="text-[13.5px] max-md:text-[15px] font-medium text-[var(--c-text-primary)]">
+                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                           Local storage cache
                         </span>
                         <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
@@ -2518,24 +2328,19 @@ const Sidebar = () => {
                 </div>
 
                 {/* 2. Personality & Tone */}
-                <div className="flex items-center justify-between py-4 max-md:flex-col max-md:items-stretch md:border-b md:border-[var(--c-border-hairline)]">
-                  <div className="flex items-start gap-3">
-                    <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none mt-0.5">
-                      person
-                    </span>
-                    <div>
-                      <h3 className="text-[13.5px] max-md:text-[16px] font-medium text-[var(--c-text-primary)]">
-                        Personality & Tone
-                      </h3>
-                      <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                        {AI_PERSONA_OPTIONS.find((opt) => opt.id === aiPersona)
-                          ?.desc ||
-                          "Set how conversational or direct the AI responds"}
-                      </p>
-                    </div>
+                <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
+                  <div>
+                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                      Personality & Tone
+                    </h3>
+                    <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                      {AI_PERSONA_OPTIONS.find((opt) => opt.id === aiPersona)
+                        ?.desc ||
+                        "Set how conversational or direct the AI responds"}
+                    </p>
                   </div>
 
-                  <div className="relative shrink-0 max-md:mt-3 max-md:ml-0 max-md:w-full">
+                  <div className="relative shrink-0 max-md:mt-0.5">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -2545,7 +2350,7 @@ const Sidebar = () => {
                         setShowStartupDropdown(false);
                         setShowFontDropdown(false);
                       }}
-                      className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-medium max-md:w-full max-md:h-11 max-md:min-w-0 max-md:rounded-[14px] max-md:border-0 max-md:bg-[var(--c-surface-input)] max-md:px-3.5 max-md:text-[14px]"
+                      className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-medium max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
                     >
                       <span className="truncate">
                         {AI_PERSONA_OPTIONS.find((opt) => opt.id === aiPersona)
@@ -2558,59 +2363,39 @@ const Sidebar = () => {
                       </span>
                     </button>
 
-                    {showPersonaDropdown && (
-                      <div
-                        className="absolute right-0 top-full mt-1.5 w-64 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:left-0 max-md:right-0 max-md:mt-1.5 max-md:w-auto max-md:rounded-[16px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[14px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)] dark:max-md:shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {AI_PERSONA_OPTIONS.map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => {
-                              setAiPersona(opt.id);
-                              setShowPersonaDropdown(false);
-                            }}
-                            className="w-full flex items-center justify-between px-3 py-2 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:rounded-[10px] max-md:px-3 max-md:py-3"
-                          >
-                            <div className="flex flex-col">
-                              <div className="flex items-center gap-1.5">
-                                <span className="font-medium text-[var(--c-text-primary)]">
-                                  {opt.label}
-                                </span>
-                                <span className="text-[10px] text-[var(--c-text-tertiary)] bg-[var(--ca-hover)] px-1 py-0.2 rounded-[3px] max-md:rounded-[5px] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px]">
-                                  {opt.badge}
-                                </span>
-                              </div>
-                              <span className="text-[11px] text-[var(--c-text-tertiary)] mt-0.5 leading-snug max-md:mt-1 max-md:text-[12px]">
-                                {opt.desc}
-                              </span>
-                            </div>
-                            {aiPersona === opt.id && (
-                              <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none shrink-0 ml-2">
-                                check
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                    {renderSettingsDropdownMenu({
+                      isOpen: showPersonaDropdown,
+                      options: AI_PERSONA_OPTIONS,
+                      selectedValue: aiPersona,
+                      onSelect: setAiPersona,
+                      widthClass: "w-64",
+                      renderOption: (opt) => (
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-medium text-[var(--c-text-primary)]">
+                              {opt.label}
+                            </span>
+                            <span className="text-[10px] text-[var(--c-text-tertiary)] bg-[var(--ca-hover)] px-1 py-0.2 rounded-[3px] max-md:rounded-[5px] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px]">
+                              {opt.badge}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-[var(--c-text-tertiary)] mt-0.5 leading-snug max-md:mt-1 max-md:text-[12px]">
+                            {opt.desc}
+                          </span>
+                        </div>
+                      ),
+                    })}
                   </div>
                 </div>
 
                 {/* 3. Custom Instructions */}
-                <div className="py-4 flex flex-col md:border-b md:border-[var(--c-border-hairline)]">
+                <div className="py-4 max-md:py-3 flex flex-col border-b border-[var(--c-border-hairline)]">
                   <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none">
-                        description
-                      </span>
-                      <h3 className="text-[13.5px] max-md:text-[16px] font-medium text-[var(--c-text-primary)]">
-                        Custom instructions
-                      </h3>
-                    </div>
+                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                      Custom instructions
+                    </h3>
                     <span
-                      className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-[3px] max-md:bg-transparent max-md:px-0 max-md:text-[12.5px] max-md:font-sans max-md:text-[var(--c-text-secondary)] ${
+                      className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-[3px] max-md:bg-transparent max-md:px-0 max-md:text-[12px] max-md:font-sans max-md:text-[var(--c-text-secondary)] ${
                         countWords(aiCustomInstructions) > 100
                           ? "bg-red-500/10 text-red-500 font-semibold"
                           : countWords(aiCustomInstructions) > 85
@@ -2621,12 +2406,12 @@ const Sidebar = () => {
                       {countWords(aiCustomInstructions)} / 100<span className="max-md:hidden"> words</span>
                     </span>
                   </div>
-                  <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mb-3 max-md:pl-8">
+                  <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mb-3">
                     Tell KagZ AI how you want it to behave, format code, or
                     structure answers.
                   </p>
 
-                  <div className="rounded-[8px] max-md:rounded-[12px] bg-white dark:bg-[var(--c-surface-input)] border border-[var(--c-border)] p-3 max-md:p-3.5 flex flex-col focus-within:border-[var(--c-border-strong)] transition-colors duration-100 max-md:ml-8 max-md:border-[var(--c-border-hairline)]">
+                  <div className="rounded-[8px] max-md:rounded-[10px] bg-white dark:bg-[var(--c-surface-input)] border border-[var(--c-border)] p-3 flex flex-col focus-within:border-[var(--c-border-strong)] transition-colors duration-100 max-md:border-[var(--c-border-hairline)]">
                     <textarea
                       value={aiCustomInstructions}
                       onChange={(e) => setAiCustomInstructions(e.target.value)}
@@ -2647,24 +2432,19 @@ const Sidebar = () => {
                 </div>
 
                 {/* 4. Session Continuity (Resume last vs Fresh start) */}
-                <div className="flex items-center justify-between py-4 max-md:flex-col max-md:items-stretch md:border-b md:border-[var(--c-border-hairline)]">
-                  <div className="flex items-start gap-3">
-                    <span className="flex md:hidden material-symbols-outlined text-[20px] text-[var(--c-text-primary)] leading-none select-none mt-0.5">
-                      sync
-                    </span>
-                    <div>
-                      <h3 className="text-[13.5px] max-md:text-[16px] font-medium text-[var(--c-text-primary)]">
-                        Session Continuity
-                      </h3>
-                      <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                        {chatStartupMode === "resume"
-                          ? "Resumes your previous conversation state on reload"
-                          : "Starts with a clean empty chat on reload"}
-                      </p>
-                    </div>
+                <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-stretch border-b border-[var(--c-border-hairline)]">
+                  <div>
+                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                      Session Continuity
+                    </h3>
+                    <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                      {chatStartupMode === "resume"
+                        ? "Resumes your previous conversation state on reload"
+                        : "Starts with a clean empty chat on reload"}
+                    </p>
                   </div>
 
-                  <div className="inline-flex p-0.5 max-md:p-1 rounded-[6px] max-md:rounded-[14px] bg-[var(--c-surface-input)] border border-[var(--c-border-hairline)] shrink-0 max-md:mt-3 max-md:w-full max-md:border-0 max-md:bg-[var(--c-surface-well)] dark:max-md:bg-[var(--c-surface-elevated)]">
+                  <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--c-surface-input)] border border-[var(--c-border-hairline)] shrink-0 max-md:mt-2.5 max-md:w-full">
                     <button
                       type="button"
                       onClick={() => setChatStartupMode("resume")}
@@ -2818,35 +2598,16 @@ const Sidebar = () => {
                             expand_more
                           </span>
                         </button>
-                        {showThemeDropdown && (
-                          <div
-                            className="absolute right-0 top-full mt-1 w-48 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:mt-1.5 max-md:rounded-[14px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[13.5px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)]"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {[
-                              { id: "system", label: "Use system setting" },
-                              { id: "light", label: "Light" },
-                              { id: "dark", label: "Dark" },
-                            ].map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => {
-                                  setTheme(opt.id);
-                                  setShowThemeDropdown(false);
-                                }}
-                                className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:h-10 max-md:rounded-[8px] max-md:px-3"
-                              >
-                                <span>{opt.label}</span>
-                                {theme === opt.id && (
-                                  <span className="material-symbols-outlined text-[15px] text-[var(--c-brand)] select-none">
-                                    check
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        {renderSettingsDropdownMenu({
+                          isOpen: showThemeDropdown,
+                          options: [
+                            { id: "system", label: "Use system setting" },
+                            { id: "light", label: "Light" },
+                            { id: "dark", label: "Dark" },
+                          ],
+                          selectedValue: theme,
+                          onSelect: setTheme,
+                        })}
                       </div>
                     </div>
                   )}
@@ -2908,59 +2669,16 @@ const Sidebar = () => {
                             expand_more
                           </span>
                         </button>
-                        {showStartupDropdown && (
-                          <div
-                            className="absolute right-0 top-full mt-1 w-48 py-1 bg-[var(--c-surface-elevated)] border border-[var(--c-border)] rounded-[6px] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-50 text-[12.5px] max-md:mt-1.5 max-md:rounded-[14px] max-md:border-[var(--c-border-hairline)] max-md:p-1.5 max-md:text-[13.5px] max-md:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.3)]"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {[
-                              { id: "resume", label: "Resume last chat" },
-                              { id: "fresh", label: "Fresh new chat" },
-                            ].map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => {
-                                  setChatStartupMode(opt.id);
-                                  setShowStartupDropdown(false);
-                                }}
-                                className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer text-left max-md:h-10 max-md:rounded-[8px] max-md:px-3"
-                              >
-                                <span>{opt.label}</span>
-                                {chatStartupMode === opt.id && (
-                                  <span className="material-symbols-outlined text-[15px] text-[var(--c-brand)] select-none">
-                                    check
-                                  </span>
-                                )}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                        {renderSettingsDropdownMenu({
+                          isOpen: showStartupDropdown,
+                          options: [
+                            { id: "resume", label: "Resume last chat" },
+                            { id: "fresh", label: "Fresh new chat" },
+                          ],
+                          selectedValue: chatStartupMode,
+                          onSelect: setChatStartupMode,
+                        })}
                       </div>
-                    </div>
-                  )}
-
-                  {matchesQuery("Reasoning", "Thinking mode") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] font-medium text-[var(--c-text-primary)]">
-                          Reasoning process
-                        </span>
-                        <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5">
-                          Thinking orb animation
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isThinking}
-                        onClick={() => setIsThinking(!isThinking)}
-                        className={`w-8 h-[18px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${isThinking ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
-                      >
-                        <div
-                          className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 rounded-full bg-white transition-transform duration-200 ${isThinking ? "translate-x-3.5" : ""}`}
-                        />
-                      </button>
                     </div>
                   )}
 
