@@ -196,7 +196,7 @@
 
 .message-list {
   width: 100%;
-  max-width: 800px;
+  max-width: 900px;
   padding: 0 20px;
   display: flex;
   flex-direction: column;
@@ -248,17 +248,19 @@
   border-radius: 20px;
   background-color: var(--user-bubble-bg);
   color: var(--user-bubble-text);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 21px;
   font-family: var(--ui-font);
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .message-bubble-user p,
 .message-bubble-user span {
   margin-bottom: 0;
   font-family: var(--ui-font);
-  font-weight: 300;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 21px;
 }
 
 .message-bubble-assistant {

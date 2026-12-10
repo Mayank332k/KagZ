@@ -11,9 +11,9 @@
   min-width: 0;
   color: var(--c-text-primary, #f5f5f5);
   font-family: var(--ui-font);
-  font-weight: 300;
+  font-weight: 400;
   font-size: 15px;
-  line-height: 1.68;
+  line-height: 21px;
   font-optical-sizing: auto;
 }
 
@@ -21,7 +21,65 @@
 :root:not([data-font-system]) [data-role="assistant"] .markdown-content {
   font-family: var(--font-serif);
   font-weight: 300;
+  font-size: 15px;
+  line-height: 21px;
   font-optical-sizing: auto;
+}
+
+:root[data-font-system="kagz"] .markdown-content p,
+:root:not([data-font-system]) .markdown-content p,
+:root[data-font-system="kagz"] .markdown-content ul,
+:root:not([data-font-system]) .markdown-content ul,
+:root[data-font-system="kagz"] .markdown-content ol,
+:root:not([data-font-system]) .markdown-content ol,
+:root[data-font-system="kagz"] .markdown-content li,
+:root:not([data-font-system]) .markdown-content li {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content p,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content p,
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content ul,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content ul,
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content ol,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content ol,
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content li,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content li,
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content a,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content a {
+  font-weight: 300;
+}
+
+:root[data-font-system="kagz"] .markdown-content strong,
+:root:not([data-font-system]) .markdown-content strong,
+:root[data-font-system="kagz"] .markdown-content b,
+:root:not([data-font-system]) .markdown-content b {
+  font-weight: 600;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] .markdown-content p strong,
+:root:not([data-font-system]) .markdown-content p strong,
+:root[data-font-system="kagz"] .markdown-content li strong,
+:root:not([data-font-system]) .markdown-content li strong,
+:root[data-font-system="kagz"] .markdown-content td strong,
+:root:not([data-font-system]) .markdown-content td strong {
+  font-size: 15px;
+}
+
+:root[data-font-system="kagz"] .markdown-content a,
+:root:not([data-font-system]) .markdown-content a {
+  font-weight: 400;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] .markdown-content p a,
+:root:not([data-font-system]) .markdown-content p a,
+:root[data-font-system="kagz"] .markdown-content li a,
+:root:not([data-font-system]) .markdown-content li a {
+  font-size: 15px;
 }
 
 .specimen-copy {
@@ -36,16 +94,32 @@
   font-optical-sizing: auto;
 }
 
-.markdown-content h1 {
-  font-weight: 500;
+:root[data-font-system="kagz"] .markdown-content h1,
+:root:not([data-font-system]) .markdown-content h1 {
+  font-size: 26.25px;
+  font-weight: 580;
+  line-height: 32.8px;
 }
 
-.markdown-content h2 {
-  font-weight: 400;
+:root[data-font-system="kagz"] .markdown-content h2,
+:root:not([data-font-system]) .markdown-content h2 {
+  font-size: 20.63px;
+  font-weight: 580;
+  line-height: 25.8px;
 }
 
-.markdown-content h3 {
-  font-weight: 350;
+:root[data-font-system="kagz"] .markdown-content h3,
+:root:not([data-font-system]) .markdown-content h3 {
+  font-size: 16.88px;
+  font-weight: 580;
+  line-height: 21.9px;
+}
+
+:root[data-font-system="kagz"] .markdown-content h4,
+:root:not([data-font-system]) .markdown-content h4 {
+  font-size: 15px;
+  font-weight: 580;
+  line-height: 19.5px;
 }
 
 @media (max-width: 768px) {
@@ -298,21 +372,76 @@ code {
   color: #24292e;
 }
 
+:root[data-font-system="kagz"] .markdown-content :not(pre) > code,
+:root:not([data-font-system]) .markdown-content :not(pre) > code {
+  font-size: 13.5px;
+  font-weight: 400;
+}
+
+:root[data-font-system="kagz"] .codeContent > div,
+:root:not([data-font-system]) .codeContent > div,
+:root[data-font-system="kagz"] .codeContent pre,
+:root:not([data-font-system]) .codeContent pre,
+:root[data-font-system="kagz"] .codeContent code,
+:root:not([data-font-system]) .codeContent code {
+  font-size: 13.13px !important;
+  font-weight: 400 !important;
+  line-height: 21.3px !important;
+}
+
 /* ================================================================
    KagZ Block Typography
-   Tables, callouts, and collapsible blocks use Kag_Z Sans at 300.
+   Tables, callouts, and collapsible blocks match the KagZ scale.
    Code keeps Kag_Z Mono.
    ================================================================ */
 
-.markdown-content table,
-.markdown-content th,
-.markdown-content blockquote,
-.markdown-content details,
-.markdown-content summary,
-.markdown-content .questionCard,
-.markdown-content .questionText {
+:root[data-font-system="kagz"] .markdown-content table,
+:root:not([data-font-system]) .markdown-content table {
   font-family: var(--ui-font);
+  font-size: 15px;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] .markdown-content th,
+:root:not([data-font-system]) .markdown-content th {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] .markdown-content td,
+:root:not([data-font-system]) .markdown-content td {
+  font-family: var(--ui-font);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 21px;
+}
+
+:root[data-font-system="kagz"] .markdown-content blockquote,
+:root:not([data-font-system]) .markdown-content blockquote,
+:root[data-font-system="kagz"] .markdown-content .questionCard,
+:root:not([data-font-system]) .markdown-content .questionCard,
+:root[data-font-system="kagz"] .markdown-content .questionText,
+:root:not([data-font-system]) .markdown-content .questionText {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 21px;
+  font-style: normal;
+}
+
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content blockquote,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content blockquote,
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content .questionText,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content .questionText {
+  font-family: var(--font-serif);
   font-weight: 300;
+}
+
+.markdown-content details,
+.markdown-content summary {
+  font-family: var(--ui-font);
+  font-weight: 400;
 }
 
 /* Streaming-only per-word reveal (pure CSS, zero layout shift, disabled once stream ends) */

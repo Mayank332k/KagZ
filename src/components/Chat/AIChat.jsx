@@ -1750,11 +1750,8 @@ const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
   );
 };
 
-const ChatComposer = ({
+const ChatComposer = React.memo(({
   textareaRef,
-  query,
-  setQuery,
-  handleKeyDown,
   handleSend,
   isStreaming,
   dismissedChoiceId,
@@ -1764,6 +1761,8 @@ const ChatComposer = ({
 }) => {
   const {
     messages = [],
+    query: externalQuery = "",
+    setQuery: setExternalQuery,
     isThinking,
     setIsThinking,
     selectedModel,
@@ -1775,6 +1774,30 @@ const ChatComposer = ({
     isResponseWriting,
     contextStatus,
   } = useContext(ChatContext);
+  const [query, setQuery] = useState(externalQuery || "");
+
+  useEffect(() => {
+    setQuery(externalQuery || "");
+  }, [externalQuery]);
+
+  useEffect(() => {
+    const el = textareaRef?.current;
+    if (!el) return;
+    const rafId = requestAnimationFrame(() => {
+      if (messages.length > 0) {
+        el.style.height = "26px";
+        if (query.trim() !== "") {
+          el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+        }
+      } else {
+        el.style.height = "auto";
+        if (query.trim() !== "") {
+          el.style.height = `${Math.min(el.scrollHeight, 250)}px`;
+        }
+      }
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [query, messages.length, textareaRef]);
   const { activePage } = useContext(EditorContext);
   const { showToast } = useToast();
   const [attachedPage, setAttachedPage] = useState(null);
@@ -1975,6 +1998,8 @@ const ChatComposer = ({
     }
 
     handleSend(attachedPage, finalQuery);
+    setQuery("");
+    if (setExternalQuery) setExternalQuery("");
     setActiveTool(null);
   };
 
@@ -2404,12 +2429,6 @@ const ChatComposer = ({
                 onChange={(e) => {
                   const val = e.target.value;
                   setQuery(val);
-                  if (textareaRef.current) {
-                    textareaRef.current.style.height = "26px";
-                    if (val.trim() !== "") {
-                      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
-                    }
-                  }
                   const cursor = e.target.selectionStart ?? val.length;
                   const textBeforeCursor = val.slice(0, cursor);
                   const match = textBeforeCursor.match(
@@ -2424,6 +2443,14 @@ const ChatComposer = ({
                   }
                 }}
                 onKeyUp={(e) => {
+                  if (
+                    e.key !== "ArrowLeft" &&
+                    e.key !== "ArrowRight" &&
+                    e.key !== "Home" &&
+                    e.key !== "End"
+                  ) {
+                    return;
+                  }
                   const cursor =
                     e.target.selectionStart ?? e.target.value.length;
                   const textBeforeCursor = e.target.value.slice(0, cursor);
@@ -2669,6 +2696,14 @@ const ChatComposer = ({
                   }
                 }}
                 onKeyUp={(e) => {
+                  if (
+                    e.key !== "ArrowLeft" &&
+                    e.key !== "ArrowRight" &&
+                    e.key !== "Home" &&
+                    e.key !== "End"
+                  ) {
+                    return;
+                  }
                   const cursor =
                     e.target.selectionStart ?? e.target.value.length;
                   const textBeforeCursor = e.target.value.slice(0, cursor);
@@ -2809,13 +2844,11 @@ const ChatComposer = ({
       )}
     </div>
   );
-};
+});
 
 const AIChat = ({ isRightPanel = false }) => {
   const {
     messages,
-    query,
-    setQuery,
     isStreaming,
     sendMessage,
     clearChat,
@@ -3023,23 +3056,6 @@ const AIChat = ({ isRightPanel = false }) => {
     }
   }, [messages.length, greetings.length]);
 
-  // Auto-resize textarea
-  useEffect(() => {
-    if (textareaRef.current) {
-      if (messages.length > 0) {
-        textareaRef.current.style.height = "26px";
-        if (query.trim() !== "") {
-          textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 180)}px`;
-        }
-      } else {
-        textareaRef.current.style.height = "auto";
-        if (query.trim() !== "") {
-          textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 250)}px`;
-        }
-      }
-    }
-  }, [query, messages.length]);
-
   useKeyboardInset();
 
   const { showScrollButton, handleScroll, scrollToBottom } = useChatScroll({
@@ -3071,17 +3087,16 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const [choiceSelectedIndex, setChoiceSelectedIndex] = useState(-1);
 
-  const handleSend = async (
-    pageCtx = null,
-    overrideText = null,
-    sendOptions = {},
-  ) => {
-    const text = (
-      overrideText !== null && overrideText !== undefined ? overrideText : query
-    ).trim();
-    if (!text || isStreaming) return;
-    sendMessage(text, null, pageCtx, sendOptions);
-  };
+  const handleSend = useCallback(
+    async (pageCtx = null, overrideText = null, sendOptions = {}) => {
+      const text = (
+        overrideText !== null && overrideText !== undefined ? overrideText : ""
+      ).trim();
+      if (!text || isStreaming) return;
+      sendMessage(text, null, pageCtx, sendOptions);
+    },
+    [isStreaming, sendMessage],
+  );
 
   const handleSelectChoice = useCallback(
     (chosenAnswer, prompt) => {
@@ -3099,7 +3114,7 @@ const AIChat = ({ isRightPanel = false }) => {
       }
       handleSend(null, payload, { isChoiceResponse: true });
     },
-    [isStreaming, query],
+    [handleSend],
   );
 
   const handleSkipChoice = useCallback((promptId) => {
@@ -3107,13 +3122,6 @@ const AIChat = ({ isRightPanel = false }) => {
       setDismissedChoiceId(promptId);
     }
   }, []);
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  };
 
   // If rendered as a Right Sidebar Panel in Dashboard
   if (isRightPanel) {
@@ -3315,9 +3323,6 @@ const AIChat = ({ isRightPanel = false }) => {
             </AnimatePresence>
             <ChatComposer
               textareaRef={textareaRef}
-              query={query}
-              setQuery={setQuery}
-              handleKeyDown={handleKeyDown}
               handleSend={handleSend}
               isStreaming={isStreaming}
               dismissedChoiceId={dismissedChoiceId}
@@ -3514,7 +3519,7 @@ const AIChat = ({ isRightPanel = false }) => {
           <div className="chat-container flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
             {messages.length === 0 && !streamingMessage ? (
               <>
-                <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[770px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
+                <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[870px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
                   {/* Logo Emblem */}
                   <div className="flex items-center justify-center mb-4 sm:mb-5 relative group cursor-default">
                     <img
@@ -3545,12 +3550,9 @@ const AIChat = ({ isRightPanel = false }) => {
                   </div>
 
                   {/* Centered Composer - Desktop Only */}
-                  <div className="w-full max-w-[770px] mb-8 relative z-20 px-2 sm:px-4 hidden sm:block">
+                  <div className="w-full max-w-[870px] mb-8 relative z-20 px-2 sm:px-4 hidden sm:block">
                     <ChatComposer
                       textareaRef={textareaRef}
-                      query={query}
-                      setQuery={setQuery}
-                      handleKeyDown={handleKeyDown}
                       handleSend={handleSend}
                       isStreaming={isStreaming}
                       dismissedChoiceId={dismissedChoiceId}
@@ -3563,12 +3565,9 @@ const AIChat = ({ isRightPanel = false }) => {
 
                 {/* Bottom Composer on Mobile in Normal Reply Position */}
                 <div className="chat-footer sm:hidden">
-                  <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                  <div className="w-full max-w-[870px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
                     <ChatComposer
                       textareaRef={textareaRef}
-                      query={query}
-                      setQuery={setQuery}
-                      handleKeyDown={handleKeyDown}
                       handleSend={handleSend}
                       isStreaming={isStreaming}
                       dismissedChoiceId={dismissedChoiceId}
@@ -3646,7 +3645,7 @@ const AIChat = ({ isRightPanel = false }) => {
 
                 {/* Footer with Composer */}
                 <div className="chat-footer">
-                  <div className="w-full max-w-[770px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                  <div className="w-full max-w-[870px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
                     <AnimatePresence>
                       {showScrollButton && (
                         <motion.button
@@ -3669,9 +3668,6 @@ const AIChat = ({ isRightPanel = false }) => {
                     </AnimatePresence>
                     <ChatComposer
                       textareaRef={textareaRef}
-                      query={query}
-                      setQuery={setQuery}
-                      handleKeyDown={handleKeyDown}
                       handleSend={handleSend}
                       isStreaming={isStreaming}
                       dismissedChoiceId={dismissedChoiceId}

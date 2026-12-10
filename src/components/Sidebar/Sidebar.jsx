@@ -921,6 +921,16 @@ const Sidebar = () => {
     setExpandedFavoriteFolders((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const clampMenuPosition = (top, left, width, height) => {
+    if (typeof window === "undefined") return { top, left };
+    const maxLeft = Math.max(12, window.innerWidth - width - 12);
+    const maxTop = Math.max(12, window.innerHeight - height - 12);
+    return {
+      top: Math.max(12, Math.min(top, maxTop)),
+      left: Math.max(12, Math.min(left, maxLeft)),
+    };
+  };
+
   const handleMenuClick = (e, id) => {
     e.stopPropagation();
     e.preventDefault();
@@ -928,7 +938,13 @@ const Sidebar = () => {
       setActiveMenu(null);
     } else {
       const rect = e.currentTarget.getBoundingClientRect();
-      setMenuPos({ top: rect.top, left: rect.right + 8 });
+      const menuWidth = 220;
+      const menuHeight = 190;
+      const fitsRight =
+        typeof window === "undefined" ||
+        rect.right + 8 + menuWidth <= window.innerWidth - 12;
+      const preferredLeft = fitsRight ? rect.right + 8 : rect.right - menuWidth;
+      setMenuPos(clampMenuPosition(rect.top, preferredLeft, menuWidth, menuHeight));
       setActiveMenu(id);
     }
   };
@@ -1201,7 +1217,7 @@ const Sidebar = () => {
       return (
         <div
           role="listbox"
-          className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[100] w-[220px] select-none transition-all duration-160 ease-out"
+          className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[220px] select-none transition-all duration-160 ease-out"
           style={{ top: menuPos.top, left: menuPos.left }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -1235,7 +1251,7 @@ const Sidebar = () => {
     return (
       <div
         role="listbox"
-        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[100] w-[220px] select-none transition-all duration-160 ease-out"
+        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[220px] select-none transition-all duration-160 ease-out"
         style={{ top: menuPos.top, left: menuPos.left }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1387,7 +1403,7 @@ const Sidebar = () => {
     return (
       <div
         role="listbox"
-        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[100] w-[180px] select-none transition-all duration-160 ease-out"
+        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[180px] select-none transition-all duration-160 ease-out"
         style={{ top: addMenuPos.top, left: addMenuPos.left }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -3011,7 +3027,7 @@ const Sidebar = () => {
 
     return (
       <div
-        className="fixed bg-[#ffffff] dark:bg-[var(--color-dark-sidebar)] rounded-lg shadow-xl border border-gray-200 dark:border-[var(--color-dark-border)] p-4 z-[100] font-sans"
+        className="fixed bg-[#ffffff] dark:bg-[var(--color-dark-sidebar)] rounded-lg shadow-xl border border-gray-200 dark:border-[var(--color-dark-border)] p-4 z-[200] font-sans"
         style={{
           top: newWorkspacePos.top,
           left: newWorkspacePos.left,
@@ -3133,7 +3149,7 @@ const Sidebar = () => {
             </NavLink>
             <button
               onClick={(e) => handleMenuClick(e, node.id)}
-              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === node.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
               aria-label={`More options for ${node.name}`}
             >
               <span className="material-symbols-outlined text-[14px] leading-none select-none">
@@ -3177,7 +3193,7 @@ const Sidebar = () => {
                     {node.name}
                   </span>
                   <span
-                    className={`material-symbols-outlined text-[13px] leading-none select-none transition-transform duration-200 text-gray-500 opacity-0 group-hover:opacity-70 ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
+                    className={`material-symbols-outlined text-[13px] leading-none select-none transition-transform duration-200 text-gray-500 opacity-70 md:opacity-0 md:group-hover:opacity-70 ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
                   >
                     chevron_right
                   </span>
@@ -3188,10 +3204,9 @@ const Sidebar = () => {
                       e.preventDefault();
                       e.stopPropagation();
                       const rect = e.currentTarget.getBoundingClientRect();
-                      setAddMenuPos({
-                        top: rect.bottom + 5,
-                        left: rect.left - 50,
-                      });
+                      setAddMenuPos(
+                        clampMenuPosition(rect.bottom + 5, rect.left - 50, 180, 96),
+                      );
                       setActiveAddMenu(
                         activeAddMenu === node.id ? null : node.id,
                       );
@@ -3206,7 +3221,7 @@ const Sidebar = () => {
                   </button>
                   <button
                     onClick={(e) => handleMenuClick(e, node.id)}
-                    className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                    className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === node.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                     title="More Options"
                   >
                     <span className="material-symbols-outlined text-[14px] leading-none select-none">
@@ -3285,10 +3300,10 @@ const Sidebar = () => {
         onClick={pinSidebarFromPeek}
         className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-[translate,transform,background-color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform bg-[#f9f8f7] dark:bg-[#202020] ${
           isMobileSidebarOpen
-            ? "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] translate-x-0 shadow-2xl md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:shadow-none"
+            ? "fixed inset-y-0 left-0 z-[100] w-full max-w-none translate-x-0 md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:shadow-none"
             : isSidebarPeeking
-              ? "sidebar-peek-enter fixed inset-y-0 left-0 z-[95] w-[84vw] max-w-[310px] -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-2xl"
-              : "fixed inset-y-0 left-0 z-[100] w-[84vw] max-w-[310px] -translate-x-full pointer-events-none md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto"
+              ? "sidebar-peek-enter fixed inset-y-0 left-0 z-[95] w-full max-w-none -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-2xl"
+              : "fixed inset-y-0 left-0 z-[100] w-full max-w-none -translate-x-full pointer-events-none md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto"
         }`}
         style={{ width: typeof window !== 'undefined' && window.innerWidth < 768 ? undefined : sidebarWidth }}
       >
@@ -3481,7 +3496,7 @@ const Sidebar = () => {
                 Recents
               </span>
               <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-0 group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
+                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
               >
                 chevron_right
               </span>
@@ -3542,7 +3557,7 @@ const Sidebar = () => {
                       </NavLink>
                       <button
                         onClick={(e) => handleMenuClick(e, recent.id)}
-                        className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                        className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                         aria-label={`More options for ${recent.name}`}
                       >
                         <span className="material-symbols-outlined text-[14px] leading-none select-none">
@@ -3574,7 +3589,7 @@ const Sidebar = () => {
                 Workspaces
               </span>
               <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-0 group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
+                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
               >
                 chevron_right
               </span>
@@ -3585,7 +3600,9 @@ const Sidebar = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 const rect = e.currentTarget.getBoundingClientRect();
-                setNewWorkspacePos({ top: rect.bottom + 8, left: rect.left });
+                setNewWorkspacePos(
+                  clampMenuPosition(rect.bottom + 8, rect.left, 288, 150),
+                );
                 setShowNewWorkspaceModal(true);
               }}
             >
@@ -3638,7 +3655,7 @@ const Sidebar = () => {
                 Favorites
               </span>
               <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-0 group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
+                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
               >
                 chevron_right
               </span>
@@ -3693,7 +3710,7 @@ const Sidebar = () => {
                 Chat History
               </span>
               <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-0 group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
+                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
               >
                 chevron_right
               </span>
@@ -3773,7 +3790,7 @@ const Sidebar = () => {
                               onClick={(e) =>
                                 handleMenuClick(e, session.sessionId)
                               }
-                              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === session.sessionId ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === session.sessionId ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                               aria-label={`More options for ${session.title || "chat"}`}
                             >
                               <span className="material-symbols-outlined text-[14px] leading-none select-none">
