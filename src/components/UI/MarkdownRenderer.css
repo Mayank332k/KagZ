@@ -3,7 +3,7 @@
    Supports Light & Dark mode with zero font blur and native sizing
    ================================================================ */
 
-/* KagZ Font System: Chat response matches prompt/UI font (var(--ui-font)) */
+/* KagZ Font System: User prompt stays Sans (var(--ui-font)); LLM response uses Kag_Z Serif (var(--font-serif)) */
 :root[data-font-system="kagz"] .markdown-content,
 :root:not([data-font-system]) .markdown-content {
   width: 100%;
@@ -14,6 +14,13 @@
   font-weight: 300;
   font-size: 15px;
   line-height: 1.68;
+  font-optical-sizing: auto;
+}
+
+:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content,
+:root:not([data-font-system]) [data-role="assistant"] .markdown-content {
+  font-family: var(--font-serif);
+  font-weight: 300;
   font-optical-sizing: auto;
 }
 
