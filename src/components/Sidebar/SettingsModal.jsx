@@ -99,21 +99,7 @@ const SettingsModal = ({
   const { theme, setTheme } = useTheme();
   const { chatStartupMode, setChatStartupMode } = useContext(ChatContext);
 
-  const handleThemeChange = useCallback(
-    (nextTheme) => {
-      if (typeof document !== "undefined") {
-        const root = document.documentElement;
-        root.classList.add("theme-transitioning");
-        setTheme(nextTheme);
-        setTimeout(() => {
-          root.classList.remove("theme-transitioning");
-        }, 260);
-      } else {
-        setTheme(nextTheme);
-      }
-    },
-    [setTheme],
-  );
+  const handleThemeChange = useCallback((nextTheme) => setTheme(nextTheme), [setTheme]);
 
   const [showClearDataModal, setShowClearDataModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -766,42 +752,36 @@ const SettingsModal = ({
                           ))}
                         </div>
 
-                        {/* Desktop Theme Dropdown */}
-                        <div className="relative shrink-0 hidden md:block">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setShowThemeDropdown(!showThemeDropdown);
-                              setShowStartupDropdown(false);
-                              setShowFontDropdown(false);
-                              setShowPersonaDropdown(false);
-                            }}
-                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)]"
-                          >
-                            <span>
-                              {theme === "system"
-                                ? "System default"
-                                : theme === "light"
-                                  ? "Light"
-                                  : "Dark"}
-                            </span>
-                            <span
-                              className={`material-symbols-outlined text-[15px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showThemeDropdown ? "rotate-180" : ""}`}
+                        {/* Desktop 3-icon Segmented Theme Switcher */}
+                        <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
+                          {[
+                            { id: "system", icon: "desktop_windows", label: "System" },
+                            { id: "light", icon: "light_mode", label: "Light" },
+                            { id: "dark", icon: "dark_mode", label: "Dark" },
+                          ].map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => handleThemeChange(opt.id)}
+                              aria-label={opt.label}
+                              className={`relative w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer ${
+                                theme === opt.id
+                                  ? "text-[var(--c-text-primary)]"
+                                  : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
+                              }`}
                             >
-                              expand_more
-                            </span>
-                          </button>
-                          {renderSettingsDropdownMenu({
-                            isOpen: showThemeDropdown,
-                            options: [
-                              { id: "system", label: "System default" },
-                              { id: "light", label: "Light" },
-                              { id: "dark", label: "Dark" },
-                            ],
-                            selectedValue: theme,
-                            onSelect: handleThemeChange,
-                          })}
+                              {theme === opt.id && (
+                                <motion.span
+                                  layoutId="desktop-theme-pill"
+                                  transition={{ type: "spring", stiffness: 440, damping: 32 }}
+                                  className="absolute inset-0 rounded-[6px] bg-[var(--c-surface-elevated)] shadow-xs"
+                                />
+                              )}
+                              <span className="relative z-10 material-symbols-outlined text-[17px] leading-none select-none">
+                                {opt.icon}
+                              </span>
+                            </button>
+                          ))}
                         </div>
                       </div>
 

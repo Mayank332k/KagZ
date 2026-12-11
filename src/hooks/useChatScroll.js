@@ -26,33 +26,41 @@ export function useChatScroll({
   const isTransitioningRef = useRef(false);
   const transitionTimeoutRef = useRef(null);
   const scrollRafIdRef = useRef(null);
+  const scrollEventRafRef = useRef(null);
 
   const handleScroll = useCallback(
     (e) => {
       if (isTransitioningRef.current) return;
 
-      const { scrollTop, scrollHeight, clientHeight } = e.target;
-      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      if (scrollEventRafRef.current) return;
 
-      // Show scroll button if scrolled up more than 150px
-      if (distanceFromBottom > 150) {
-        setShowScrollButton(true);
-      } else {
-        setShowScrollButton(false);
-      }
+      const container = e.currentTarget;
+      scrollEventRafRef.current = requestAnimationFrame(() => {
+        scrollEventRafRef.current = null;
+        if (!container || isTransitioningRef.current) return;
 
-      if (distanceFromBottom < 80) {
-        isPinnedToBottomRef.current = true;
-      } else if (distanceFromBottom > 120) {
-        isPinnedToBottomRef.current = false;
-      }
+        const { scrollTop, scrollHeight, clientHeight } = container;
+        const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+        const shouldShowScrollButton = distanceFromBottom > 150;
 
-      // Infinite scroll upwards for history
-      if (scrollTop === 0 && !isLoadingMore && hasMore && fetchMoreMessages) {
-        prevScrollHeightRef.current = scrollHeight;
-        wasLoadingMoreRef.current = true;
-        fetchMoreMessages();
-      }
+        // Avoid rerendering the chat when the button state did not change.
+        setShowScrollButton((previous) =>
+          previous === shouldShowScrollButton ? previous : shouldShowScrollButton,
+        );
+
+        if (distanceFromBottom < 80) {
+          isPinnedToBottomRef.current = true;
+        } else if (distanceFromBottom > 120) {
+          isPinnedToBottomRef.current = false;
+        }
+
+        // Infinite scroll upwards for history
+        if (scrollTop === 0 && !isLoadingMore && hasMore && fetchMoreMessages) {
+          prevScrollHeightRef.current = scrollHeight;
+          wasLoadingMoreRef.current = true;
+          fetchMoreMessages();
+        }
+      });
     },
     [isLoadingMore, hasMore, fetchMoreMessages]
   );
@@ -147,6 +155,10 @@ export function useChatScroll({
     return () => {
       if (scrollRafIdRef.current) {
         cancelAnimationFrame(scrollRafIdRef.current);
+      }
+      if (scrollEventRafRef.current) {
+        cancelAnimationFrame(scrollEventRafRef.current);
+        scrollEventRafRef.current = null;
       }
     };
   }, [
