@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useContext, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useContext, useCallback, lazy, Suspense, startTransition } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { EditorContext } from "../../context/EditorContext";
@@ -1483,8 +1483,11 @@ const Sidebar = () => {
   };
 
   const handleStartNewChat = () => {
-    clearChat();
-    navigate("/dashboard/chat");
+    if (setIsMobileSidebarOpen) setIsMobileSidebarOpen(false);
+    startTransition(() => {
+      clearChat();
+      navigate("/dashboard/chat");
+    });
   };
 
   return (
@@ -1977,8 +1980,11 @@ const Sidebar = () => {
                                   : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
                               }`}
                               onClick={() => {
-                                loadSession(session.sessionId);
-                                navigate("/dashboard/chat");
+                                if (setIsMobileSidebarOpen) setIsMobileSidebarOpen(false);
+                                startTransition(() => {
+                                  loadSession(session.sessionId);
+                                  navigate("/dashboard/chat");
+                                });
                               }}
                             >
                               <div className="flex items-center gap-2 overflow-hidden w-full">
@@ -2023,7 +2029,9 @@ const Sidebar = () => {
         <div
           onClick={(e) => {
             e.stopPropagation();
-            setShowSettingsCard(true);
+            startTransition(() => {
+              setShowSettingsCard(true);
+            });
           }}
           className="flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-black/[0.031] dark:hover:bg-white/[0.055] py-1 px-1.5 rounded-[6px] transition-colors min-w-0"
         >

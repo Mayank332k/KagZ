@@ -56,6 +56,33 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: 'Kag_Z Sans Fallback';
+  src: local('Arial');
+  ascent-override: 92.99%;
+  descent-override: 24.13%;
+  line-gap-override: 0%;
+  size-adjust: 106.73%;
+}
+
+@font-face {
+  font-family: 'Kag_Z Serif Fallback';
+  src: local('Arial');
+  ascent-override: 96.05%;
+  descent-override: 24.92%;
+  line-gap-override: 0%;
+  size-adjust: 103.33%;
+}
+
+@font-face {
+  font-family: 'Kag_Z Mono Fallback';
+  src: local('Arial');
+  ascent-override: 75.48%;
+  descent-override: 19.58%;
+  line-gap-override: 0%;
+  size-adjust: 131.49%;
+}
+
 @theme {
   --font-sans: var(--ui-font);
   --font-mono: var(--font-mono);
@@ -111,10 +138,10 @@
 
 :root,
 .light {
-  --ui-font: "Kag_Z Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Kag_Z Serif", "Times New Roman", Georgia, serif;
-  --font-mono: "Kag_Z Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-quote: "Kag_Z Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ui-font: "Kag_Z Sans", "Kag_Z Sans Fallback", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Kag_Z Serif", "Kag_Z Serif Fallback", "Times New Roman", Georgia, serif;
+  --font-mono: "Kag_Z Mono", "Kag_Z Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-quote: "Kag_Z Sans", "Kag_Z Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   /* Brand */
   --c-brand: #2383e2;
@@ -243,6 +270,15 @@
 
 html {
   font-size: var(--noema-font-size, 16px);
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .material-symbols-outlined {

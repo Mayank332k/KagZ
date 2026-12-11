@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, startTransition } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { chatAPI, invalidateCache } from '../services/api';
 import { useToast } from './ToastContext';
@@ -679,12 +679,14 @@ export const ChatProvider = ({ children }) => {
       const res = await chatAPI.getHistory(id);
       if (res.data.success) {
         const msgs = res.data.messages || [];
-        setSessionId(id);
-        setMessages(msgs);
-        setNextCursor(res.data.nextCursor || null);
-        setHasMore(!!res.data.nextCursor);
-        setQuery('');
-        setChatError(null);
+        startTransition(() => {
+          setSessionId(id);
+          setMessages(msgs);
+          setNextCursor(res.data.nextCursor || null);
+          setHasMore(!!res.data.nextCursor);
+          setQuery('');
+          setChatError(null);
+        });
 
         const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
         if (mode === 'resume') {
@@ -721,11 +723,22 @@ export const ChatProvider = ({ children }) => {
     if (mode === 'resume' && savedSession) {
       chatAPI.getHistory(savedSession).then((res) => {
         if (res.data?.success && res.data.messages) {
-          setMessages(res.data.messages);
+          const nextMsgs = res.data.messages;
+          setMessages((prev) => {
+            if (
+              prev.length === nextMsgs.length &&
+              (prev.length === 0 ||
+                (prev[prev.length - 1]?._id === nextMsgs[nextMsgs.length - 1]?._id &&
+                  prev[prev.length - 1]?.content === nextMsgs[nextMsgs.length - 1]?.content))
+            ) {
+              return prev;
+            }
+            return nextMsgs;
+          });
           setNextCursor(res.data.nextCursor || null);
           setHasMore(!!res.data.nextCursor);
           try {
-            localStorage.setItem('noema-last-chat-messages', JSON.stringify(res.data.messages));
+            localStorage.setItem('noema-last-chat-messages', JSON.stringify(nextMsgs));
           } catch {
             // Ignore quota or serialize errors
           }

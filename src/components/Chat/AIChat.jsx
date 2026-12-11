@@ -3123,10 +3123,12 @@ const AIChat = ({ isRightPanel = false }) => {
     }
   }, []);
 
+  const sourcesSheetValue = useMemo(() => ({ openSources: setActiveSources }), []);
+
   // If rendered as a Right Sidebar Panel in Dashboard
   if (isRightPanel) {
     return (
-      <SourcesSheetContext.Provider value={{ openSources: setActiveSources }}>
+      <SourcesSheetContext.Provider value={sourcesSheetValue}>
         <div className="flex flex-col h-full bg-white dark:bg-[var(--color-dark-bg)] border-l border-black/[0.06] dark:border-white/[0.07] overflow-hidden relative shadow-sm">
           {/* Right Panel Header */}
           <div className="h-[44px] sm:h-[46px] w-full px-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
@@ -3349,7 +3351,7 @@ const AIChat = ({ isRightPanel = false }) => {
 
   // Full Screen View (/dashboard/chat)
   return (
-    <SourcesSheetContext.Provider value={{ openSources: setActiveSources }}>
+    <SourcesSheetContext.Provider value={sourcesSheetValue}>
       <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
         {/* Top Navbar carrying icons - spans across top */}
         <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
