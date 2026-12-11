@@ -63,13 +63,45 @@ export default defineConfig({
       },
       workbox: {
         mode: 'production',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globIgnores: ['**/KaTeX_*.woff', '**/KaTeX_*.ttf', '**/img-*.png'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router')) {
+            return 'react-vendor';
+          }
+          if (id.includes('/framer-motion/') || id.includes('/motion-dom/') || id.includes('/motion-utils/')) {
+            return 'motion-vendor';
+          }
+          if (id.includes('/@tiptap/') || id.includes('/prosemirror-')) {
+            return 'editor-vendor';
+          }
+          if (
+            id.includes('/react-syntax-highlighter/') ||
+            id.includes('/refractor/') ||
+            id.includes('/highlight.js/') ||
+            id.includes('/katex/') ||
+            id.includes('/rehype-katex/')
+          ) {
+            return 'markdown-heavy';
+          }
+          if (id.includes('/hugeicons-react/') || id.includes('/lucide-react/')) {
+            return 'icons-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

@@ -12,12 +12,33 @@ import ConnectingScreen from './components/UI/ConnectingScreen';
 
 import { ThemeProvider, useTheme } from 'next-themes';
 
-const Login = lazy(() => import('./pages/Login/Login'));
-const Dashboard = lazy(() => import('./pages/Dashboard/Dashboard'));
-const Workspace = lazy(() => import('./pages/Workspace/Workspace'));
-const Tasks = lazy(() => import('./pages/Tasks/Tasks'));
-const NoteEditor = lazy(() => import('./components/Editor/NoteEditor'));
-const AIChat = lazy(() => import('./components/Chat/AIChat'));
+const loadLogin = () => import('./pages/Login/Login');
+const loadDashboard = () => import('./pages/Dashboard/Dashboard');
+const loadWorkspace = () => import('./pages/Workspace/Workspace');
+const loadTasks = () => import('./pages/Tasks/Tasks');
+const loadNoteEditor = () => import('./components/Editor/NoteEditor');
+const loadAIChat = () => import('./components/Chat/AIChat');
+
+const Login = lazy(loadLogin);
+const Dashboard = lazy(loadDashboard);
+const Workspace = lazy(loadWorkspace);
+const Tasks = lazy(loadTasks);
+const NoteEditor = lazy(loadNoteEditor);
+const AIChat = lazy(loadAIChat);
+
+// Preload dashboard and the user's likely first route in parallel with /auth/me
+if (typeof window !== 'undefined' && localStorage.getItem('noema-token')) {
+  loadDashboard();
+  const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
+  const savedRoute = mode === 'resume' ? localStorage.getItem('noema-last-route') : '';
+  if (savedRoute === '/dashboard/chat') {
+    loadAIChat();
+  } else if (savedRoute === '/dashboard/tasks') {
+    loadTasks();
+  } else {
+    loadNoteEditor();
+  }
+}
 
 const RouteLoader = () => <ConnectingScreen />;
 

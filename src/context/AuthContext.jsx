@@ -3,15 +3,48 @@ import authService from '../services/auth.service';
 import { memoryAPI } from '../services/api';
 import { AuthContext } from './AuthContextDefinition';
 const AUTH_EVENT_KEY = 'noema-auth-event';
+const USER_CACHE_KEY = 'noema-user-cache';
+
+const readCachedAuth = () => {
+  if (typeof window === 'undefined') return null;
+  try {
+    if (!localStorage.getItem('noema-token')) return null;
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed?.user ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedAuth = (user, memory = null) => {
+  if (typeof window === 'undefined' || !user) return;
+  try {
+    localStorage.setItem(USER_CACHE_KEY, JSON.stringify({ user, memory }));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+};
+
+const clearCachedAuth = () => {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(USER_CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+};
 
 const broadcastAuthChange = (type) => {
   localStorage.setItem(AUTH_EVENT_KEY, `${type}:${Date.now()}`);
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [memory, setMemory] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [initialAuth] = useState(() => readCachedAuth());
+  const [user, setUser] = useState(() => initialAuth?.user ?? null);
+  const [memory, setMemory] = useState(() => initialAuth?.memory ?? null);
+  const [loading, setLoading] = useState(() => !initialAuth?.user);
   const [error, setError] = useState(null);
 
   // Single place to apply a /auth/me payload so user + memory never drift.
@@ -19,6 +52,7 @@ export const AuthProvider = ({ children }) => {
     if (!res?.success || !res.user) return false;
     setUser(res.user);
     if (res.memory) setMemory(res.memory);
+    writeCachedAuth(res.user, res.memory ?? null);
     return true;
   }, []);
 
@@ -34,8 +68,17 @@ export const AuthProvider = ({ children }) => {
     const initAuth = async () => {
       try {
         const res = await authService.getCurrentUser();
-        applyUserPayload(res);
-      } catch {
+        if (!applyUserPayload(res)) {
+          clearCachedAuth();
+          setUser(null);
+          setMemory(null);
+        }
+      } catch (err) {
+        if (err?.response?.status === 401 || err?.response?.status === 403) {
+          clearCachedAuth();
+          setUser(null);
+          setMemory(null);
+        }
         console.log('No active session found.');
       } finally {
         setLoading(false);
@@ -51,6 +94,7 @@ export const AuthProvider = ({ children }) => {
       const type = event.newValue?.split(':')[0];
 
       if (type === 'logout') {
+        clearCachedAuth();
         setUser(null);
         setMemory(null);
         setError(null);
@@ -74,6 +118,7 @@ export const AuthProvider = ({ children }) => {
     const handleSessionExpired = () => {
       localStorage.removeItem('noema-token');
       localStorage.removeItem('noema-refresh-token');
+      clearCachedAuth();
       setUser(null);
       setMemory(null);
       setError('Your session has expired. Please log in again.');
@@ -104,6 +149,7 @@ export const AuthProvider = ({ children }) => {
         if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
+        writeCachedAuth(res.user, res.memory ?? null);
         broadcastAuthChange('login');
         return res;
       }
@@ -126,6 +172,7 @@ export const AuthProvider = ({ children }) => {
         if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
+        writeCachedAuth(res.user, res.memory ?? null);
         broadcastAuthChange('login');
         return res;
       }
@@ -148,6 +195,7 @@ export const AuthProvider = ({ children }) => {
         if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
+        writeCachedAuth(res.user, res.memory ?? null);
         broadcastAuthChange('login');
         return res;
       }
@@ -169,6 +217,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       localStorage.removeItem('noema-token');
       localStorage.removeItem('noema-refresh-token');
+      clearCachedAuth();
       setUser(null);
       setMemory(null);
       broadcastAuthChange('logout');
@@ -180,6 +229,7 @@ export const AuthProvider = ({ children }) => {
       const res = await authService.updatePreferences(preferences);
       if (res.success && res.user) {
         setUser(res.user);
+        writeCachedAuth(res.user, memory);
       }
       return res;
     } catch (err) {
