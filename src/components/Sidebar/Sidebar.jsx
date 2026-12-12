@@ -990,14 +990,14 @@ const Sidebar = () => {
       return (
         <div
           role="listbox"
-          className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[220px] select-none transition-all duration-160 ease-out"
+          className="menu-card-surface fixed bg-white dark:bg-[#202020] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-[200] select-none transition-all duration-160 ease-out"
           style={{ top: menuPos.top, left: menuPos.left }}
           onClick={(e) => e.stopPropagation()}
         >
           <button
             type="button"
             role="option"
-            className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+            className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
             onClick={() => {
               setActiveMenu(null);
               setModalState({
@@ -1024,14 +1024,14 @@ const Sidebar = () => {
     return (
       <div
         role="listbox"
-        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[220px] select-none transition-all duration-160 ease-out"
+        className="menu-card-surface fixed bg-white dark:bg-[#202020] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-[200] select-none transition-all duration-160 ease-out"
         style={{ top: menuPos.top, left: menuPos.left }}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           role="option"
-          className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
           onClick={async () => {
             setActiveMenu(null);
             try {
@@ -1073,7 +1073,7 @@ const Sidebar = () => {
             <button
               type="button"
               role="option"
-              className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
               onClick={() => {
                 setActiveMenu(null);
                 setModalState({
@@ -1094,7 +1094,7 @@ const Sidebar = () => {
             <button
               type="button"
               role="option"
-              className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
               onClick={() => {
                 setActiveMenu(null);
                 setModalState({
@@ -1122,7 +1122,7 @@ const Sidebar = () => {
         <button
           type="button"
           role="option"
-          className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
           onClick={() => {
             setActiveMenu(null);
             setModalState({
@@ -1146,7 +1146,7 @@ const Sidebar = () => {
         <button
           type="button"
           role="option"
-          className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
           onClick={() => {
             setActiveMenu(null);
             setModalState({
@@ -1176,14 +1176,14 @@ const Sidebar = () => {
     return (
       <div
         role="listbox"
-        className="fixed bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 z-[200] w-[180px] select-none transition-all duration-160 ease-out"
+        className="menu-card-surface fixed bg-white dark:bg-[#202020] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] z-[200] select-none transition-all duration-160 ease-out"
         style={{ top: addMenuPos.top, left: addMenuPos.left }}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           role="option"
-          className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
           onClick={() => {
             setActiveAddMenu(null);
             setModalState({
@@ -1204,7 +1204,7 @@ const Sidebar = () => {
         <button
           type="button"
           role="option"
-          className="w-full h-[30px] px-2 rounded-[4px] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
           onClick={() => {
             setActiveAddMenu(null);
             setModalState({
@@ -1356,7 +1356,7 @@ const Sidebar = () => {
               className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === node.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
               aria-label={`More options for ${node.name}`}
             >
-              <span className="material-symbols-outlined text-[14px] leading-none select-none">
+              <span className="material-symbols-rounded text-[20px] leading-none select-none">
                 more_horiz
               </span>
             </button>
@@ -1428,7 +1428,7 @@ const Sidebar = () => {
                     className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === node.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                     title="More Options"
                   >
-                    <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                    <span className="material-symbols-rounded text-[20px] leading-none select-none">
                       more_horiz
                     </span>
                   </button>
@@ -1505,11 +1505,11 @@ const Sidebar = () => {
         onMouseEnter={openSidebarPeek}
         onMouseLeave={scheduleSidebarPeekClose}
         onClick={pinSidebarFromPeek}
-        className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-[translate,transform,background-color] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform bg-[#f9f8f7] dark:bg-[#202020] ${
+        className={`h-[100dvh] flex flex-col border-r border-black/[0.06] dark:border-white/[0.07] font-sans shrink-0 transition-transform duration-[160ms] ease-out will-change-transform bg-[#f9f8f7] dark:bg-[#202020] ${
           isMobileSidebarOpen
             ? "fixed inset-y-0 left-0 z-[100] w-full max-w-none translate-x-0 md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:shadow-none"
             : isSidebarPeeking
-              ? "sidebar-peek-enter fixed inset-y-0 left-0 z-[95] w-full max-w-none -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-2xl"
+              ? "fixed inset-y-0 left-0 z-[95] w-full max-w-none -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-lg"
               : "fixed inset-y-0 left-0 z-[100] w-full max-w-none -translate-x-full pointer-events-none md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto"
         }`}
         style={{ width: typeof window !== 'undefined' && window.innerWidth < 768 ? undefined : sidebarWidth }}
@@ -1767,7 +1767,7 @@ const Sidebar = () => {
                         className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                         aria-label={`More options for ${recent.name}`}
                       >
-                        <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                        <span className="material-symbols-rounded text-[20px] leading-none select-none">
                           more_horiz
                         </span>
                       </button>
@@ -2003,7 +2003,7 @@ const Sidebar = () => {
                               className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === session.sessionId ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
                               aria-label={`More options for ${session.title || "chat"}`}
                             >
-                              <span className="material-symbols-outlined text-[14px] leading-none select-none">
+                              <span className="material-symbols-rounded text-[20px] leading-none select-none">
                                 more_horiz
                               </span>
                             </button>

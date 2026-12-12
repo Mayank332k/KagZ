@@ -434,7 +434,7 @@ const Tasks = () => {
           />
           <div 
             role="listbox"
-            className="fixed z-50 w-[200px] bg-white dark:bg-[#202020] rounded-[6px] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] p-1 overflow-hidden select-none transition-all duration-160 ease-out animate-in fade-in"
+            className="menu-card-surface fixed z-50 bg-white dark:bg-[#202020] border border-[#f0efed] dark:border-[#2c2c2b] shadow-[0_4px_16px_rgba(0,0,0,0.08)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.35)] overflow-hidden select-none transition-all duration-160 ease-out animate-in fade-in"
             style={{
               top: Math.min(boardContextMenu.y, window.innerHeight - 100),
               left: Math.min(boardContextMenu.x, window.innerWidth - 210)
@@ -449,7 +449,7 @@ const Tasks = () => {
                 setBoardContextMenu(null);
                 setBoardModal({ isOpen: true, type: 'rename', board: targetBoard });
               }}
-              className="w-full h-[30px] flex items-center gap-2 px-2 rounded-[4px] text-[14px] leading-[16.8px] font-normal text-[#2c2c2b] dark:text-[#f0efed] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
+              className="menu-card-item w-full flex items-center gap-2 text-[14px] leading-[16.8px] font-normal text-[#2c2c2b] dark:text-[#f0efed] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
             >
               <div className="w-5 h-5 flex items-center justify-center text-[#7d7a75] dark:text-[#a19e99] shrink-0">
                 <HugeiconsIcon icon={Edit03Icon} size={15} className="select-none" />
@@ -465,7 +465,7 @@ const Tasks = () => {
                 setBoardContextMenu(null);
                 setBoardModal({ isOpen: true, type: 'delete', board: targetBoard });
               }}
-              className="w-full h-[30px] flex items-center gap-2 px-2 rounded-[4px] text-[14px] leading-[16.8px] font-normal text-[#eb5757] dark:text-[#ff7b72] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
+              className="menu-card-item w-full flex items-center gap-2 text-[14px] leading-[16.8px] font-normal text-[#eb5757] dark:text-[#ff7b72] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors cursor-pointer"
             >
               <div className="w-5 h-5 flex items-center justify-center text-current shrink-0">
                 <HugeiconsIcon icon={Delete02Icon} size={15} className="select-none" />
