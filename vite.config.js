@@ -50,7 +50,7 @@ export default defineConfig({
           },
           {
             src: '/kagz.png',
-            sizes: '1312x1199',
+            sizes: '1024x1024',
             type: 'image/png',
             purpose: 'any',
           },
