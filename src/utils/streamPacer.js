@@ -15,7 +15,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
   let isAborted = false;
   let resolveDrain = null;
 
-  const FLUSH_INTERVAL_MS = 130;
+  const FLUSH_INTERVAL_MS = 160;
 
   const sliceByWordCap = (buf, maxWords) => {
     let words = 0;

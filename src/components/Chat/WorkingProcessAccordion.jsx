@@ -117,8 +117,8 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
   const lastTargetWidthRef = useRef(0);
   const animControlsRef = useRef(null);
   const layerSeqRef = useRef(1);
-  const [measuredWidth, setMeasuredWidth] = useState(0);
   const [isTruncated, setIsTruncated] = useState(false);
+  const [isPulling, setIsPulling] = useState(false);
   const [layers, setLayers] = useState(() => ({
     current: { id: 0, text: text || '', phaseDelay: '0ms', animateIn: false },
     outgoing: null,
@@ -135,18 +135,19 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
       if (!hasMeasuredRef.current || instant) {
         hasMeasuredRef.current = true;
         lastTargetWidthRef.current = nextWidth;
-        setMeasuredWidth(nextWidth);
         animControlsRef.current?.stop();
         xMV.set(nextWidth);
+        setIsPulling(false);
         return;
       }
       if (nextWidth === lastTargetWidthRef.current) return;
       lastTargetWidthRef.current = nextWidth;
-      setMeasuredWidth(nextWidth);
       animControlsRef.current?.stop();
+      setIsPulling(true);
       animControlsRef.current = animate(xMV, nextWidth, {
-        duration: 0.72,
+        duration: 0.68,
         ease: [0.22, 1, 0.36, 1],
+        onComplete: () => setIsPulling(false),
       });
     };
 
@@ -205,15 +206,20 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
         {text}
       </span>
       <span className="relative inline-block align-middle min-w-0 max-w-full">
-        <span
+        <motion.span
           style={{
-            width: measuredWidth || 'auto',
+            width: xMV,
             ...(isTruncated
               ? {
                   WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
                   maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
                 }
-              : {}),
+              : isPulling
+                ? {
+                    WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%)',
+                    maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%)',
+                  }
+                : {}),
           }}
           className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
         >
@@ -244,7 +250,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
               {layers.current.text}
             </span>
           </span>
-        </span>
+        </motion.span>
         {trailing && (
           <motion.span
             style={{ x: xMV }}
@@ -1054,7 +1060,7 @@ const WorkingProcessAccordion = ({
           <button
             type="button"
             onClick={() => setIsExpanded((prev) => !prev)}
-            className="group/toggle inline-flex items-center text-left text-[14.5px] sm:text-[15px] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
+            className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
             title={isExpanded ? 'Click to collapse' : 'Click to expand'}
           >
             <span className="font-light tracking-[-0.01em]" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
@@ -1199,7 +1205,7 @@ const WorkingProcessAccordion = ({
                 <button
                 type="button"
                 onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
-                className={`group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 ${hasToolsOrSteps ? 'pr-[20px]' : ''} m-0 outline-none text-[#8e8e93] ${
+                className={`group/live inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors bg-transparent border-0 p-0 ${hasToolsOrSteps ? 'pr-[20px]' : ''} m-0 outline-none text-[#8e8e93] ${
                   hasToolsOrSteps ? 'cursor-pointer hover:text-[#d1d1d6]' : 'cursor-default'
                 } select-none max-w-full min-w-0`}
                 title={hasToolsOrSteps ? 'Click to expand' : undefined}
@@ -1207,7 +1213,7 @@ const WorkingProcessAccordion = ({
                 <SmoothActionLabel
                   text={activeLiveLabel}
                   variant="slide"
-                  className="font-light tracking-[-0.01em]"
+                  className="font-light text-[14px] leading-[1.5]"
                   trailing={hasToolsOrSteps ? (
                     <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]">
                       <HugeiconsIcon
@@ -1226,7 +1232,7 @@ const WorkingProcessAccordion = ({
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
-                className="group/toggle inline-flex items-center text-left text-[14.5px] sm:text-[15px] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
+                className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
                 title="Click to collapse"
               >
                 <span className="font-light tracking-[-0.01em]" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>

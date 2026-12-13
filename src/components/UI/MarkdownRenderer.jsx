@@ -479,7 +479,7 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
       const batchCount = state.newNodes.length;
       if (batchCount > 1) {
         for (let i = 1; i < batchCount; i++) {
-          const delayMs = Math.round((i / batchCount) * 120);
+          const delayMs = Math.round((i / batchCount) * 150);
           if (delayMs > 0) {
             state.newNodes[i].properties.style = `animation-delay: ${delayMs}ms`;
           }

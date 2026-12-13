@@ -7,6 +7,7 @@ import React, {
   useMemo,
   useCallback,
 } from "react";
+import { createPortal } from "react-dom";
 import { ChevronRight, ChevronDown, Plus, Brain } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -1814,6 +1815,19 @@ const ChatComposer = React.memo(({
   const [openDirection, setOpenDirection] = useState("down");
   const [previewSide, setPreviewSide] = useState("right");
   const dropdownRef = useRef(null);
+  const mobileSheetRef = useRef(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 768,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   // Advanced Tools (@ Mention) State
   const [activeTool, setActiveTool] = useState(null);
@@ -1909,7 +1923,11 @@ const ChatComposer = React.memo(({
 
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target) &&
+        !mobileSheetRef.current?.contains(e.target)
+      ) {
         setIsDropdownOpen(false);
         setHoveredModel(null);
       }
@@ -2202,91 +2220,181 @@ const ChatComposer = React.memo(({
         <span style={{ fontWeight: 450 }}>{activeModel.label}</span>
       </button>
 
-      <AnimatePresence>
-        {isDropdownOpen && (
-          <motion.div
-            role="listbox"
-            initial={{
-              opacity: 0,
-              y: openDirection === "down" ? -4 : 4,
-              scale: 0.98,
-            }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{
-              opacity: 0,
-              y: openDirection === "down" ? -4 : 4,
-              scale: 0.98,
-            }}
-            transition={{ duration: 0.16, ease: "easeOut" }}
-            onMouseLeave={() => setHoveredModel(null)}
-            className={`absolute right-0 ${
-              openDirection === "down"
-                ? "top-full mt-1.5"
-                : "bottom-full mb-1.5"
-            } w-[315px] max-w-[calc(100vw-32px)] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] shadow-[var(--shadow-menu)] z-50 overflow-visible rounded-[14px] p-1.5 select-none`}
-          >
-            {!isRightPanel &&
-              typeof window !== "undefined" &&
-              window.innerWidth >= 768 &&
-              hoveredModel && (
-                <ModelPreviewCard model={hoveredModel} side={previewSide} />
-              )}
-
-            <div className="flex flex-col gap-0.5">
-              {models.map((model) => {
-                const isActive = selectedModel === model.value;
-
-                return (
-                  <button
-                    key={model.value}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    onMouseEnter={() => {
-                      if (!isRightPanel) setHoveredModel(model);
-                    }}
-                    onClick={() => {
-                      setSelectedModel(model.value);
-                      setIsDropdownOpen(false);
-                      setHoveredModel(null);
-                    }}
-                    className={`flex items-start w-full px-2.5 py-2 rounded-[8px] text-left transition-colors duration-160 cursor-pointer ${
-                      isActive
-                        ? "bg-[var(--ca-selected)] text-[var(--c-text-primary)]"
-                        : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
-                    }`}
-                  >
-                    <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
-                      <img
-                        src="/kagz.png"
-                        alt="kagZ"
-                        className="w-[24px] h-[24px] object-contain select-none"
-                      />
-                    </div>
-                    <div className="flex flex-col ml-1.5 min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span
-                          className={`text-[14.5px] leading-snug ${isActive ? "font-medium text-[var(--c-text-primary)]" : "font-normal text-[var(--c-text-primary)]"}`}
+      {isMobileViewport ? (
+        typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {isDropdownOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className="fixed inset-0 bg-black/55 z-[100000]"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsDropdownOpen(false);
+                    setHoveredModel(null);
+                  }}
+                />
+                <motion.div
+                  ref={mobileSheetRef}
+                  role="listbox"
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.8 }}
+                  className="fixed inset-x-0 bottom-0 w-full rounded-t-[18px] bg-[var(--c-surface-elevated)] border-t border-[var(--c-border-hairline)] pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] px-2 max-h-[75dvh] overflow-y-auto z-[100001] shadow-[0_-12px_36px_rgba(0,0,0,0.35)] select-none"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-2.5 shrink-0" />
+                  <div className="flex flex-col gap-0.5">
+                    {models.map((model) => {
+                      const isActive = selectedModel === model.value;
+                      return (
+                        <button
+                          key={model.value}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => {
+                            setSelectedModel(model.value);
+                            setIsDropdownOpen(false);
+                            setHoveredModel(null);
+                          }}
+                          className={`w-full min-h-[44px] flex items-center justify-between px-3.5 py-2.5 rounded-[10px] text-left active:scale-[0.99] transition-all duration-150 cursor-pointer ${
+                            isActive
+                              ? "bg-[var(--ca-selected)] text-[var(--c-text-primary)]"
+                              : "text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
+                          }`}
                         >
-                          {model.label}
-                        </span>
-                        {model.badge && (
-                          <span className="px-1.5 py-0.5 rounded-[4px] bg-[var(--ca-hover)] text-[10.5px] font-medium text-[var(--c-text-tertiary)]">
-                            {model.badge}
-                          </span>
-                        )}
+                          <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                            <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
+                              <img
+                                src="/kagz.png"
+                                alt="kagZ"
+                                className="w-[22px] h-[22px] object-contain select-none"
+                              />
+                            </div>
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className={`text-[15px] leading-snug ${isActive ? "font-medium" : "font-normal"}`}>
+                                  {model.label}
+                                </span>
+                                {model.badge && (
+                                  <span className="px-1.5 py-0.5 rounded-[4px] bg-[var(--ca-hover)] text-[10.5px] font-medium text-[var(--c-text-tertiary)]">
+                                    {model.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[12.5px] text-[var(--c-text-secondary)] leading-tight mt-0.5">
+                                {model.subtitle}
+                              </span>
+                            </div>
+                          </div>
+                          {isActive && (
+                            <span className="material-symbols-outlined text-[18px] text-[var(--c-brand)] select-none shrink-0 ml-2">
+                              check
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>,
+          document.body,
+        )
+      ) : (
+        <AnimatePresence>
+          {isDropdownOpen && (
+            <motion.div
+              role="listbox"
+              initial={{
+                opacity: 0,
+                y: openDirection === "down" ? -4 : 4,
+                scale: 0.98,
+              }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{
+                opacity: 0,
+                y: openDirection === "down" ? -4 : 4,
+                scale: 0.98,
+              }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+              onMouseLeave={() => setHoveredModel(null)}
+              className={`absolute right-0 ${
+                openDirection === "down"
+                  ? "top-full mt-1.5"
+                  : "bottom-full mb-1.5"
+              } w-[315px] max-w-[calc(100vw-32px)] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] shadow-[var(--shadow-menu)] z-50 overflow-visible rounded-[14px] p-1.5 select-none`}
+            >
+              {!isRightPanel &&
+                typeof window !== "undefined" &&
+                window.innerWidth >= 768 &&
+                hoveredModel && (
+                  <ModelPreviewCard model={hoveredModel} side={previewSide} />
+                )}
+
+              <div className="flex flex-col gap-0.5">
+                {models.map((model) => {
+                  const isActive = selectedModel === model.value;
+
+                  return (
+                    <button
+                      key={model.value}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      onMouseEnter={() => {
+                        if (!isRightPanel) setHoveredModel(model);
+                      }}
+                      onClick={() => {
+                        setSelectedModel(model.value);
+                        setIsDropdownOpen(false);
+                        setHoveredModel(null);
+                      }}
+                      className={`flex items-start w-full px-2.5 py-2 rounded-[8px] text-left transition-colors duration-160 cursor-pointer ${
+                        isActive
+                          ? "bg-[var(--ca-selected)] text-[var(--c-text-primary)]"
+                          : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
+                      }`}
+                    >
+                      <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
+                        <img
+                          src="/kagz.png"
+                          alt="kagZ"
+                          className="w-[24px] h-[24px] object-contain select-none"
+                        />
                       </div>
-                      <span className="text-[12.5px] text-[var(--c-text-tertiary)] leading-tight mt-0.5">
-                        {model.subtitle}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                      <div className="flex flex-col ml-1.5 min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <span
+                            className={`text-[14.5px] leading-snug ${isActive ? "font-medium text-[var(--c-text-primary)]" : "font-normal text-[var(--c-text-primary)]"}`}
+                          >
+                            {model.label}
+                          </span>
+                          {model.badge && (
+                            <span className="px-1.5 py-0.5 rounded-[4px] bg-[var(--ca-hover)] text-[10.5px] font-medium text-[var(--c-text-tertiary)]">
+                              {model.badge}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[12.5px] text-[var(--c-text-tertiary)] leading-tight mt-0.5">
+                          {model.subtitle}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
     </div>
   );
 
