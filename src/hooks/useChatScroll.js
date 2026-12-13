@@ -132,21 +132,26 @@ export function useChatScroll({
         isPinnedToBottomRef.current = true;
         scrollToNewTurn();
       } else if (isStreaming && isPinnedToBottomRef.current && !isTransitioningRef.current) {
-        // Fast, throttled auto-scroll without fighting browser smooth animations
+        // Smooth rAF ease-out follow so burst/paragraph landings glide instead of snapping
         if (scrollRafIdRef.current) {
           cancelAnimationFrame(scrollRafIdRef.current);
         }
 
-        scrollRafIdRef.current = requestAnimationFrame(() => {
+        const stepScroll = () => {
           scrollRafIdRef.current = null;
           if (!container || !isPinnedToBottomRef.current || isTransitioningRef.current) return;
 
-          // Pure scroll metrics: Zero DOM queries & Zero synchronous reflows (no getBoundingClientRect)
           const maxScroll = container.scrollHeight - container.clientHeight;
-          if (maxScroll > container.scrollTop) {
-            container.scrollTop = maxScroll;
+          const delta = maxScroll - container.scrollTop;
+          if (delta <= 0.5) {
+            if (delta > 0) container.scrollTop = maxScroll;
+            return;
           }
-        });
+          container.scrollTop += Math.max(1, delta * 0.22);
+          scrollRafIdRef.current = requestAnimationFrame(stepScroll);
+        };
+
+        scrollRafIdRef.current = requestAnimationFrame(stepScroll);
       }
     }
 

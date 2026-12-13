@@ -110,13 +110,15 @@ const SHIMMER_DURATION_MS = 2400;
  * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
  * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
  */
-export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) => {
+export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trailing = null }) => {
   const measureRef = useRef(null);
-  const widthMV = useMotionValue(0);
+  const xMV = useMotionValue(0);
   const hasMeasuredRef = useRef(false);
   const lastTargetWidthRef = useRef(0);
   const animControlsRef = useRef(null);
   const layerSeqRef = useRef(1);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const [isTruncated, setIsTruncated] = useState(false);
   const [layers, setLayers] = useState(() => ({
     current: { id: 0, text: text || '', phaseDelay: '0ms', animateIn: false },
     outgoing: null,
@@ -129,19 +131,22 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) =>
     const applyTargetWidth = (instant = false) => {
       const measured = el.getBoundingClientRect().width;
       const nextWidth = measured > 0 ? Math.ceil(measured) + 2 : 0;
+      setIsTruncated(el.scrollWidth > measured + 1);
       if (!hasMeasuredRef.current || instant) {
         hasMeasuredRef.current = true;
         lastTargetWidthRef.current = nextWidth;
+        setMeasuredWidth(nextWidth);
         animControlsRef.current?.stop();
-        widthMV.set(nextWidth);
+        xMV.set(nextWidth);
         return;
       }
       if (nextWidth === lastTargetWidthRef.current) return;
       lastTargetWidthRef.current = nextWidth;
+      setMeasuredWidth(nextWidth);
       animControlsRef.current?.stop();
-      animControlsRef.current = animate(widthMV, nextWidth, {
-        duration: 0.15,
-        ease: [0.16, 1, 0.3, 1],
+      animControlsRef.current = animate(xMV, nextWidth, {
+        duration: 0.72,
+        ease: [0.22, 1, 0.36, 1],
       });
     };
 
@@ -153,7 +158,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) =>
       return () => observer.disconnect();
     }
     return undefined;
-  }, [text, widthMV]);
+  }, [text, xMV]);
 
   useEffect(() => () => {
     animControlsRef.current?.stop();
@@ -181,12 +186,12 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) =>
 
     clearOutgoingTimer = setTimeout(() => {
       setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
-    }, variant === 'slide' ? 380 : 260);
+    }, 940);
 
     return () => {
       if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);
     };
-  }, [text]);
+  }, [text, variant]);
 
   if (!text) return null;
 
@@ -195,42 +200,60 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade' }) =>
       <span
         ref={measureRef}
         aria-hidden="true"
-        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden text-ellipsis max-w-[calc(100%-24px)] ${className}`}
+        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden max-w-[calc(100%-44px)] ${className}`}
       >
         {text}
       </span>
-      <motion.span
-        style={{ width: widthMV }}
-        className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
-      >
-        <span aria-hidden="true" className={`invisible inline-block w-0 ${className}`}>
-          {'\u200B'}
-        </span>
-        {layers.outgoing && (
+      <span className="relative inline-block align-middle min-w-0 max-w-full">
+        <span
+          style={{
+            width: measuredWidth || 'auto',
+            ...(isTruncated
+              ? {
+                  WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
+                  maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
+                }
+              : {}),
+          }}
+          className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
+        >
+          <span aria-hidden="true" className={`invisible inline-block w-0 ${className}`}>
+            {'\u200B'}
+          </span>
+          {layers.outgoing && (
+            <span
+              key={`out-${layers.outgoing.id}`}
+              className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
+            >
+              <span
+                style={{ animationDelay: layers.outgoing.phaseDelay }}
+                className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
+              >
+                {layers.outgoing.text}
+              </span>
+            </span>
+          )}
           <span
-            key={`out-${layers.outgoing.id}`}
-            className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
+            key={`in-${layers.current.id}`}
+            className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
           >
             <span
-              style={{ animationDelay: layers.outgoing.phaseDelay }}
-              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-full ${className}`}
+              style={{ animationDelay: layers.current.phaseDelay }}
+              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
             >
-              {layers.outgoing.text}
+              {layers.current.text}
             </span>
           </span>
-        )}
-        <span
-          key={`in-${layers.current.id}`}
-          className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
-        >
-          <span
-            style={{ animationDelay: layers.current.phaseDelay }}
-            className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden text-ellipsis max-w-full ${className}`}
-          >
-            {layers.current.text}
-          </span>
         </span>
-      </motion.span>
+        {trailing && (
+          <motion.span
+            style={{ x: xMV }}
+            className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center pl-1 pointer-events-none will-change-transform"
+          >
+            {trailing}
+          </motion.span>
+        )}
+      </span>
     </>
   );
 };
@@ -976,7 +999,7 @@ const WorkingProcessAccordion = ({
     }
     if (stepHasSources) {
       if (headlineState.stepId === activeStepId && stepHeadlines.length > 0) {
-        return `Reading "${stepHeadlines[headlineState.index % stepHeadlines.length]}"`;
+        return `Reading ${stepHeadlines[headlineState.index % stepHeadlines.length]}`;
       }
       return 'Reading';
     }
@@ -1176,31 +1199,26 @@ const WorkingProcessAccordion = ({
                 <button
                 type="button"
                 onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
-                className={`group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
+                className={`group/live inline-flex items-center text-left text-[14px] sm:text-[14.5px] font-light transition-colors bg-transparent border-0 p-0 ${hasToolsOrSteps ? 'pr-[20px]' : ''} m-0 outline-none text-[#8e8e93] ${
                   hasToolsOrSteps ? 'cursor-pointer hover:text-[#d1d1d6]' : 'cursor-default'
                 } select-none max-w-full min-w-0`}
                 title={hasToolsOrSteps ? 'Click to expand' : undefined}
               >
-                {!hasVisibleContent && (
-                  <span className="inline-flex items-center mr-2 shrink-0">
-                    <SolvingCube triggerKey={activeLiveLabel} />
-                  </span>
-                )}
                 <SmoothActionLabel
                   text={activeLiveLabel}
-                  variant={hasToolsOrSteps ? 'fade' : 'slide'}
+                  variant="slide"
                   className="font-light tracking-[-0.01em]"
+                  trailing={hasToolsOrSteps ? (
+                    <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]">
+                      <HugeiconsIcon
+                        icon={ArrowRight01Icon}
+                        size={14}
+                        strokeWidth={1.8}
+                        className="transition-transform duration-150 ease-out"
+                      />
+                    </span>
+                  ) : null}
                 />
-                {hasToolsOrSteps && (
-                  <span className="inline-flex items-center ml-1 shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]">
-                    <HugeiconsIcon
-                      icon={ArrowRight01Icon}
-                      size={14}
-                      strokeWidth={1.8}
-                      className="transition-transform duration-150 ease-out"
-                    />
-                  </span>
-                )}
               </button>
             </div>
           ) : (

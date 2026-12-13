@@ -1,57 +1,60 @@
 /**
- * Stream Pacer with Word Chunking & Smooth Cadence
+ * Stream Pacer with 90ms Batching & Calm Word Cap
  *
- * Solves streaming lag by batching updates by words rather than single characters,
- * reducing React re-render churn from 60fps down to ~20-22fps while keeping text
- * flowing continuously and naturally.
+ * Batches incoming stream tokens into 90ms windows (~11 renders/sec) with a
+ * calm per-tick word cap so text flows at a steady, readable pace without
+ * stop-and-go pauses or layout jumps.
  */
-
-function sliceWords(str, count) {
-  if (!str) return "";
-
-  // If str has a paragraph break within the first 80 chars, prioritize breaking at the paragraph
-  const paraIdx = str.indexOf("\n\n");
-  if (paraIdx !== -1 && paraIdx <= 80) {
-    return str.slice(0, paraIdx + 2);
-  }
-
-  let wordsFound = 0;
-  let inWhitespace = false;
-  let i = 0;
-
-  for (; i < str.length; i++) {
-    const char = str[i];
-    const isSpace = /\s/.test(char);
-
-    if (isSpace) {
-      if (!inWhitespace) {
-        wordsFound++;
-        inWhitespace = true;
-        if (wordsFound >= count) {
-          while (i + 1 < str.length && /\s/.test(str[i + 1])) {
-            i++;
-          }
-          return str.slice(0, i + 1);
-        }
-      }
-    } else {
-      inWhitespace = false;
-    }
-  }
-
-  return str;
-}
 
 export function createStreamPacer({ onFlush, onComplete }) {
   let queue = "";
   let rafId = null;
   let lastFlushTime = 0;
+  let hasFlushedOnce = false;
   let isDone = false;
   let isAborted = false;
   let resolveDrain = null;
 
-  // 28ms target interval between flushes (~35 flushes/sec) for silky KagZ-like token cadence
-  const FLUSH_INTERVAL_MS = 28;
+  const FLUSH_INTERVAL_MS = 130;
+
+  const sliceByWordCap = (buf, maxWords) => {
+    let words = 0;
+    let inSpace = false;
+    for (let i = 0; i < buf.length; i++) {
+      const isSpace = /\s/.test(buf[i]);
+      if (isSpace) {
+        if (!inSpace) {
+          words++;
+          inSpace = true;
+          if (words >= maxWords) {
+            while (i + 1 < buf.length && /\s/.test(buf[i + 1])) i++;
+            return buf.slice(0, i + 1);
+          }
+        }
+      } else {
+        inSpace = false;
+      }
+    }
+    return buf;
+  };
+
+  const extractBatch = (buf, flushAll) => {
+    if (!buf) return "";
+    if (flushAll && buf.length <= 200) return buf;
+    const maxWords = flushAll
+      ? 12
+      : buf.length > 350
+        ? 8
+        : buf.length > 160
+          ? 5
+          : 3;
+    const sliced = sliceByWordCap(buf, maxWords);
+    if (!flushAll && sliced.length === buf.length) {
+      const lastSpace = buf.search(/\s[^\s]*$/);
+      if (lastSpace > 0) return buf.slice(0, lastSpace + 1);
+    }
+    return sliced;
+  };
 
   const tick = (now) => {
     rafId = null;
@@ -61,31 +64,14 @@ export function createStreamPacer({ onFlush, onComplete }) {
     const elapsed = now - lastFlushTime;
 
     if (queue.length > 0) {
-      const targetInterval = isDone ? 18 : FLUSH_INTERVAL_MS;
+      const targetInterval = isDone ? 55 : FLUSH_INTERVAL_MS;
+      const shouldFlush = !hasFlushedOnce || elapsed >= targetInterval;
 
-      if (elapsed >= targetInterval) {
+      if (shouldFlush) {
         lastFlushTime = now;
+        hasFlushedOnce = true;
 
-        // Keep chunks small (1-2 words) so words overlap smoothly in CSS reveal
-        let wordCount = 1;
-        if (isDone) {
-          wordCount = queue.length > 160 ? 5 : 3;
-        } else if (queue.length > 180) {
-          wordCount = 3;
-        } else if (queue.length > 65) {
-          wordCount = 2;
-        } else {
-          wordCount = 1;
-        }
-
-        // Avoid splitting half-words if queue is still small and server is active
-        const hasWhitespace = /\s/.test(queue);
-        if (!hasWhitespace && !isDone && queue.length < 18 && elapsed < 120) {
-          rafId = requestAnimationFrame(tick);
-          return;
-        }
-
-        const chunk = sliceWords(queue, wordCount);
+        const chunk = extractBatch(queue, isDone);
         if (chunk && chunk.length > 0) {
           queue = queue.slice(chunk.length);
           onFlush?.(chunk);

@@ -1378,10 +1378,17 @@ const RightPanelMessageItem = React.memo(
         <motion.div
           data-role="user"
           data-msg-index={idx}
-          initial={{ opacity: 0, y: 0 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="message-row user group/msg flex flex-col items-end"
+          initial={isLatest ? { opacity: 0, y: 28, scaleX: 0.94, scaleY: 0.88 } : false}
+          animate={{ opacity: 1, y: 0, scaleX: 1, scaleY: 1 }}
+          transition={{
+            type: "spring",
+            stiffness: 360,
+            damping: 20,
+            mass: 0.78,
+            opacity: { duration: 0.16, ease: "easeOut" },
+          }}
+          style={{ transformOrigin: "bottom right" }}
+          className="message-row user group/msg flex flex-col items-end will-change-transform"
         >
           <div className="message-bubble-user">
             {msg.pageContext?.title && (
@@ -1752,6 +1759,7 @@ const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
 
 const ChatComposer = React.memo(({
   textareaRef,
+  handleKeyDown = null,
   handleSend,
   isStreaming,
   dismissedChoiceId,

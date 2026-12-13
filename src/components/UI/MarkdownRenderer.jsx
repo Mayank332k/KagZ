@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -421,7 +421,7 @@ function shouldSkipStreamWrap(node) {
   return false;
 }
 
-function wrapStreamingWordsInHast(node) {
+function wrapStreamingWordsInHast(node, state) {
   if (!node || !Array.isArray(node.children)) return;
   if (node.type === "element" && shouldSkipStreamWrap(node)) return;
 
@@ -443,16 +443,23 @@ function wrapStreamingWordsInHast(node) {
         if (/^\s+$/.test(part)) {
           nextChildren.push({ type: "text", value: part });
         } else {
-          nextChildren.push({
+          const wordIdx = state.index++;
+          const spanNode = {
             type: "element",
             tagName: "span",
-            properties: { className: ["stream-word-in"] },
+            properties: {
+              className: ["stream-word-in"],
+            },
             children: [{ type: "text", value: part }],
-          });
+          };
+          if (wordIdx >= state.prevCount) {
+            state.newNodes.push(spanNode);
+          }
+          nextChildren.push(spanNode);
         }
       }
     } else {
-      wrapStreamingWordsInHast(child);
+      wrapStreamingWordsInHast(child, state);
       nextChildren.push(child);
     }
   }
@@ -460,17 +467,28 @@ function wrapStreamingWordsInHast(node) {
   node.children = nextChildren;
 }
 
-function rehypeStreamingWordReveal() {
-  return (tree) => {
-    wrapStreamingWordsInHast(tree);
+function createStreamingWordRevealPlugin(prevWordCountRef) {
+  return function rehypeStreamingWordReveal() {
+    return (tree) => {
+      const state = {
+        index: 0,
+        prevCount: prevWordCountRef.current,
+        newNodes: [],
+      };
+      wrapStreamingWordsInHast(tree, state);
+      const batchCount = state.newNodes.length;
+      if (batchCount > 1) {
+        for (let i = 1; i < batchCount; i++) {
+          const delayMs = Math.round((i / batchCount) * 120);
+          if (delayMs > 0) {
+            state.newNodes[i].properties.style = `animation-delay: ${delayMs}ms`;
+          }
+        }
+      }
+      prevWordCountRef.current = state.index;
+    };
   };
 }
-
-const streamingRehypePluginsList = [
-  rehypeRaw,
-  rehypeKatex,
-  rehypeStreamingWordReveal,
-];
 
 /**
  * Safely format plain-text keyboard shortcuts outside code blocks into <kbd> badges
@@ -494,43 +512,124 @@ function formatKbdShortcuts(text) {
     .join("");
 }
 
+/**
+ * Split markdown into safe top-level blocks during streaming so completed
+ * paragraphs/code-blocks above are memoized and never re-parsed on every tick.
+ */
+function splitStreamingBlocks(text) {
+  if (!text) return [""];
+  const lines = text.split("\n");
+  const blocks = [];
+  let current = [];
+  let inFence = false;
+  let inMath = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (/^(?:```|~~~)/.test(trimmed)) {
+      inFence = !inFence;
+    } else if (!inFence && /^\$\$/.test(trimmed) && !/\$\$.+\$\$/.test(trimmed)) {
+      inMath = !inMath;
+    }
+
+    current.push(line);
+
+    if (!inFence && !inMath && trimmed === "" && i + 1 < lines.length) {
+      const nextTrimmed = lines[i + 1].trim();
+      const isContinuation =
+        nextTrimmed === "" ||
+        /^(?:[-*+]|\d+\.)\s/.test(nextTrimmed) ||
+        nextTrimmed.startsWith("|") ||
+        nextTrimmed.startsWith(">");
+
+      if (!isContinuation && current.some((l) => l.trim() !== "")) {
+        blocks.push(current.join("\n"));
+        current = [];
+      }
+    }
+  }
+
+  if (current.length > 0) {
+    blocks.push(current.join("\n"));
+  }
+
+  return blocks.length > 0 ? blocks : [text];
+}
+
+const MarkdownBlock = React.memo(({ content, isStreaming }) => {
+  const prevWordCountRef = useRef(0);
+  const streamingPlugins = useMemo(
+    () => [rehypeRaw, rehypeKatex, createStreamingWordRevealPlugin(prevWordCountRef)],
+    [],
+  );
+
+  return (
+    <ReactMarkdown
+      remarkPlugins={remarkPluginsList}
+      rehypePlugins={isStreaming ? streamingPlugins : rehypePluginsList}
+      components={MarkdownComponents}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+});
+
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
   // Pre-process interactive tags & plain keyboard shortcuts
-  const baseContent = content
-    ? formatKbdShortcuts(
-        content
-          .replace(
-            /<interactive_choice>[\s\S]*?(?:<\/interactive_choice>|$)/gi,
-            "",
+  const baseContent = useMemo(
+    () =>
+      content
+        ? formatKbdShortcuts(
+            content
+              .replace(
+                /<interactive_choice>[\s\S]*?(?:<\/interactive_choice>|$)/gi,
+                "",
+              )
+              .replace(
+                /```(?:interactive-choice|interactive_choice)[\s\S]*?(?:```|$)/gi,
+                "",
+              )
+              .replace(
+                /<(?:think|thought)>[\s\S]*?(?:<\/(?:think|thought)>|$)/gi,
+                "",
+              )
+              .replace(/<br\s*\/?>/gi, "  \n"),
           )
-          .replace(
-            /```(?:interactive-choice|interactive_choice)[\s\S]*?(?:```|$)/gi,
-            "",
-          )
-          .replace(
-            /<(?:think|thought)>[\s\S]*?(?:<\/(?:think|thought)>|$)/gi,
-            "",
-          )
-          .replace(/<br\s*\/?>/gi, "  \n"),
-      )
-    : "";
+        : "",
+    [content],
+  );
 
   // Heal incomplete markdown fences/math tags during active streaming
-  const processedContent = isStreaming
-    ? healStreamingMarkdown(baseContent)
-    : baseContent;
+  const processedContent = useMemo(
+    () => (isStreaming ? healStreamingMarkdown(baseContent) : baseContent),
+    [baseContent, isStreaming],
+  );
+
+  const streamingBlocks = useMemo(
+    () => (isStreaming ? splitStreamingBlocks(processedContent) : null),
+    [processedContent, isStreaming],
+  );
+
+  if (isStreaming && streamingBlocks && streamingBlocks.length > 0) {
+    const lastIdx = streamingBlocks.length - 1;
+    return (
+      <div className="markdown-content">
+        {streamingBlocks.map((block, idx) => (
+          <MarkdownBlock
+            key={idx}
+            content={block}
+            isStreaming={idx === lastIdx}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="markdown-content">
-      <ReactMarkdown
-        remarkPlugins={remarkPluginsList}
-        rehypePlugins={
-          isStreaming ? streamingRehypePluginsList : rehypePluginsList
-        }
-        components={MarkdownComponents}
-      >
-        {processedContent}
-      </ReactMarkdown>
+      <MarkdownBlock key={0} content={processedContent} isStreaming={isStreaming} />
     </div>
   );
 };
