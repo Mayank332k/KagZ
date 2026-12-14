@@ -1884,7 +1884,7 @@ const ChatComposer = React.memo(({
     if (query.trim() !== "") return;
     const interval = setInterval(() => {
       setSuggestionIndex((prev) => (prev + 1) % activeSuggestions.length);
-    }, 4500);
+    }, 3200);
     return () => clearInterval(interval);
   }, [query, activeSuggestions.length]);
 
@@ -2704,7 +2704,7 @@ const ChatComposer = React.memo(({
                 <>
                   {/* PC Active Chat Compact Composer */}
                   <div
-                    className="KagZ-composer-box relative flex items-end gap-2 w-full px-3.5 py-2 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                    className="KagZ-composer-box relative flex items-end gap-2 w-full px-3.5 py-[7px] rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
                     onClick={() => textareaRef?.current?.focus()}
                   >
                     <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
@@ -2756,7 +2756,7 @@ const ChatComposer = React.memo(({
               <>
                 {/* Mobile / Right Panel Composer Box */}
                 <div
-                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-3 pb-2 md:pt-2.5 md:pb-1.5 rounded-[22px] md:rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-[10px] pb-2 md:pt-2.5 md:pb-1.5 rounded-[22.5px] md:rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
                   onClick={() => textareaRef?.current?.focus()}
                 >
                   <div className="flex items-start flex-wrap w-full gap-x-1.5">
@@ -2810,7 +2810,7 @@ const ChatComposer = React.memo(({
         /* Regular Composer (New Chat / Empty messages state) */
         <form
           onSubmit={onFormSubmit}
-          className="KagZ-composer-box flex flex-col border rounded-[22px] md:rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3.5 pb-2 md:pt-3 md:pb-2.5 mx-auto"
+          className="KagZ-composer-box flex flex-col border rounded-[22.5px] md:rounded-[15px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2 md:pt-3 md:pb-2.5 mx-auto"
         >
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
@@ -2862,7 +2862,7 @@ const ChatComposer = React.memo(({
             <div
               className={`relative ${activeTool ? "flex-1 min-w-[120px]" : "w-full"}`}
             >
-              {!query && !activeChoicePrompt && !activeTool && (
+              {!isMobileViewport && !query && !activeChoicePrompt && !activeTool && (
                 <div className="absolute top-0 left-0 right-0 pointer-events-none px-1 py-1 text-[15.5px] leading-[1.5] text-[var(--text-muted)] select-none overflow-hidden">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -2936,7 +2936,9 @@ const ChatComposer = React.memo(({
                       ? "Ask anything to research deeply..."
                       : activeTool
                         ? `Ask anything with ${activeTool.label.toLowerCase()}...`
-                        : ""
+                        : isMobileViewport
+                          ? "Ask anything..."
+                          : ""
                 }
                 rows={1}
                 autoFocus
