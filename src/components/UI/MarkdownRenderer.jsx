@@ -380,6 +380,17 @@ const MarkdownComponents = {
     return <pre>{children}</pre>;
   },
   script: () => null,
+  span: ({ node, className, style, children, ...props }) => {
+    const delay = props["data-delay"];
+    const mergedStyle = delay
+      ? { ...style, animationDelay: `${delay}ms` }
+      : style;
+    return (
+      <span className={className} style={mergedStyle} {...props}>
+        {children}
+      </span>
+    );
+  },
 };
 
 const remarkPluginsList = [remarkGfm, remarkMath];
@@ -481,7 +492,7 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
         for (let i = 1; i < batchCount; i++) {
           const delayMs = Math.round((i / batchCount) * 150);
           if (delayMs > 0) {
-            state.newNodes[i].properties.style = `animation-delay: ${delayMs}ms`;
+            state.newNodes[i].properties["data-delay"] = String(delayMs);
           }
         }
       }
@@ -620,7 +631,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
           <MarkdownBlock
             key={idx}
             content={block}
-            isStreaming={idx === lastIdx}
+            isStreaming={idx >= lastIdx - 1}
           />
         ))}
       </div>

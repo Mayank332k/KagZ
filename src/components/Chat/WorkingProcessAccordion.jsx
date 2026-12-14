@@ -940,6 +940,18 @@ const WorkingProcessAccordion = ({
   const stepHasSources = Boolean(runningStep?.hasSources || stepHeadlines.length > 0);
   const [revealedEventStepId, setRevealedEventStepId] = useState(null);
   const [headlineState, setHeadlineState] = useState({ stepId: null, index: 0 });
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 768,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setIsMobileViewport(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   useEffect(() => {
     if (!activeStepId || !runningStep || hasResponseArrived || isExpanded) {
@@ -947,7 +959,7 @@ const WorkingProcessAccordion = ({
     }
 
     if (stepHasSources) {
-      if (stepHeadlines.length === 0) return undefined;
+      if (isMobileViewport || stepHeadlines.length === 0) return undefined;
       let cycleInterval = null;
       const revealTimer = setTimeout(() => {
         setHeadlineState({ stepId: activeStepId, index: 0 });
@@ -1004,7 +1016,7 @@ const WorkingProcessAccordion = ({
       }
     }
     if (stepHasSources) {
-      if (headlineState.stepId === activeStepId && stepHeadlines.length > 0) {
+      if (!isMobileViewport && headlineState.stepId === activeStepId && stepHeadlines.length > 0) {
         return `Reading ${stepHeadlines[headlineState.index % stepHeadlines.length]}`;
       }
       return 'Reading';
@@ -1031,6 +1043,7 @@ const WorkingProcessAccordion = ({
     visibleSteps,
     status,
     stateType,
+    isMobileViewport,
   ]);
 
   // Action text for running tool line when expanded during live execution (Image match!)

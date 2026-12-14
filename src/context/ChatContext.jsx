@@ -48,6 +48,10 @@ export const ChatProvider = ({ children }) => {
   const [contextStatus, setContextStatus] = useState(null);
   const streamingMessageRef = useRef(null);
   const isResponseWritingRef = useRef(false);
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
+  const isStreamingRef = useRef(false);
+  isStreamingRef.current = isStreaming;
 
   const updateStreamingMessage = (updater) => {
     const current = streamingMessageRef.current;
@@ -530,10 +534,14 @@ export const ChatProvider = ({ children }) => {
             break;
           }
 
-          // Stream hit EOF without an explicit 'done' event
+          // Stream hit EOF without an explicit 'done' event: preserve partial text,
+          // surface a clear error + Retry banner instead of silently marking complete.
           if (streamingMessageRef.current?.content?.trim() || pacer.getQueueLength() > 0) {
-            completedSuccessfully = true;
             await pacer.drain();
+            streamError = true;
+            const incompleteMsg = "Connection interrupted — response may be incomplete.";
+            setChatError({ message: incompleteMsg, query: userQuery });
+            showToast(incompleteMsg, "error");
             break;
           }
 
@@ -641,7 +649,8 @@ export const ChatProvider = ({ children }) => {
             }
           }
         } else {
-          setMessages((prev) => [...prev, { ...finalMsg, workingDuration: duration, stoppedByUser }]);
+          const isIncomplete = Boolean(streamError && !completedSuccessfully && !stoppedByUser);
+          setMessages((prev) => [...prev, { ...finalMsg, workingDuration: duration, stoppedByUser, isIncomplete }]);
         }
       }
     }
@@ -656,9 +665,12 @@ export const ChatProvider = ({ children }) => {
     const failedQuery = chatError.query;
     setChatError(null);
 
-    // Clean up trailing unfulfilled user message or empty assistant message so history stays clean
+    // Clean up trailing unfulfilled/incomplete assistant message or user message so history stays clean
     const cleanedMessages = [...messages];
-    if (cleanedMessages.at(-1)?.role === 'assistant' && !cleanedMessages.at(-1).content.trim()) {
+    if (
+      cleanedMessages.at(-1)?.role === 'assistant' &&
+      (!cleanedMessages.at(-1).content.trim() || cleanedMessages.at(-1).isIncomplete)
+    ) {
       cleanedMessages.pop();
     }
     if (cleanedMessages.at(-1)?.role === 'user' && cleanedMessages.at(-1).content === failedQuery) {
@@ -679,6 +691,7 @@ export const ChatProvider = ({ children }) => {
       const res = await chatAPI.getHistory(id);
       if (res.data.success) {
         const msgs = res.data.messages || [];
+        sessionIdRef.current = id;
         startTransition(() => {
           setSessionId(id);
           setMessages(msgs);
@@ -720,11 +733,17 @@ export const ChatProvider = ({ children }) => {
   useEffect(() => {
     const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
     const savedSession = localStorage.getItem('noema-last-chat-session');
-    if (mode === 'resume' && savedSession) {
+    if (mode === 'resume' && savedSession && sessionIdRef.current === savedSession) {
       chatAPI.getHistory(savedSession).then((res) => {
+        if (sessionIdRef.current !== savedSession || isStreamingRef.current) {
+          return;
+        }
         if (res.data?.success && res.data.messages) {
           const nextMsgs = res.data.messages;
           setMessages((prev) => {
+            if (sessionIdRef.current !== savedSession || isStreamingRef.current) {
+              return prev;
+            }
             if (
               prev.length === nextMsgs.length &&
               (prev.length === 0 ||
@@ -774,7 +793,9 @@ export const ChatProvider = ({ children }) => {
     setIsResponseWriting(false);
     isResponseWritingRef.current = false;
     setQuery('');
-    setSessionId(uuidv4());
+    const nextSessionId = uuidv4();
+    sessionIdRef.current = nextSessionId;
+    setSessionId(nextSessionId);
     setNextCursor(null);
     setHasMore(false);
     setChatError(null);

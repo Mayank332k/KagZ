@@ -1,9 +1,8 @@
 /**
- * Stream Pacer with 90ms Batching & Calm Word Cap
+ * Stream Pacer with 160ms Batching
  *
- * Batches incoming stream tokens into 90ms windows (~11 renders/sec) with a
- * calm per-tick word cap so text flows at a steady, readable pace without
- * stop-and-go pauses or layout jumps.
+ * Batches incoming stream tokens into 160ms windows (~6 renders/sec) and
+ * flushes all complete words received in that window together.
  */
 
 export function createStreamPacer({ onFlush, onComplete }) {
@@ -17,43 +16,12 @@ export function createStreamPacer({ onFlush, onComplete }) {
 
   const FLUSH_INTERVAL_MS = 160;
 
-  const sliceByWordCap = (buf, maxWords) => {
-    let words = 0;
-    let inSpace = false;
-    for (let i = 0; i < buf.length; i++) {
-      const isSpace = /\s/.test(buf[i]);
-      if (isSpace) {
-        if (!inSpace) {
-          words++;
-          inSpace = true;
-          if (words >= maxWords) {
-            while (i + 1 < buf.length && /\s/.test(buf[i + 1])) i++;
-            return buf.slice(0, i + 1);
-          }
-        }
-      } else {
-        inSpace = false;
-      }
-    }
-    return buf;
-  };
-
   const extractBatch = (buf, flushAll) => {
     if (!buf) return "";
-    if (flushAll && buf.length <= 200) return buf;
-    const maxWords = flushAll
-      ? 12
-      : buf.length > 350
-        ? 8
-        : buf.length > 160
-          ? 5
-          : 3;
-    const sliced = sliceByWordCap(buf, maxWords);
-    if (!flushAll && sliced.length === buf.length) {
-      const lastSpace = buf.search(/\s[^\s]*$/);
-      if (lastSpace > 0) return buf.slice(0, lastSpace + 1);
-    }
-    return sliced;
+    if (flushAll) return buf;
+    const lastSpace = buf.search(/\s[^\s]*$/);
+    if (lastSpace > 0) return buf.slice(0, lastSpace + 1);
+    return buf;
   };
 
   const tick = (now) => {
@@ -64,8 +32,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
     const elapsed = now - lastFlushTime;
 
     if (queue.length > 0) {
-      const targetInterval = isDone ? 55 : FLUSH_INTERVAL_MS;
-      const shouldFlush = !hasFlushedOnce || elapsed >= targetInterval;
+      const shouldFlush = !hasFlushedOnce || isDone || elapsed >= FLUSH_INTERVAL_MS;
 
       if (shouldFlush) {
         lastFlushTime = now;
