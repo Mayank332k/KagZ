@@ -42,6 +42,7 @@ import DownArrowIcon from "../UI/DownArrowIcon";
 import UpArrowIcon from "../UI/UpArrowIcon";
 import PageIcon from "../UI/PageIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
+import HighThinkingIcon from "../UI/HighThinkingIcon";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
@@ -190,6 +191,18 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
           : `https://${item.url}`;
       window.open(targetUrl, "_blank", "noopener,noreferrer");
       setTimeout(() => setOpeningIndex(null), 150);
+    } else if (
+      item.domain === "memory" ||
+      item.type === "memory" ||
+      item.stateType === "memory"
+    ) {
+      window.dispatchEvent(
+        new CustomEvent("open-settings", { detail: { tab: "ai" } }),
+      );
+      setTimeout(() => {
+        setOpeningIndex(null);
+        onClose();
+      }, 150);
     } else {
       const targetPageId = item.pageId || item._id || item.id;
       if (targetPageId) {
@@ -358,41 +371,44 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
         </div>
       </motion.aside>
 
-      {/* 2. Mobile Optimized Slide-over Drawer (< md, below top header) */}
-      <div className="md:hidden fixed top-[44px] sm:top-[46px] bottom-0 left-0 right-0 z-[160] flex justify-end pointer-events-auto">
+      {/* 2. Mobile Bottom Sheet (< md, matching mobile model selector) */}
+      <div className="md:hidden fixed inset-0 z-[100000] flex flex-col justify-end pointer-events-auto">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
           onClick={onClose}
-          className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-[2px]"
+          className="absolute inset-0 bg-black/55"
         />
 
-        {/* Right Drawer */}
+        {/* Bottom Sheet */}
         <motion.div
-          initial={{ x: "100%" }}
-          animate={{ x: 0 }}
-          exit={{ x: "100%" }}
-          transition={{ type: "spring", damping: 28, stiffness: 320 }}
-          className="relative z-10 w-[85%] max-w-[340px] h-full bg-white dark:bg-[#1a1a1a] border-l border-black/[0.08] dark:border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
+          initial={{ y: "100%" }}
+          animate={{ y: 0 }}
+          exit={{ y: "100%" }}
+          transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.8 }}
+          className="relative z-10 w-full max-h-[75dvh] rounded-t-[18px] bg-[var(--c-surface-elevated)] border-t border-[var(--c-border-hairline)] pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_36px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
         >
+          <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-1.5 shrink-0" />
+
           {/* Header */}
-          <div className="h-[48px] px-4.5 flex items-center justify-between border-b border-black/[0.04] dark:border-white/[0.06] shrink-0">
+          <div className="h-[44px] px-4 flex items-center justify-between border-b border-[var(--c-border-hairline)] shrink-0">
             <span
               style={{
                 fontFamily: '"Kag_Z Sans", sans-serif',
                 fontWeight: 300,
               }}
-              className="text-[14px] font-normal text-[#1a1918] dark:text-[#ededed] tracking-[-0.01em]"
+              className="text-[14.5px] font-normal text-[var(--c-text-primary)] tracking-[-0.01em]"
             >
               Used in this session
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-[6px] text-[#8e8b86] hover:text-[#1a1918] dark:text-[#908e89] dark:hover:text-[#ededed] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="w-8 h-8 flex items-center justify-center rounded-[8px] text-[var(--c-icon-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)] transition-colors cursor-pointer"
               title="Close"
               aria-label="Close"
             >
@@ -401,7 +417,7 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
           </div>
 
           {/* List */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-0.5">
+          <div className="flex-1 overflow-y-auto custom-scrollbar px-2 py-2 space-y-0.5">
             {sources.map(renderItemRow)}
           </div>
         </motion.div>
@@ -1794,7 +1810,8 @@ const ChatComposer = React.memo(({
     if (!el) return;
     const rafId = requestAnimationFrame(() => {
       if (messages.length > 0) {
-        el.style.height = "26px";
+        const baseH = !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768 ? "32px" : "26px";
+        el.style.height = baseH;
         if (query.trim() !== "") {
           el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
         }
@@ -2517,28 +2534,57 @@ const ChatComposer = React.memo(({
             </div>
           )}
 
-          {/* KagZ Composer Box */}
-          <div
-            className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-2.5 pb-1.5 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
-            onClick={() => textareaRef?.current?.focus()}
-          >
-            <div className="flex items-start flex-wrap w-full gap-x-1.5">
-              {activeTool && (
-                <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
-                  {activeTool.icon && (
-                    <HugeiconsIcon
-                      icon={activeTool.icon}
-                      size={15}
-                      strokeWidth={2}
-                      className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
-                    />
-                  )}
-                  <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
-                    {activeTool.label}
-                  </span>
-                </div>
-              )}
+          {(() => {
+            const isPcPill = !isMobileViewport && !isRightPanel;
+            const attachBtn = (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleToggleAttachPage();
+                }}
+                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                  attachedPage
+                    ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
+                    : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                }`}
+                title={
+                  attachedPage
+                    ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)`
+                    : activePage
+                      ? `Add current page: ${activePage.title || "Untitled"}`
+                      : "Add current page"
+                }
+                aria-label="Add current page context"
+              >
+                <Plus size={17} strokeWidth={1.75} className="shrink-0" />
+              </button>
+            );
 
+            const thinkingBtn = (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsThinking(!isThinking);
+                }}
+                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                  isThinking
+                    ? "text-red-500 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/10"
+                    : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                }`}
+                title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
+                aria-label="Toggle Thinking"
+              >
+                {isThinking ? (
+                  <HighThinkingIcon size={17} strokeWidth={1.75} className="shrink-0" />
+                ) : (
+                  <Brain size={17} strokeWidth={1.75} className="shrink-0" />
+                )}
+              </button>
+            );
+
+            const textareaEl = (
               <textarea
                 ref={textareaRef}
                 value={query}
@@ -2590,134 +2636,181 @@ const ChatComposer = React.memo(({
                       ? "Ask anything to research deeply..."
                       : activeTool
                         ? `Ask anything with ${activeTool.label.toLowerCase()}...`
-                        : "Reply"
+                        : "Ask KagZ"
                 }
                 rows={1}
                 autoFocus
-                className="flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 py-0 custom-scrollbar min-h-[26px] max-h-[180px]"
-                style={{ height: "26px" }}
+                className={`flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 custom-scrollbar max-h-[180px] ${
+                  isPcPill ? "py-[4.5px] min-h-[32px]" : "py-0 min-h-[26px]"
+                }`}
+                style={{ height: isPcPill ? "32px" : "26px" }}
               />
-            </div>
+            );
 
-            {/* Bottom Controls inside composer box */}
-            <div className="flex items-center justify-between mt-1 relative">
-              <div className="flex items-center gap-1 -ml-1 z-10">
+            const sendOrStopBtn = isStreaming ? (
+              isResponseWriting ? (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleToggleAttachPage();
+                    stopGeneration();
                   }}
-                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
-                    attachedPage
-                      ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
-                      : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
-                  }`}
-                  title={
-                    attachedPage
-                      ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)`
-                      : activePage
-                        ? `Add current page: ${activePage.title || "Untitled"}`
-                        : "Add current page"
-                  }
-                  aria-label="Add current page context"
+                  className="group/stop relative w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  title="Stop generation"
                 >
-                  <Plus size={17} strokeWidth={1.75} className="shrink-0" />
+                  <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
+                    <span className="quill-writing-animation">
+                      <HugeiconsIcon
+                        icon={QuillWrite01Icon}
+                        size={16}
+                        strokeWidth={1.8}
+                      />
+                    </span>
+                  </span>
+                  <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-0 group-hover/stop:opacity-100 text-gray-900 dark:text-white">
+                    <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
+                  </span>
                 </button>
-
+              ) : (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsThinking(!isThinking);
+                    stopGeneration();
                   }}
-                  className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 ${
-                    isThinking
-                      ? "text-red-500 dark:text-red-400 bg-red-500/10"
-                      : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
-                  }`}
-                  title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
-                  aria-label="Toggle Thinking"
+                  className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  title="Stop generation"
                 >
-                  <Brain size={17} strokeWidth={1.75} className="shrink-0" />
+                  <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
                 </button>
-
-                <ContextUsageRing
-                  contextStatus={contextStatus}
-                  className="w-7 h-7"
+              )
+            ) : (
+              <button
+                type="submit"
+                disabled={!query.trim()}
+                onClick={(e) => e.stopPropagation()}
+                className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
+                title="Send message (Enter)"
+              >
+                <UpArrowIcon
+                  size={18}
+                  className="shrink-0 select-none text-current"
                 />
-              </div>
+              </button>
+            );
 
-              <div className="z-10 flex items-center gap-3 justify-end">
-                {renderModelDropdown(true)}
-
-                {isStreaming ? (
-                  isResponseWriting ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        stopGeneration();
-                      }}
-                      className="group/stop relative w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                      title="Stop generation"
-                    >
-                      <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
-                        <span className="quill-writing-animation">
-                          <HugeiconsIcon
-                            icon={QuillWrite01Icon}
-                            size={16}
-                            strokeWidth={1.8}
-                          />
-                        </span>
-                      </span>
-                      <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-0 group-hover/stop:opacity-100 text-gray-900 dark:text-white">
-                        <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
-                      </span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        stopGeneration();
-                      }}
-                      className="w-[30px] h-[30px] flex items-center justify-center rounded-[8px] text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                      title="Stop generation"
-                    >
-                      <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
-                    </button>
-                  )
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={!query.trim()}
-                    onClick={(e) => e.stopPropagation()}
-                    className="w-[30px] h-[30px] rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer"
-                    title="Send message (Enter)"
+            if (isPcPill) {
+              return (
+                <>
+                  {/* PC Active Chat Compact Composer */}
+                  <div
+                    className="KagZ-composer-box relative flex items-end gap-2 w-full px-3.5 py-2 rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                    onClick={() => textareaRef?.current?.focus()}
                   >
-                    <UpArrowIcon
-                      size={17}
-                      className="shrink-0 select-none text-current"
-                    />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+                    <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
+                      {activeTool && (
+                        <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px]">
+                          {activeTool.icon && (
+                            <HugeiconsIcon
+                              icon={activeTool.icon}
+                              size={15}
+                              strokeWidth={2}
+                              className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                            />
+                          )}
+                          <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
+                            {activeTool.label}
+                          </span>
+                        </div>
+                      )}
+                      {textareaEl}
+                    </div>
 
-          {/* Centered Disclaimer below box */}
-          <div className="flex items-center justify-center mt-1.5 pointer-events-none">
-            <span className="text-[11.5px] text-[#7A7875] select-none text-center hidden sm:block">
-              KagZ is AI and can make mistakes.
-            </span>
-          </div>
+                    <div className="flex items-center shrink-0">
+                      {sendOrStopBtn}
+                    </div>
+                  </div>
+
+                  {/* Footer Controls below PC Composer */}
+                  <div className="relative flex items-center justify-between mt-1.5 px-3">
+                    <div className="flex items-center gap-1">
+                      {attachBtn}
+                      <ContextUsageRing
+                        contextStatus={contextStatus}
+                        className="w-7 h-7"
+                      />
+                    </div>
+                    <span className="absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
+                      KagZ is AI and can make mistakes.
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {thinkingBtn}
+                      {renderModelDropdown(true)}
+                    </div>
+                  </div>
+                </>
+              );
+            }
+
+            return (
+              <>
+                {/* Mobile / Right Panel Composer Box */}
+                <div
+                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-3 pb-2 md:pt-2.5 md:pb-1.5 rounded-[22px] md:rounded-[14.5px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                  onClick={() => textareaRef?.current?.focus()}
+                >
+                  <div className="flex items-start flex-wrap w-full gap-x-1.5">
+                    {activeTool && (
+                      <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
+                        {activeTool.icon && (
+                          <HugeiconsIcon
+                            icon={activeTool.icon}
+                            size={15}
+                            strokeWidth={2}
+                            className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                          />
+                        )}
+                        <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
+                          {activeTool.label}
+                        </span>
+                      </div>
+                    )}
+                    {textareaEl}
+                  </div>
+
+                  {/* Bottom Controls inside composer box */}
+                  <div className="flex items-center justify-between mt-3 md:mt-1 relative">
+                    <div className="flex items-center gap-1 -ml-1 z-10">
+                      {attachBtn}
+                      {thinkingBtn}
+                      <ContextUsageRing
+                        contextStatus={contextStatus}
+                        className="w-8 h-8 md:w-7 md:h-7"
+                      />
+                    </div>
+
+                    <div className="z-10 flex items-center gap-2 -mr-1.5 md:mr-0 md:gap-3 justify-end">
+                      {renderModelDropdown(true)}
+                      {sendOrStopBtn}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Centered Disclaimer below box */}
+                <div className="flex items-center justify-center mt-1.5 pointer-events-none">
+                  <span className="text-[11.5px] text-[#7A7875] select-none text-center hidden sm:block">
+                    KagZ is AI and can make mistakes.
+                  </span>
+                </div>
+              </>
+            );
+          })()}
         </form>
       ) : (
         /* Regular Composer (New Chat / Empty messages state) */
         <form
           onSubmit={onFormSubmit}
-          className="KagZ-composer-box flex flex-col border rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2.5 mx-auto"
+          className="KagZ-composer-box flex flex-col border rounded-[22px] md:rounded-[14.5px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3.5 pb-2 md:pt-3 md:pb-2.5 mx-auto"
         >
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
@@ -2853,7 +2946,7 @@ const ChatComposer = React.memo(({
             </div>
           </div>
 
-          <div className="flex items-center justify-between mt-1.5 pt-0.5 relative">
+          <div className="flex items-center justify-between mt-2.5 md:mt-1.5 pt-0.5 relative">
             {/* Left Controls */}
             <div className="flex items-center gap-1 -ml-1">
               <button
@@ -2892,12 +2985,16 @@ const ChatComposer = React.memo(({
                 title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
                 aria-label="Toggle Thinking"
               >
-                <HugeiconsIcon
-                  icon={isThinking ? LimitationIcon : Brain03Icon}
-                  size={18.5}
-                  strokeWidth={1.8}
-                  className="shrink-0"
-                />
+                {isThinking ? (
+                  <HighThinkingIcon size={18.5} strokeWidth={1.8} className="shrink-0" />
+                ) : (
+                  <HugeiconsIcon
+                    icon={Brain03Icon}
+                    size={18.5}
+                    strokeWidth={1.8}
+                    className="shrink-0"
+                  />
+                )}
               </button>
 
               <ContextUsageRing
@@ -2907,7 +3004,7 @@ const ChatComposer = React.memo(({
             </div>
 
             {/* Right Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 -mr-1.5 md:mr-0 md:gap-2">
               {renderModelDropdown()}
 
               {isStreaming ? (
@@ -2915,7 +3012,7 @@ const ChatComposer = React.memo(({
                   <button
                     type="button"
                     onClick={stopGeneration}
-                    className="group/stop relative w-[38px] h-[38px] rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
+                    className="group/stop relative w-9 h-9 rounded-full md:w-[38px] md:h-[38px] md:rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
                     title="Stop generation"
                   >
                     {/* Normal state: Animated Feather/Quill with writing sway */}
@@ -2939,7 +3036,7 @@ const ChatComposer = React.memo(({
                   <button
                     type="button"
                     onClick={stopGeneration}
-                    className="w-[38px] h-[38px] rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
+                    className="w-9 h-9 rounded-full md:w-[38px] md:h-[38px] md:rounded-[9px] bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 flex items-center justify-center text-gray-900 dark:text-white transition-colors shadow-sm ml-1 cursor-pointer"
                     title="Stop generation"
                   >
                     <div className="w-4 h-4 bg-black dark:bg-white rounded-[3px]" />
@@ -2949,7 +3046,7 @@ const ChatComposer = React.memo(({
                 <button
                   type="submit"
                   disabled={!query.trim()}
-                  className="w-[38px] h-[38px] rounded-[9px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-40 transition-colors shadow-sm ml-1 cursor-pointer"
+                  className="w-9 h-9 rounded-full md:w-[38px] md:h-[38px] md:rounded-[9px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-40 transition-colors shadow-sm ml-1 cursor-pointer"
                 >
                   <UpArrowIcon size={20} className="select-none text-current" />
                 </button>
@@ -3093,6 +3190,47 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const sessionSources = useMemo(() => {
     const list = [];
+    const collectAssistantSources = (m) => {
+      if (!m) return;
+      if (Array.isArray(m.sources)) list.push(...m.sources);
+      if (Array.isArray(m.researchData?.sources))
+        list.push(...m.researchData.sources);
+      if (m.memorySaved && m.memoryFact) {
+        list.push({
+          title: m.memoryFact,
+          domain: "memory",
+          type: "memory",
+        });
+      }
+      if (Array.isArray(m.workingSteps)) {
+        m.workingSteps.forEach((s) => {
+          if (!s) return;
+          if (s.url || s.domain) {
+            list.push({
+              url: s.url,
+              title: s.text || s.query,
+              domain: s.domain,
+            });
+          } else if (
+            s.stateType === "memory" ||
+            s.stateType === "remembering" ||
+            s.tool === "user_memory"
+          ) {
+            const memTitle = (s.text || s.query || "Memory")
+              .replace(/^Updated memory:\s*/i, "")
+              .trim();
+            if (memTitle) {
+              list.push({
+                title: memTitle,
+                domain: "memory",
+                type: "memory",
+              });
+            }
+          }
+        });
+      }
+    };
+
     if (Array.isArray(messages)) {
       messages.forEach((m) => {
         if (m.pageContext?.title) {
@@ -3103,37 +3241,12 @@ const AIChat = ({ isRightPanel = false }) => {
           });
         }
         if (m.role === "assistant") {
-          if (Array.isArray(m.sources)) list.push(...m.sources);
-          if (Array.isArray(m.researchData?.sources))
-            list.push(...m.researchData.sources);
-          if (Array.isArray(m.workingSteps)) {
-            m.workingSteps.forEach((s) => {
-              if (s && (s.url || s.domain))
-                list.push({
-                  url: s.url,
-                  title: s.text || s.query,
-                  domain: s.domain,
-                });
-            });
-          }
+          collectAssistantSources(m);
         }
       });
     }
     if (streamingMessage) {
-      if (Array.isArray(streamingMessage.sources))
-        list.push(...streamingMessage.sources);
-      if (Array.isArray(streamingMessage.researchData?.sources))
-        list.push(...streamingMessage.researchData.sources);
-      if (Array.isArray(streamingMessage.workingSteps)) {
-        streamingMessage.workingSteps.forEach((s) => {
-          if (s && (s.url || s.domain))
-            list.push({
-              url: s.url,
-              title: s.text || s.query,
-              domain: s.domain,
-            });
-        });
-      }
+      collectAssistantSources(streamingMessage);
     }
     const seen = new Set();
     return list
