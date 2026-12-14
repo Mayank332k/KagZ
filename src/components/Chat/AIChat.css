@@ -210,14 +210,12 @@
   right: 0;
   padding: 24px 20px 6px;
   z-index: 40;
-  background: linear-gradient(to top, var(--bg-base) 22%, transparent 100%);
+  background: linear-gradient(to top, var(--bg-base) 65%, transparent 100%);
   pointer-events: none;
 }
 
 .KagZ-composer-box {
-  background-color: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background-color: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.14);
 }
 
@@ -226,7 +224,7 @@
 }
 
 :where(.dark, .dark *) .KagZ-composer-box {
-  background-color: rgba(46, 46, 46, 0.78) !important;
+  background-color: rgb(46, 46, 46) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
