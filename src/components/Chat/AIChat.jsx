@@ -1801,12 +1801,54 @@ const ChatComposer = React.memo(({
     retryLastMessage,
     isResponseWriting,
     contextStatus,
+    sessionId,
   } = useContext(ChatContext);
-  const [query, setQuery] = useState(externalQuery || "");
+  const draftKey =
+    messages.length > 0 && sessionId
+      ? `noema-chat-draft:${sessionId}`
+      : "noema-chat-draft:new";
+
+  const [query, setQuery] = useState(() => {
+    if (externalQuery) return externalQuery;
+    try {
+      return localStorage.getItem(draftKey) || "";
+    } catch {
+      return "";
+    }
+  });
+
+  const prevDraftKeyRef = useRef(draftKey);
+  useEffect(() => {
+    if (prevDraftKeyRef.current !== draftKey) {
+      const prevKey = prevDraftKeyRef.current;
+      prevDraftKeyRef.current = draftKey;
+      if (prevKey !== "noema-chat-draft:new") {
+        try {
+          setQuery(localStorage.getItem(draftKey) || "");
+        } catch {
+          setQuery("");
+        }
+      }
+    }
+  }, [draftKey]);
 
   useEffect(() => {
-    setQuery(externalQuery || "");
+    if (externalQuery) {
+      setQuery(externalQuery);
+    }
   }, [externalQuery]);
+
+  useEffect(() => {
+    try {
+      if (query) {
+        localStorage.setItem(draftKey, query);
+      } else {
+        localStorage.removeItem(draftKey);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [query, draftKey]);
 
   useEffect(() => {
     const el = textareaRef?.current;
@@ -2045,6 +2087,12 @@ const ChatComposer = React.memo(({
 
     handleSend(attachedPage, finalQuery);
     setQuery("");
+    try {
+      localStorage.removeItem(draftKey);
+      localStorage.removeItem("noema-chat-draft:new");
+    } catch {
+      // Ignore storage errors
+    }
     if (setExternalQuery) setExternalQuery("");
     setActiveTool(null);
   };

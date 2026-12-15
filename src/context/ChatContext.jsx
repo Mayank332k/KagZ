@@ -803,6 +803,7 @@ export const ChatProvider = ({ children }) => {
     setContextStatus(null);
     localStorage.removeItem('noema-last-chat-session');
     localStorage.removeItem('noema-last-chat-messages');
+    localStorage.removeItem('noema-chat-draft:new');
   };
 
   const contextValue = useMemo(() => ({

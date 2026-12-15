@@ -541,7 +541,11 @@ function splitStreamingBlocks(text) {
 
     if (/^(?:```|~~~)/.test(trimmed)) {
       inFence = !inFence;
-    } else if (!inFence && /^\$\$/.test(trimmed) && !/\$\$.+\$\$/.test(trimmed)) {
+    } else if (
+      !inFence &&
+      /^\$\$/.test(trimmed) &&
+      !/\$\$.+\$\$/.test(trimmed)
+    ) {
       inMath = !inMath;
     }
 
@@ -572,7 +576,11 @@ function splitStreamingBlocks(text) {
 const MarkdownBlock = React.memo(({ content, isStreaming }) => {
   const prevWordCountRef = useRef(0);
   const streamingPlugins = useMemo(
-    () => [rehypeRaw, rehypeKatex, createStreamingWordRevealPlugin(prevWordCountRef)],
+    () => [
+      rehypeRaw,
+      rehypeKatex,
+      createStreamingWordRevealPlugin(prevWordCountRef),
+    ],
     [],
   );
 
@@ -660,7 +668,11 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
 
   return (
     <div className="markdown-content">
-      <MarkdownBlock key={0} content={processedContent} isStreaming={showStreamReveal} />
+      <MarkdownBlock
+        key={0}
+        content={processedContent}
+        isStreaming={showStreamReveal}
+      />
     </div>
   );
 };
