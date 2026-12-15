@@ -430,10 +430,22 @@ code {
   font-style: normal;
 }
 
-:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content blockquote,
-:root:not([data-font-system]) [data-role="assistant"] .markdown-content blockquote,
-:root[data-font-system="kagz"] [data-role="assistant"] .markdown-content .questionText,
-:root:not([data-font-system]) [data-role="assistant"] .markdown-content .questionText {
+:root[data-font-system="kagz"]
+  [data-role="assistant"]
+  .markdown-content
+  blockquote,
+:root:not([data-font-system])
+  [data-role="assistant"]
+  .markdown-content
+  blockquote,
+:root[data-font-system="kagz"]
+  [data-role="assistant"]
+  .markdown-content
+  .questionText,
+:root:not([data-font-system])
+  [data-role="assistant"]
+  .markdown-content
+  .questionText {
   font-family: var(--font-serif);
   font-weight: 300;
 }
@@ -447,13 +459,13 @@ code {
 /* Streaming-only per-word reveal (pure CSS, zero layout shift, disabled once stream ends) */
 .stream-word-in {
   display: inline;
-  animation: streamWordReveal 0.48s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: streamWordReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes streamWordReveal {
   from {
     opacity: 0;
-    filter: blur(2.5px);
+    filter: blur(2px);
   }
   to {
     opacity: 1;

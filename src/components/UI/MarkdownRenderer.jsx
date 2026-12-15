@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -275,7 +275,7 @@ const MarkdownComponents = {
     </td>
   ),
   strong: ({ children }) => (
-    <strong className="font-semibold text-gray-950 dark:text-white">
+    <strong className="font-[400]">
       {children}
     </strong>
   ),
@@ -490,7 +490,7 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
       const batchCount = state.newNodes.length;
       if (batchCount > 1) {
         for (let i = 1; i < batchCount; i++) {
-          const delayMs = Math.round((i / batchCount) * 150);
+          const delayMs = Math.round((i / batchCount) * 20);
           if (delayMs > 0) {
             state.newNodes[i].properties["data-delay"] = String(delayMs);
           }
@@ -588,6 +588,26 @@ const MarkdownBlock = React.memo(({ content, isStreaming }) => {
 });
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
+  const wasStreamingRef = useRef(isStreaming);
+  const [isSettling, setIsSettling] = useState(false);
+
+  useEffect(() => {
+    if (isStreaming) {
+      wasStreamingRef.current = true;
+      setIsSettling(false);
+      return undefined;
+    }
+    if (wasStreamingRef.current) {
+      wasStreamingRef.current = false;
+      setIsSettling(true);
+      const timer = setTimeout(() => setIsSettling(false), 460);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [isStreaming]);
+
+  const showStreamReveal = isStreaming || isSettling;
+
   // Pre-process interactive tags & plain keyboard shortcuts
   const baseContent = useMemo(
     () =>
@@ -619,11 +639,11 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
   );
 
   const streamingBlocks = useMemo(
-    () => (isStreaming ? splitStreamingBlocks(processedContent) : null),
-    [processedContent, isStreaming],
+    () => (showStreamReveal ? splitStreamingBlocks(processedContent) : null),
+    [processedContent, showStreamReveal],
   );
 
-  if (isStreaming && streamingBlocks && streamingBlocks.length > 0) {
+  if (showStreamReveal && streamingBlocks && streamingBlocks.length > 0) {
     const lastIdx = streamingBlocks.length - 1;
     return (
       <div className="markdown-content">
@@ -640,7 +660,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
 
   return (
     <div className="markdown-content">
-      <MarkdownBlock key={0} content={processedContent} isStreaming={isStreaming} />
+      <MarkdownBlock key={0} content={processedContent} isStreaming={showStreamReveal} />
     </div>
   );
 };

@@ -171,6 +171,7 @@ export const ChatProvider = ({ children }) => {
     ]);
 
     const initialStreamMsg = {
+      clientId: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       role: 'assistant',
       content: '',
       sources: [],

@@ -1,7 +1,7 @@
 /**
- * Stream Pacer with 160ms Batching
+ * Stream Pacer with 70ms Batching
  *
- * Batches incoming stream tokens into 160ms windows (~6 renders/sec) and
+ * Batches incoming stream tokens into 70ms windows (~14 renders/sec) and
  * flushes all complete words received in that window together.
  */
 
@@ -14,7 +14,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
   let isAborted = false;
   let resolveDrain = null;
 
-  const FLUSH_INTERVAL_MS = 160;
+  const FLUSH_INTERVAL_MS = 70;
 
   const extractBatch = (buf, flushAll) => {
     if (!buf) return "";

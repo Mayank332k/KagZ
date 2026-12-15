@@ -569,7 +569,10 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
   })();
 
   return (
-    <div
+    <motion.div
+      initial={isLatest ? { opacity: 0, y: -3, filter: "blur(2px)" } : false}
+      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
       className={`flex items-center gap-1.5 mt-2 select-none transition-opacity duration-200 ${isLatest ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100"}`}
     >
       {/* Copy */}
@@ -690,7 +693,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
           {formattedTime}
         </span>
       )}
-    </div>
+    </motion.div>
   );
 };
 
@@ -3837,6 +3840,7 @@ const AIChat = ({ isRightPanel = false }) => {
                       return (
                         <RightPanelMessageItem
                           key={
+                            msg.clientId ||
                             msg.id ||
                             msg._id ||
                             `${msg.role}-${msg.createdAt || msg.timestamp || idx}`
@@ -3859,7 +3863,7 @@ const AIChat = ({ isRightPanel = false }) => {
                     })}
                     {streamingMessage && (
                       <RightPanelMessageItem
-                        key="active-streaming-message"
+                        key={streamingMessage.clientId || "active-streaming-message"}
                         msg={streamingMessage}
                         idx={messages.length}
                         isLatest={true}
