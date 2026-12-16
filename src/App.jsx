@@ -14,14 +14,12 @@ import { ThemeProvider, useTheme } from 'next-themes';
 
 const loadLogin = () => import('./pages/Login/Login');
 const loadDashboard = () => import('./pages/Dashboard/Dashboard');
-const loadWorkspace = () => import('./pages/Workspace/Workspace');
 const loadTasks = () => import('./pages/Tasks/Tasks');
 const loadNoteEditor = () => import('./components/Editor/NoteEditor');
 const loadAIChat = () => import('./components/Chat/AIChat');
 
 const Login = lazy(loadLogin);
 const Dashboard = lazy(loadDashboard);
-const Workspace = lazy(loadWorkspace);
 const Tasks = lazy(loadTasks);
 const NoteEditor = lazy(loadNoteEditor);
 const AIChat = lazy(loadAIChat);

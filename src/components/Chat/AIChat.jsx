@@ -8,14 +8,13 @@ import React, {
   useCallback,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ChevronDown, Plus, Brain } from "lucide-react";
+import { ChevronDown, Plus, Brain } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Edit03Icon,
   Cancel01Icon,
   Brain03Icon,
   ExpandIcon,
-  LimitationIcon,
   Add01Icon,
   LeftToRightListBulletIcon,
   BookOpen02Icon,
@@ -46,13 +45,9 @@ import HighThinkingIcon from "../UI/HighThinkingIcon";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
-import WorkingProcessAccordion, {
-  formatDuration,
-  PerCharShimmer,
-} from "./WorkingProcessAccordion";
+import WorkingProcessAccordion from "./WorkingProcessAccordion";
 import { parseThoughtAndContent } from "../../utils/thoughtParser";
 import ToolMentionMenu, { AVAILABLE_TOOLS } from "./ToolMentionMenu";
-import MemoryUpdateIcon from "./MemoryUpdateIcon";
 import { CHAT_MODELS } from "../../constants/chatModels";
 import "./AIChat.css";
 
@@ -426,42 +421,6 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
   );
 };
 
-const SourcesPill = ({ sources }) => {
-  const { openSources } = useContext(SourcesSheetContext);
-  if (!sources || sources.length === 0) return null;
-
-  const formattedSources = sources.map(formatSource);
-  const primarySource = formattedSources[0];
-  const primaryLabel =
-    primarySource.domain !== "workspace"
-      ? primarySource.domain
-      : primarySource.title;
-  const extraCount = sources.length - 1;
-
-  return (
-    <div className="relative inline-flex items-center self-start w-fit mt-2 mb-1">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          openSources(formattedSources);
-        }}
-        className="sources-peanut-btn group inline-flex items-center gap-2 h-[34px] px-4 rounded-full bg-[var(--sources-pill-bg)] hover:bg-[var(--sources-pill-hover)] transition-colors focus:outline-none cursor-pointer"
-        title="View sources"
-      >
-        <span className="text-[14px] font-medium text-[var(--sources-pill-text)] group-hover:text-black dark:group-hover:text-white transition-colors truncate max-w-[200px]">
-          {primaryLabel}
-        </span>
-        {extraCount > 0 && (
-          <span className="text-[12.5px] font-semibold text-[var(--sources-pill-count)] group-hover:text-black dark:group-hover:text-white transition-colors">
-            +{extraCount}
-          </span>
-        )}
-      </button>
-    </div>
-  );
-};
-
 const MessageActions = ({ content, timestamp, isLatest, sources }) => {
   const { openSources } = useContext(SourcesSheetContext);
   const {
@@ -697,88 +656,6 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
   );
 };
 
-const StatusScrollReveal = React.memo(({ text }) => {
-  return (
-    <motion.div
-      key={text}
-      initial={{ opacity: 0, y: 3, filter: "blur(3px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={{
-        opacity: 0,
-        y: -3,
-        filter: "blur(3px)",
-        transition: { duration: 0.2, ease: "easeIn" },
-      }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="flex items-center select-none py-0.5"
-    >
-      <span className="shimmer-sentence text-[16px] font-medium leading-none tracking-tight select-none">
-        {text}
-      </span>
-    </motion.div>
-  );
-});
-
-const MIN_STATE_DISPLAY_MS = 2800; // Guaranteed 2.8s per state
-
-const resolveStateType = (type, text) => {
-  if (
-    type === "web_search" ||
-    type === "workspace_search" ||
-    type === "reconnecting" ||
-    type === "task_management" ||
-    type === "manage_tasks" ||
-    type === "remembering" ||
-    type === "memory"
-  ) {
-    return type === "manage_tasks" ? "task_management" : type;
-  }
-  if (!text) return "thinking";
-  const lower = text.toLowerCase();
-  if (
-    lower.includes("remember") ||
-    lower.includes("memory") ||
-    lower.includes("yaad")
-  ) {
-    return "remembering";
-  }
-  if (
-    lower.includes("reconnect") ||
-    lower.includes("trying to reconnect") ||
-    lower.includes("wifi")
-  ) {
-    return "reconnecting";
-  }
-  if (
-    lower.includes("task") ||
-    lower.includes("fetching your task") ||
-    lower.includes("creating task") ||
-    lower.includes("updating task") ||
-    lower.includes("deleting task") ||
-    lower.includes("managing task") ||
-    lower.includes("kanban")
-  ) {
-    return "task_management";
-  }
-  if (
-    lower.includes("file") ||
-    lower.includes("workspace") ||
-    lower.includes("note") ||
-    lower.includes("document")
-  ) {
-    return "workspace_search";
-  }
-  if (
-    lower.includes("web") ||
-    lower.includes("google") ||
-    lower.includes("internet") ||
-    lower.includes("search")
-  ) {
-    return "web_search";
-  }
-  return "thinking";
-};
-
 const UserMessageActions = ({ content, timestamp }) => {
   const { setQuery } = useContext(ChatContext);
   const [copied, setCopied] = useState(false);
@@ -979,80 +856,6 @@ const MessageSkeletonLoader = ({ isRightPanel = false }) => (
   </div>
 );
 
-/**
- * ThoughtHeader
- * Minimal collapsible thought status for pure thinking (non-tool chats).
- * Shows "Thought for {N}s" and expands to display inner thoughts if available.
- */
-const ThoughtHeader = ({
-  duration,
-  startedAt,
-  thoughts = [],
-  isStreaming = false,
-}) => {
-  const [isOpen, setIsOpen] = useState(isStreaming);
-
-  useEffect(() => {
-    if (isStreaming) setIsOpen(true);
-  }, [isStreaming]);
-
-  const [elapsed, setElapsed] = useState(() => {
-    if (duration) return duration;
-    if (startedAt)
-      return Math.max(1, Math.round((Date.now() - startedAt) / 1000));
-    return 1;
-  });
-
-  useEffect(() => {
-    if (!isStreaming) return;
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const start = startedAt || now;
-      setElapsed(Math.max(1, Math.round((now - start) / 1000)));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isStreaming, startedAt]);
-
-  const displaySeconds = duration || elapsed;
-  const hasThoughts = Array.isArray(thoughts) && thoughts.length > 0;
-
-  if (!hasThoughts) return null;
-
-  return (
-    <div
-      className="mb-2 text-[14px] text-neutral-500 dark:text-[#8e8b86] select-none"
-      style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
-    >
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="inline-flex items-center gap-1.5 py-0.5 px-0 text-neutral-500 dark:text-[#8e8b86] hover:text-neutral-800 dark:hover:text-[#f7f6f4] transition-colors border-0 bg-transparent outline-none cursor-pointer"
-        title={isOpen ? "Collapse thoughts" : "Expand thoughts"}
-      >
-        <span
-          className="font-light"
-          style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
-        >
-          Thought for {formatDuration(displaySeconds)}
-        </span>
-        <ChevronRight
-          size={13}
-          className={`transition-transform duration-200 text-neutral-400 dark:text-[#8e8b86] ${isOpen ? "rotate-90" : ""}`}
-        />
-      </button>
-
-      {isOpen && (
-        <div
-          className="mt-1.5 pl-3 border-l-2 border-neutral-300 dark:border-white/15 text-[13.5px] text-neutral-600 dark:text-[#a09d96] font-light leading-relaxed whitespace-pre-wrap"
-          style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}
-        >
-          {thoughts.join("\n\n")}
-        </div>
-      )}
-    </div>
-  );
-};
-
 const ChatMessageItem = React.memo(
   ({
     msg,
@@ -1061,11 +864,6 @@ const ChatMessageItem = React.memo(
     isStreaming,
     isChoiceResolved = false,
     resolvedAnswer = null,
-    onSelectChoice,
-    onSkipChoice,
-    dismissedChoiceId,
-    choiceSelectedIndex,
-    onSelectedIndexChange,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
     const { openSources } = useContext(SourcesSheetContext);
@@ -1130,16 +928,6 @@ const ChatMessageItem = React.memo(
     const displayAnswer = resolvedAnswer
       ? resolvedAnswer.replace(/^Delete task:\s*/i, "")
       : "";
-
-    const promptId =
-      msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
-    const isChoiceActive = Boolean(
-      choiceData &&
-      !isChoiceResolved &&
-      isLatest &&
-      !isStreaming &&
-      dismissedChoiceId !== promptId,
-    );
 
     if (msg.role === "user") {
       const isChoiceResp = Boolean(msg.isChoiceResponse);
@@ -1305,11 +1093,6 @@ const RightPanelMessageItem = React.memo(
     isStreaming,
     isChoiceResolved = false,
     resolvedAnswer = null,
-    onSelectChoice,
-    onSkipChoice,
-    dismissedChoiceId,
-    choiceSelectedIndex,
-    onSelectedIndexChange,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
     const { openSources } = useContext(SourcesSheetContext);
@@ -1374,16 +1157,6 @@ const RightPanelMessageItem = React.memo(
     const displayAnswer = resolvedAnswer
       ? resolvedAnswer.replace(/^Delete task:\s*/i, "")
       : "";
-
-    const promptId =
-      msg.id || msg._id || `${msg.createdAt || msg.timestamp || idx}`;
-    const isChoiceActive = Boolean(
-      choiceData &&
-      !isChoiceResolved &&
-      isLatest &&
-      !isStreaming &&
-      dismissedChoiceId !== promptId,
-    );
 
     if (msg.role === "user") {
       const isChoiceResp = Boolean(msg.isChoiceResponse);

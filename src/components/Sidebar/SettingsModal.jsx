@@ -2,7 +2,7 @@ import { useState, useEffect, useContext, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
-import { SlidersHorizontalIcon, Loading03Icon } from "hugeicons-react";
+import { SlidersHorizontalIcon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TextIcon, Shield01Icon } from "@hugeicons/core-free-icons";
 import { ChatContext } from "../../context/ChatContextDefinition";
@@ -48,32 +48,6 @@ const AI_PERSONA_OPTIONS = [
   },
 ];
 
-const SETTINGS_TAB_TITLES = {
-  preferences: "Account & Preferences",
-  typography: "Typography & Editor",
-  privacy: "Privacy & Data",
-  ai: "KagZ AI",
-};
-
-const MOBILE_SETTINGS_ITEMS = [
-  { label: "Account & Preferences", keywords: "account profile sign in member", tab: "preferences" },
-  { label: "Theme", keywords: "appearance dark light system", tab: "preferences" },
-  { label: "High contrast", keywords: "contrast visibility borders", tab: "preferences" },
-  { label: "On startup & reload", keywords: "resume last chat fresh", tab: "preferences" },
-  { label: "Typography & Editor", keywords: "font typeface text size", tab: "typography" },
-  { label: "Font family", keywords: "inter serif mono typeface", tab: "typography" },
-  { label: "Font size", keywords: "text size interface", tab: "typography" },
-  { label: "Spell check", keywords: "writing assistance browser", tab: "typography" },
-  { label: "Privacy & Data", keywords: "cookies storage cache clear", tab: "privacy" },
-  { label: "Cookie preferences", keywords: "analytics marketing tracking", tab: "privacy" },
-  { label: "Local storage cache", keywords: "storage quota clear local data", tab: "privacy" },
-  { label: "KagZ AI", keywords: "personality tone instructions memory limits", tab: "ai" },
-  { label: "Personality & Tone", keywords: "professional playful concise mentor creative", tab: "ai" },
-  { label: "Custom instructions", keywords: "prompt behaviour format code", tab: "ai" },
-  { label: "Session Continuity", keywords: "resume last start fresh reload", tab: "ai" },
-  { label: "Memory", keywords: "usage remaining words limit", tab: "ai" },
-];
-
 
 const SettingsModal = ({
   isOpen,
@@ -104,7 +78,6 @@ const SettingsModal = ({
   const [showClearDataModal, setShowClearDataModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [settingsTab, setSettingsTab] = useState("preferences");
-  const [settingsMobileView, setSettingsMobileView] = useState("menu");
   const [settingsSearchQuery, setSettingsSearchQuery] = useState("");
   const [cookiePrefs, setCookiePrefs] = useState(() => {
     try {
@@ -129,12 +102,6 @@ const SettingsModal = ({
     () => user?.preferences?.customInstructions || "",
   );
   const [isSavingAiPrefs, setIsSavingAiPrefs] = useState(false);
-
-  useEffect(() => {
-    if (isOpen && isSettingsMobile) {
-      setSettingsMobileView("menu");
-    }
-  }, [isOpen, isSettingsMobile]);
 
   useEffect(() => {
     if (isOpen && settingsTab === "ai") {

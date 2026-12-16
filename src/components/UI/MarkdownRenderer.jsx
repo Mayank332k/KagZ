@@ -247,30 +247,24 @@ const MarkdownComponents = {
     <li className={`leading-[1.65] ${className || ""}`}>{children}</li>
   ),
   table: ({ children }) => (
-    <div className="w-full overflow-x-auto my-3.5 border border-gray-200 dark:border-[#262626] rounded-lg bg-white dark:bg-[#141414] shadow-sm">
-      <table className="w-full text-left border-collapse text-[14px]">
+    <div className="w-full overflow-x-auto my-3.5">
+      <table className="w-full text-left border-separate border-spacing-x-3 border-spacing-y-0 text-[14px]">
         {children}
       </table>
     </div>
   ),
-  thead: ({ children }) => (
-    <thead className="bg-gray-50 dark:bg-white/[0.05] border-b border-gray-200 dark:border-[#262626]">
-      {children}
-    </thead>
+  thead: ({ children }) => <thead>{children}</thead>,
+  tbody: ({ children }) => (
+    <tbody className="[&_tr:last-child_td]:border-b-0">{children}</tbody>
   ),
-  tbody: ({ children }) => <tbody className="divide-y-0">{children}</tbody>,
-  tr: ({ children }) => (
-    <tr className="border-b border-gray-200 dark:border-[#262626] last:border-b-0 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors">
-      {children}
-    </tr>
-  ),
+  tr: ({ children }) => <tr className="transition-colors">{children}</tr>,
   th: ({ children }) => (
-    <th className="px-3.5 py-2 font-semibold text-gray-900 dark:text-white border-r border-gray-200 dark:border-[#262626] last:border-r-0 whitespace-nowrap tracking-tight bg-gray-50/80 dark:bg-white/[0.04]">
+    <th className="py-2.5 px-0 font-normal text-gray-500 dark:text-[#a1a1aa] border-b border-gray-200 dark:border-[#2a2a2a] whitespace-nowrap">
       {children}
     </th>
   ),
   td: ({ children }) => (
-    <td className="px-3.5 py-2 text-gray-700 dark:text-[#d1cfca] border-r border-gray-200 dark:border-[#262626] last:border-r-0 align-middle tabular-nums whitespace-nowrap">
+    <td className="py-3 px-0 text-gray-700 dark:text-[#d4d4d8] first:font-medium first:text-gray-900 dark:first:text-white border-b border-gray-200 dark:border-[#2a2a2a] align-middle tabular-nums whitespace-nowrap">
       {children}
     </td>
   ),
@@ -380,7 +374,7 @@ const MarkdownComponents = {
     return <pre>{children}</pre>;
   },
   script: () => null,
-  span: ({ node, className, style, children, ...props }) => {
+  span: ({ className, style, children, ...props }) => {
     const delay = props["data-delay"];
     const mergedStyle = delay
       ? { ...style, animationDelay: `${delay}ms` }

@@ -53,8 +53,6 @@ const Sidebar = () => {
     sessionId,
     clearChat,
     chatStartupMode,
-    isThinking,
-    setIsThinking,
   } = useContext(ChatContext);
   const {
     workspaceTree,

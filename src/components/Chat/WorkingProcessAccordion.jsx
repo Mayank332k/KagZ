@@ -14,7 +14,6 @@ import {
 } from '@hugeicons/core-free-icons';
 import { getCompactActionLabel } from '../../utils/thoughtParser';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
-import SolvingCube from './SolvingCube';
 
 /**
  * Formats seconds into human-readable duration:
@@ -28,46 +27,6 @@ export function formatDuration(totalSeconds) {
   const remainingSecs = sec % 60;
   return remainingSecs === 0 ? `${mins}m` : `${mins}m ${remainingSecs}s`;
 }
-
-/**
- * Authentic stroke-rounded Thought Bubble Icon in Hugeicons tuple format.
- * Features a cloud-like contour with trailing thought bubbles.
- */
-export const ThoughtBubbleIcon = [
-  [
-    'path',
-    {
-      d: 'M8.5 15.5 C6 15.5 4 13.8 4 11.5 C4 9.5 5.5 7.8 7.5 7.4 C7.4 7.1 7.3 6.8 7.3 6.5 C7.3 4.2 9.5 2.5 12 2.5 C14.3 2.5 16.3 3.9 17 5.6 C17.6 5.2 18.3 5 19 5 C20.9 5 22.5 6.6 22.5 8.5 C22.5 9.1 22.3 9.7 22 10.2 C22.6 11 23 12 23 13 C23 14.9 21.4 16.5 19.5 16.5 C19 16.5 18.5 16.4 18 16.2 C17 17.3 15.5 18 14 18 C12.8 18 11.7 17.5 10.8 16.7 C10.1 17 9.3 17.2 8.5 17.2',
-      stroke: 'currentColor',
-      strokeWidth: '1.5',
-      strokeLinecap: 'round',
-      strokeLinejoin: 'round',
-      key: '0',
-    },
-  ],
-  [
-    'circle',
-    {
-      cx: '7',
-      cy: '19.5',
-      r: '1.3',
-      stroke: 'currentColor',
-      strokeWidth: '1.5',
-      key: '1',
-    },
-  ],
-  [
-    'circle',
-    {
-      cx: '4',
-      cy: '21.5',
-      r: '0.8',
-      stroke: 'currentColor',
-      strokeWidth: '1.5',
-      key: '2',
-    },
-  ],
-];
 
 /**
  * PerCharShimmer: Smooth continuous shimmer sweep with zero glare and clean rest period.
@@ -686,37 +645,6 @@ export function getPhaseToolSummary(tools = [], isLive = false) {
 }
 
 /**
- * Resolves the real-time active action metadata (key, label, icon) while running,
- * or the completed compound summary when finished.
- */
-export function getPhaseActiveToolMeta(phase, isPhaseLive = false) {
-  if (!phase || !phase.tools || phase.tools.length === 0) return null;
-
-  const active = phase.tools[0];
-  const isLive = isPhaseLive || Boolean(active?.isLive || active?.status === 'running');
-
-  if (isLive) {
-    const rawText = active?.runningLabel || active?.text || '';
-    return {
-      key: `live-${phase.id}-${rawText}`,
-      label: rawText.replace(/>\s*$/, '').trim() || 'Working...',
-      icon: null,
-    };
-  }
-
-  // Completed phase: show natural compound summary or completion event
-  const completedLabel = active?.resolvedLabel || active?.completionEvent;
-  const summary = completedLabel || getPhaseToolSummary(phase.tools, false);
-  if (!summary) return null;
-
-  return {
-    key: `completed-${phase.id}-${summary}`,
-    label: summary,
-    icon: null,
-  };
-}
-
-/**
  * WorkingProcessAccordion:
  * Clean, interleaved narrative flow matching the reference design:
  * - Thought paragraphs rendered in serif font (Lora / Georgia), upright regular weight
@@ -735,9 +663,7 @@ const WorkingProcessAccordion = ({
   duration = null,
   startedAt = null,
   hasVisibleContent = false,
-  thoughts = [],
   finalContent = '',
-  onOpenSources = null,
   stoppedByUser = false,
 }) => {
   const [openPhases, setOpenPhases] = useState({});
@@ -812,10 +738,6 @@ const WorkingProcessAccordion = ({
     return list;
   }, [steps, researchData, isStreaming]);
 
-  const hasActiveRunningStep = useMemo(() => {
-    return visibleSteps.some((s) => s?.isLive || s?.status === 'running');
-  }, [visibleSteps]);
-
   // Response has arrived when text content exists or streaming has finished
   const hasResponseArrived = Boolean(
     hasVisibleContent ||
@@ -844,39 +766,6 @@ const WorkingProcessAccordion = ({
         (typeof s?.text === 'string' && /deep\s+research/i.test(s.text))
     );
   }, [stateType, researchData, visibleSteps]);
-
-  // Each tool call creates its own distinct row:
-  // - Shimmers while live with PerCharShimmer
-  // - Resolves on completion to its summary with chevron >
-  const narrativePhases = useMemo(() => {
-    const phases = [];
-
-    visibleSteps.forEach((step, idx) => {
-      if (!step) return;
-      const text = typeof step === 'string' ? step : (step.text || step.runningLabel || '');
-      // Strip any raw monologue / planning fragments
-      if (/^\s*(?:the\s+user|user\s+wants|i\s+need\s+to|let\s+me|things\s+in\s+one\s+turn)\b/i.test(text.trim())) {
-        return;
-      }
-
-      phases.push({
-        id: step.id || `phase-${idx}`,
-        thought: null,
-        tools: [step],
-      });
-    });
-
-    // Fallback: If no phases were formed, but status exists
-    if (phases.length === 0 && status && !/^thinking(\.{1,3})?$/i.test(status.trim())) {
-      phases.push({
-        id: 'phase-status',
-        thought: null,
-        tools: [{ text: status, stateType: stateType || 'action', isLive: isStreaming }],
-      });
-    }
-
-    return phases;
-  }, [visibleSteps, status, stateType, isStreaming]);
 
   const handleStepClick = (e, action) => {
     if (!action) return;
