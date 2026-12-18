@@ -1628,7 +1628,12 @@ const ChatComposer = React.memo(({
     if (!el) return;
     const rafId = requestAnimationFrame(() => {
       if (messages.length > 0) {
-        const baseH = !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768 ? "32px" : "26px";
+        const baseH =
+          !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768
+            ? "32px"
+            : typeof window !== "undefined" && window.innerWidth < 768
+              ? "24px"
+              : "26px";
         el.style.height = baseH;
         if (query.trim() !== "") {
           el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
@@ -2327,8 +2332,8 @@ const ChatComposer = React.memo(({
         )}
       </AnimatePresence>
 
-      {isReplyMode ? (
-        /* Reply Mode (Rounded rectangle matching KagZ when conversation has messages) */
+      {isReplyMode || isMobileViewport ? (
+        /* Reply Mode / Mobile Composer (Rounded rectangle matching KagZ) */
         <form onSubmit={onFormSubmit} className="flex flex-col w-full mx-auto">
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
@@ -2465,9 +2470,15 @@ const ChatComposer = React.memo(({
                 rows={1}
                 autoFocus
                 className={`flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 custom-scrollbar max-h-[180px] ${
-                  isPcPill ? "py-[4.5px] min-h-[32px]" : "py-0 min-h-[26px]"
+                  isPcPill
+                    ? "py-[4.5px] min-h-[32px]"
+                    : isMobileViewport
+                      ? "py-0 min-h-[24px]"
+                      : "py-0 min-h-[26px]"
                 }`}
-                style={{ height: isPcPill ? "32px" : "26px" }}
+                style={{
+                  height: isPcPill ? "32px" : isMobileViewport ? "24px" : "26px",
+                }}
               />
             );
 
@@ -2528,7 +2539,7 @@ const ChatComposer = React.memo(({
                 <>
                   {/* PC Active Chat Compact Composer */}
                   <div
-                    className="KagZ-composer-box relative flex items-end gap-2 w-full px-3.5 py-[7px] rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                    className="KagZ-composer-box relative flex items-end gap-2 w-full pl-3.5 pr-[11.3px] py-[7px] rounded-[14px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
                     onClick={() => textareaRef?.current?.focus()}
                   >
                     <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
@@ -2550,7 +2561,7 @@ const ChatComposer = React.memo(({
                       {textareaEl}
                     </div>
 
-                    <div className="flex items-center shrink-0">
+                    <div className="flex items-center shrink-0 self-center">
                       {sendOrStopBtn}
                     </div>
                   </div>
