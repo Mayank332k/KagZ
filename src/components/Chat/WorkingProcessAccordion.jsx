@@ -359,10 +359,11 @@ function getStepAction(step) {
 /**
  * Domain Favicon with fallback to Globe icon
  */
-const FaviconIcon = ({ domain }) => {
-  const [hasError, setHasError] = useState(false);
+export const FaviconIcon = ({ domain }) => {
+  const [failedDomain, setFailedDomain] = useState(null);
+  const hasError = failedDomain === domain;
 
-  if (!domain || hasError) {
+  if (!domain || domain === 'web' || hasError) {
     return (
       <div className="shrink-0 w-[18px] h-[18px] flex items-center justify-center text-neutral-400 dark:text-[#8e8b86]">
         <HugeiconsIcon icon={Globe02Icon} size={16.5} strokeWidth={1.8} />
@@ -376,7 +377,7 @@ const FaviconIcon = ({ domain }) => {
         src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`}
         alt=""
         className="w-[18px] h-[18px] rounded-[2px] shrink-0 object-contain"
-        onError={() => setHasError(true)}
+        onError={() => setFailedDomain(domain)}
         loading="lazy"
       />
     </div>

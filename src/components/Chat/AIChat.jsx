@@ -16,11 +16,9 @@ import {
   Brain03Icon,
   ExpandIcon,
   Add01Icon,
-  LeftToRightListBulletIcon,
   BookOpen02Icon,
   QuillWrite01Icon,
   Attachment01Icon,
-  Globe02Icon,
 } from "@hugeicons/core-free-icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -37,6 +35,7 @@ import { useKeyboardInset } from "../../hooks/useKeyboardInset";
 import MarkdownRenderer from "../UI/MarkdownRenderer";
 import CopyIcon from "../UI/CopyIcon";
 import NewChatIcon from "../UI/NewChatIcon";
+import SourcesIcon from "../UI/SourcesIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
 import UpArrowIcon from "../UI/UpArrowIcon";
 import PageIcon from "../UI/PageIcon";
@@ -45,7 +44,7 @@ import HighThinkingIcon from "../UI/HighThinkingIcon";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
-import WorkingProcessAccordion from "./WorkingProcessAccordion";
+import WorkingProcessAccordion, { FaviconIcon } from "./WorkingProcessAccordion";
 import { parseThoughtAndContent } from "../../utils/thoughtParser";
 import ToolMentionMenu, { AVAILABLE_TOOLS } from "./ToolMentionMenu";
 import { CHAT_MODELS } from "../../constants/chatModels";
@@ -243,15 +242,8 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
     ) {
       return <PageIcon size={18} className="select-none text-current" />;
     }
-    // Web search: Clean web globe icon
-    return (
-      <HugeiconsIcon
-        icon={Globe02Icon}
-        size={18}
-        strokeWidth={1.8}
-        className="select-none text-current"
-      />
-    );
+    // Web search: Real website favicon with Globe fallback
+    return <FaviconIcon domain={item.domain} />;
   };
 
   const renderItemRow = (item, idx) => {
@@ -3250,8 +3242,7 @@ const AIChat = ({ isRightPanel = false }) => {
                   }
                   aria-label="Toggle sources"
                 >
-                  <HugeiconsIcon
-                    icon={LeftToRightListBulletIcon}
+                  <SourcesIcon
                     size={17}
                     strokeWidth={1.8}
                     className="shrink-0 select-none text-current"
@@ -3543,8 +3534,7 @@ const AIChat = ({ isRightPanel = false }) => {
                 }
                 aria-label="Toggle sources"
               >
-                <HugeiconsIcon
-                  icon={LeftToRightListBulletIcon}
+                <SourcesIcon
                   size={18}
                   strokeWidth={1.8}
                   className="shrink-0 select-none text-current"
