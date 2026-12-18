@@ -3,13 +3,23 @@
 
 export const CHAT_MODELS = [
   {
-    value: 'nvidia/nemotron-3.5-bolt-e4b',
+    value: 'qwen/qwen4-35b-a3b',
     label: 'kagZ lite',
     subtitle: 'Fastest everyday',
     description: 'Fast answers for everyday questions and tasks',
     iconColor: '#38bdf8',
     speed: 5,
     intelligence: 3,
+  },
+  {
+    value: 'openrouter/free',
+    label: 'kagZ flash',
+    subtitle: 'Blazing speed',
+    badge: 'New',
+    description: 'Ultra-fast processing for quick responses',
+    iconColor: '#10b981',
+    speed: 5,
+    intelligence: 4,
   },
   {
     value: 'sarvam-105b-conversations',
@@ -22,42 +32,37 @@ export const CHAT_MODELS = [
   },
   {
     value: 'gemini-3.5-flash-lite',
-    label: 'kagZ pro flash',
-    subtitle: 'Blazing speed & context',
-    badge: 'New',
-    description: 'Ultra-fast processing with massive 1M context window',
-    iconColor: '#10b981',
-    speed: 5,
-    intelligence: 4,
-  },
-  {
-    value: 'nvidia/nemotron-3-ultra-550b-a55b',
     label: 'kagZ max',
     subtitle: 'Most capable',
-    description: 'Maximum capability for your most complex tasks',
+    description: 'Maximum capability with massive 1M context window',
     iconColor: '#f97316',
-    speed: 2,
+    speed: 3,
     intelligence: 5,
   },
 ];
 
-const DEFAULT_CHAT_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_CHAT_MODEL = 'openrouter/free';
 
 // Older clients may still have one of these IDs cached in localStorage.
 const LEGACY_MODEL_ALIASES = {
-  'meta/llama-3.2-11b-vision-instruct': 'nvidia/nemotron-3.5-bolt-e4b',
+  'meta/llama-3.2-11b-vision-instruct': 'qwen/qwen4-35b-a3b',
+  'nvidia/nemotron-3.5-bolt-e4b': 'qwen/qwen4-35b-a3b',
+  'kag-lite': 'qwen/qwen4-35b-a3b',
+  'kagz-lite': 'qwen/qwen4-35b-a3b',
   'nvidia/nemotron-3-super-120b-a12b': 'sarvam-105b-conversations',
   'sarvam-105b': 'sarvam-105b-conversations',
+  'kag-pro': 'sarvam-105b-conversations',
+  'kagz-pro': 'sarvam-105b-conversations',
+  'kagz-flash': 'openrouter/free',
+  'kagz-pro-flash': 'openrouter/free',
+  'kag-pro-flash': 'openrouter/free',
+  'kag-flash': 'openrouter/free',
+  'nvidia/nemotron-3-ultra-550b-a55b': 'gemini-3.5-flash-lite',
   'gemini-3.5-flash': 'gemini-3.5-flash-lite',
   'gemini-flash': 'gemini-3.5-flash-lite',
-  'kagz-flash': 'gemini-3.5-flash-lite',
-  'kagz-pro-flash': 'gemini-3.5-flash-lite',
-  'kag-lite': 'nvidia/nemotron-3.5-bolt-e4b',
-  'kag-pro': 'sarvam-105b-conversations',
-  'kag-pro-flash': 'gemini-3.5-flash-lite',
-  'kag-max': 'nvidia/nemotron-3-ultra-550b-a55b',
-  max: 'nvidia/nemotron-3-ultra-550b-a55b',
-  'kagz-max': 'nvidia/nemotron-3-ultra-550b-a55b',
+  'kag-max': 'gemini-3.5-flash-lite',
+  max: 'gemini-3.5-flash-lite',
+  'kagz-max': 'gemini-3.5-flash-lite',
 };
 
 export function normalizeChatModel(value) {
