@@ -1,11 +1,12 @@
-import { useState, useRef, useContext, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useContext, useEffect, Suspense } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Sidebar from '../../components/Sidebar/Sidebar';
 import { ChatContext } from '../../context/ChatContextDefinition';
 import { motion, AnimatePresence } from 'framer-motion';
 import ChatBubbleIcon from '../../components/UI/ChatBubbleIcon';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
-const AIChat = lazy(() => import('../../components/Chat/AIChat'));
+const AIChat = lazyWithRetry(() => import('../../components/Chat/AIChat'));
 
 const Dashboard = () => {
   const location = useLocation();

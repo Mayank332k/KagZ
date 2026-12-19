@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
-import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
+import { Suspense, useEffect } from 'react';
+import { createBrowserRouter, RouterProvider, Navigate, useRouteError } from 'react-router-dom';
+import { lazyWithRetry, isChunkLoadError, reloadOnceOnChunkError } from './utils/lazyWithRetry';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext';
 import { ChatProvider } from './context/ChatContext';
@@ -18,11 +19,11 @@ const loadTasks = () => import('./pages/Tasks/Tasks');
 const loadNoteEditor = () => import('./components/Editor/NoteEditor');
 const loadAIChat = () => import('./components/Chat/AIChat');
 
-const Login = lazy(loadLogin);
-const Dashboard = lazy(loadDashboard);
-const Tasks = lazy(loadTasks);
-const NoteEditor = lazy(loadNoteEditor);
-const AIChat = lazy(loadAIChat);
+const Login = lazyWithRetry(loadLogin);
+const Dashboard = lazyWithRetry(loadDashboard);
+const Tasks = lazyWithRetry(loadTasks);
+const NoteEditor = lazyWithRetry(loadNoteEditor);
+const AIChat = lazyWithRetry(loadAIChat);
 
 // Preload dashboard and the user's likely first route in parallel with /auth/me
 if (typeof window !== 'undefined' && localStorage.getItem('noema-token')) {
@@ -46,6 +47,35 @@ const ContentLoader = () => (
   </div>
 );
 
+const RouteErrorFallback = () => {
+  const error = useRouteError();
+  const chunkErr = isChunkLoadError(error);
+
+  return (
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-6 text-center bg-[var(--c-surface)] text-[var(--c-text-primary)]">
+      <p className="text-[15px] font-medium mb-1.5">
+        {chunkErr ? 'A new update is available' : 'Something went wrong'}
+      </p>
+      <p className="text-[13px] text-[var(--c-text-secondary)] mb-4 max-w-sm">
+        {chunkErr
+          ? 'Please reload to load the latest version of KagZ.'
+          : 'An unexpected error occurred while loading this view.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          if (!reloadOnceOnChunkError()) {
+            window.location.reload();
+          }
+        }}
+        className="px-4 py-2 rounded-lg text-[13px] font-medium bg-black text-white dark:bg-white dark:text-black hover:opacity-90 transition-opacity cursor-pointer"
+      >
+        Reload page
+      </button>
+    </div>
+  );
+};
+
 const DashboardIndex = () => {
   const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
   if (mode === 'resume') {
@@ -60,6 +90,7 @@ const DashboardIndex = () => {
 const router = createBrowserRouter([
   {
     path: "/login",
+    errorElement: <RouteErrorFallback />,
     element: (
       <Suspense fallback={<RouteLoader />}>
         <Login />
@@ -68,6 +99,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/dashboard",
+    errorElement: <RouteErrorFallback />,
     element: (
       <ProtectedRoute>
         <Suspense fallback={<RouteLoader />}>

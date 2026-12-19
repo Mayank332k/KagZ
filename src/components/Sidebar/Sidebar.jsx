@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useContext, useCallback, lazy, Suspense, startTransition } from "react";
+import { useState, useEffect, useRef, useContext, useCallback, Suspense, startTransition } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { EditorContext } from "../../context/EditorContext";
@@ -31,8 +31,9 @@ import {
 import { useToast } from "../../context/ToastContext";
 import useSectionLoader from "../../hooks/useSectionLoader";
 import SectionErrorState from "../UI/SectionErrorState";
+import { lazyWithRetry } from "../../utils/lazyWithRetry";
 
-const SettingsModal = lazy(() => import("./SettingsModal"));
+const SettingsModal = lazyWithRetry(() => import("./SettingsModal"));
 
 const SidebarSkeletonItem = () => (
   <div className="flex items-center w-full py-1.5 px-3 mb-0.5 animate-pulse">

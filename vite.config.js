@@ -67,7 +67,7 @@ export default defineConfig({
         globIgnores: ['**/KaTeX_*.woff', '**/KaTeX_*.ttf', '**/img-*.png'],
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/assets\//],
       },
     }),
   ],
