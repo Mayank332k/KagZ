@@ -69,7 +69,7 @@ const SHIMMER_DURATION_MS = 2400;
  * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
  * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
  */
-export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trailing = null }) => {
+export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trailing = null, shimmer = true }) => {
   const measureRef = useRef(null);
   const xMV = useMotionValue(0);
   const hasMeasuredRef = useRef(false);
@@ -77,7 +77,6 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
   const animControlsRef = useRef(null);
   const layerSeqRef = useRef(1);
   const [isTruncated, setIsTruncated] = useState(false);
-  const [isPulling, setIsPulling] = useState(false);
   const [layers, setLayers] = useState(() => ({
     current: { id: 0, text: text || '', phaseDelay: '0ms', animateIn: false },
     outgoing: null,
@@ -96,17 +95,14 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
         lastTargetWidthRef.current = nextWidth;
         animControlsRef.current?.stop();
         xMV.set(nextWidth);
-        setIsPulling(false);
         return;
       }
       if (nextWidth === lastTargetWidthRef.current) return;
       lastTargetWidthRef.current = nextWidth;
       animControlsRef.current?.stop();
-      setIsPulling(true);
       animControlsRef.current = animate(xMV, nextWidth, {
-        duration: 0.68,
-        ease: [0.22, 1, 0.36, 1],
-        onComplete: () => setIsPulling(false),
+        duration: 0.16,
+        ease: [0.2, 0, 0, 1],
       });
     };
 
@@ -173,12 +169,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
                   WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
                   maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
                 }
-              : isPulling
-                ? {
-                    WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%)',
-                    maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 14px), transparent 100%)',
-                  }
-                : {}),
+              : {}),
           }}
           className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
         >
@@ -191,8 +182,8 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
               className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
             >
               <span
-                style={{ animationDelay: layers.outgoing.phaseDelay }}
-                className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
+                style={shimmer ? { animationDelay: layers.outgoing.phaseDelay } : undefined}
+                className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
               >
                 {layers.outgoing.text}
               </span>
@@ -203,8 +194,8 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
             className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
           >
             <span
-              style={{ animationDelay: layers.current.phaseDelay }}
-              className={`text-shimmer-continuous select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
+              style={shimmer ? { animationDelay: layers.current.phaseDelay } : undefined}
+              className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
             >
               {layers.current.text}
             </span>
@@ -956,30 +947,64 @@ const WorkingProcessAccordion = ({
     return null;
   }, [runningStep, activeLiveEvent]);
 
+  const collapsedLabel = hasResponseArrived
+    ? stoppedByUser
+      ? "You stopped KagZ's response"
+      : isResearch
+        ? `Researched for ${formatDuration(displaySeconds)}`
+        : `Worked for ${formatDuration(displaySeconds)}`
+    : activeLiveLabel;
+
+  const canExpand = hasResponseArrived || hasToolsOrSteps;
+
   return (
-    <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
-      {hasResponseArrived ? (
+    <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
+      {!isExpanded ? (
+        <div className="relative w-full min-h-[26px] flex items-center max-w-full">
+          <button
+            type="button"
+            onClick={canExpand ? () => setIsExpanded(true) : undefined}
+            className={`group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors bg-transparent border-0 p-0 pr-[20px] m-0 outline-none text-[#8e8e93] ${
+              canExpand
+                ? 'cursor-pointer hover:text-[#5a5a5e] dark:hover:text-[#d1d1d6]'
+                : 'cursor-default'
+            } select-none max-w-full min-w-0`}
+            title={canExpand ? 'Click to expand' : undefined}
+          >
+            <SmoothActionLabel
+              text={collapsedLabel}
+              variant="slide"
+              shimmer={!hasResponseArrived}
+              className="font-light text-[14px] leading-[1.5] tracking-[-0.01em]"
+              trailing={
+                <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
+                  <HugeiconsIcon
+                    icon={ArrowRight01Icon}
+                    size={14}
+                    strokeWidth={1.8}
+                    className="transition-transform duration-150 ease-out"
+                  />
+                </span>
+              }
+            />
+          </button>
+        </div>
+      ) : hasResponseArrived ? (
         <div className="w-full">
           <button
             type="button"
-            onClick={() => setIsExpanded((prev) => !prev)}
+            onClick={() => setIsExpanded(false)}
             className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
-            title={isExpanded ? 'Click to collapse' : 'Click to expand'}
+            title="Click to collapse"
           >
-            <span className="font-light tracking-[-0.01em]" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
-              {stoppedByUser
-                ? "You stopped KagZ's response"
-                : isResearch
-                ? `Researched for ${formatDuration(displaySeconds)}`
-                : `Worked for ${formatDuration(displaySeconds)}`}
+            <span className="font-light tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
+              {collapsedLabel}
             </span>
             <HugeiconsIcon
               icon={ArrowRight01Icon}
               size={14}
               strokeWidth={1.8}
-              className={`ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:text-[#8e8e93] dark:group-hover/toggle:text-[#d1d1d6] transition-transform duration-150 ease-out ${
-                isExpanded ? 'rotate-90' : ''
-              }`}
+              className="ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:text-[#8e8e93] dark:group-hover/toggle:text-[#d1d1d6] rotate-90 transition-transform duration-150 ease-out"
             />
           </button>
 
@@ -1023,7 +1048,7 @@ const WorkingProcessAccordion = ({
                     <div key={step.id || idx} className="flex flex-col gap-1.5 text-left select-text">
                       {/* 1. Human Event Narration (Serif, upright regular, off-white #ededed) */}
                       <div
-                        style={{ fontFamily: 'var(--font-quote)' }}
+                        style={{ fontFamily: 'var(--font-thinking)' }}
                         className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                       >
                         {eventText}
@@ -1101,44 +1126,16 @@ const WorkingProcessAccordion = ({
           </AnimatePresence>
         </div>
       ) : (
-        /* Live execution: Collapsed shows single line with smooth fade + chevron gliding on length changes; Expanded opens with shimmer shifted to tool line (Image match!) */
+        /* Live execution expanded view */
         <div className="w-full select-none text-left">
-          {!isExpanded ? (
-            <div className="relative w-full min-h-[26px] flex items-center max-w-full">
-                <button
-                type="button"
-                onClick={hasToolsOrSteps ? () => setIsExpanded(true) : undefined}
-                className={`group/live inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors bg-transparent border-0 p-0 ${hasToolsOrSteps ? 'pr-[20px]' : ''} m-0 outline-none text-[#8e8e93] ${
-                  hasToolsOrSteps ? 'cursor-pointer hover:text-[#d1d1d6]' : 'cursor-default'
-                } select-none max-w-full min-w-0`}
-                title={hasToolsOrSteps ? 'Click to expand' : undefined}
-              >
-                <SmoothActionLabel
-                  text={activeLiveLabel}
-                  variant="slide"
-                  className="font-light text-[14px] leading-[1.5]"
-                  trailing={hasToolsOrSteps ? (
-                    <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/live:text-[#d1d1d6]">
-                      <HugeiconsIcon
-                        icon={ArrowRight01Icon}
-                        size={14}
-                        strokeWidth={1.8}
-                        className="transition-transform duration-150 ease-out"
-                      />
-                    </span>
-                  ) : null}
-                />
-              </button>
-            </div>
-          ) : (
-            <div className="w-full">
+          <div className="w-full">
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
                 className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
                 title="Click to collapse"
               >
-                <span className="font-light tracking-[-0.01em]" style={{ fontFamily: '"Kag_Z Sans", sans-serif', fontWeight: 300 }}>
+                <span className="font-light tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
                   {isResearch ? `Researched for ${formatDuration(elapsed)}` : `Worked for ${formatDuration(elapsed)}`}
                 </span>
                 <HugeiconsIcon
@@ -1162,7 +1159,7 @@ const WorkingProcessAccordion = ({
                   return (
                     <div key={step.id || idx} className="flex flex-col gap-1.5 text-left select-text">
                       <div
-                        style={{ fontFamily: 'var(--font-quote)' }}
+                        style={{ fontFamily: 'var(--font-thinking)' }}
                         className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                       >
                         {eventText}
@@ -1235,7 +1232,7 @@ const WorkingProcessAccordion = ({
                 <div className="flex flex-col gap-1.5 text-left select-text">
                   {/* Line 1: Human Event Narration (Serif, upright regular, #ededed) */}
                   <div
-                    style={{ fontFamily: 'var(--font-quote)' }}
+                    style={{ fontFamily: 'var(--font-thinking)' }}
                     className="text-[15px] sm:text-[15.5px] leading-relaxed text-[#1a1918] dark:text-[#edece8] select-text"
                   >
                     {activeLiveEvent}
@@ -1256,7 +1253,6 @@ const WorkingProcessAccordion = ({
                 </div>
               </div>
             </div>
-          )}
         </div>
       )}
     </div>

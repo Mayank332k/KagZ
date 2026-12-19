@@ -521,8 +521,8 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
 
   return (
     <motion.div
-      initial={isLatest ? { opacity: 0, y: -3, filter: "blur(2px)" } : false}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={isLatest ? { opacity: 0, y: -3 } : false}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
       className={`flex items-center gap-1.5 mt-2 select-none transition-opacity duration-200 ${isLatest ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100"}`}
     >
@@ -848,6 +848,28 @@ const MessageSkeletonLoader = ({ isRightPanel = false }) => (
   </div>
 );
 
+function useStreamFooterReady(isActiveStreaming) {
+  const wasStreamingRef = useRef(isActiveStreaming);
+  const [settledAfterStream, setSettledAfterStream] = useState(
+    () => !isActiveStreaming,
+  );
+
+  useEffect(() => {
+    if (isActiveStreaming) {
+      wasStreamingRef.current = true;
+      return undefined;
+    }
+    if (wasStreamingRef.current) {
+      wasStreamingRef.current = false;
+      const timer = setTimeout(() => setSettledAfterStream(true), 300);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [isActiveStreaming]);
+
+  return !isActiveStreaming && settledAfterStream;
+}
+
 const ChatMessageItem = React.memo(
   ({
     msg,
@@ -858,6 +880,7 @@ const ChatMessageItem = React.memo(
     resolvedAnswer = null,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
+    const isFooterReady = useStreamFooterReady(isLatestStreaming);
     const { openSources } = useContext(SourcesSheetContext);
 
     const { thoughts, finalContent, isThinkingTagActive } = useMemo(() => {
@@ -1063,7 +1086,7 @@ const ChatMessageItem = React.memo(
             </div>
           )}
 
-          {finalContent && !isLatestStreaming && (
+          {finalContent && isFooterReady && (
             <MessageActions
               content={finalContent || msg.content}
               timestamp={msg.createdAt || msg.timestamp}
@@ -1087,6 +1110,7 @@ const RightPanelMessageItem = React.memo(
     resolvedAnswer = null,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
+    const isFooterReady = useStreamFooterReady(isLatestStreaming);
     const { openSources } = useContext(SourcesSheetContext);
 
     const { thoughts, finalContent, isThinkingTagActive } = useMemo(() => {
@@ -1299,7 +1323,7 @@ const RightPanelMessageItem = React.memo(
             </div>
           )}
 
-          {finalContent && !isLatestStreaming && (
+          {finalContent && isFooterReady && (
             <MessageActions
               content={finalContent || msg.content}
               timestamp={msg.createdAt || msg.timestamp}

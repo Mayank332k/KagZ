@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect, useCallback } from 'react';
+import { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 
 /**
  * Custom hook to manage chat scroll behavior with high discipline:
@@ -117,6 +117,50 @@ export function useChatScroll({
     }
   }, [chatScrollRef, isRightPanel]);
 
+  const easeScrollToBottom = useCallback(() => {
+    const container = chatScrollRef.current;
+    if (!container || !isPinnedToBottomRef.current || isTransitioningRef.current) return;
+
+    if (scrollRafIdRef.current) {
+      cancelAnimationFrame(scrollRafIdRef.current);
+    }
+
+    const stepScroll = () => {
+      scrollRafIdRef.current = null;
+      if (!container || !isPinnedToBottomRef.current || isTransitioningRef.current) return;
+
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      const delta = maxScroll - container.scrollTop;
+      if (delta <= 0.5) {
+        if (delta > 0) container.scrollTop = maxScroll;
+        return;
+      }
+      container.scrollTop += Math.max(1, delta * 0.22);
+      scrollRafIdRef.current = requestAnimationFrame(stepScroll);
+    };
+
+    scrollRafIdRef.current = requestAnimationFrame(stepScroll);
+  }, [chatScrollRef]);
+
+  // Follow content height growth (e.g., post-stream footer entry) when pinned to bottom
+  useEffect(() => {
+    const container = chatScrollRef.current;
+    const contentEl = container?.firstElementChild;
+    if (!contentEl || typeof ResizeObserver === 'undefined') return undefined;
+
+    let lastHeight = contentEl.getBoundingClientRect().height;
+    const observer = new ResizeObserver((entries) => {
+      const nextHeight = entries[0]?.contentRect?.height ?? lastHeight;
+      if (nextHeight > lastHeight + 1 && isPinnedToBottomRef.current && !isTransitioningRef.current) {
+        easeScrollToBottom();
+      }
+      lastHeight = nextHeight;
+    });
+
+    observer.observe(contentEl);
+    return () => observer.disconnect();
+  }, [chatScrollRef, easeScrollToBottom]);
+
   useLayoutEffect(() => {
     const container = chatScrollRef.current;
     if (!container) return;
@@ -132,26 +176,7 @@ export function useChatScroll({
         isPinnedToBottomRef.current = true;
         scrollToNewTurn();
       } else if (isStreaming && isPinnedToBottomRef.current && !isTransitioningRef.current) {
-        // Smooth rAF ease-out follow so burst/paragraph landings glide instead of snapping
-        if (scrollRafIdRef.current) {
-          cancelAnimationFrame(scrollRafIdRef.current);
-        }
-
-        const stepScroll = () => {
-          scrollRafIdRef.current = null;
-          if (!container || !isPinnedToBottomRef.current || isTransitioningRef.current) return;
-
-          const maxScroll = container.scrollHeight - container.clientHeight;
-          const delta = maxScroll - container.scrollTop;
-          if (delta <= 0.5) {
-            if (delta > 0) container.scrollTop = maxScroll;
-            return;
-          }
-          container.scrollTop += Math.max(1, delta * 0.22);
-          scrollRafIdRef.current = requestAnimationFrame(stepScroll);
-        };
-
-        scrollRafIdRef.current = requestAnimationFrame(stepScroll);
+        easeScrollToBottom();
       }
     }
 
@@ -173,6 +198,7 @@ export function useChatScroll({
     streamingMessage?.workingSteps?.length,
     isRightPanel,
     scrollToNewTurn,
+    easeScrollToBottom,
     chatScrollRef,
   ]);
 

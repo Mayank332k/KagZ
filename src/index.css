@@ -57,6 +57,14 @@
 }
 
 @font-face {
+  font-family: 'Kag_Z Mobile';
+  src: url('/fonts/kag-z.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Kag_Z Sans Fallback';
   src: local('Arial');
   ascent-override: 92.99%;
@@ -142,6 +150,7 @@
   --font-serif: "Kag_Z Serif", "Kag_Z Serif Fallback", "Times New Roman", Georgia, serif;
   --font-mono: "Kag_Z Mono", "Kag_Z Mono Fallback", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-quote: "Kag_Z Sans", "Kag_Z Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-thinking: "Kag_Z Sans", sans-serif;
 
   /* Brand */
   --c-brand: #2383e2;

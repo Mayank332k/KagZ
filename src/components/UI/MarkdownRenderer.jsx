@@ -282,6 +282,27 @@ const MarkdownComponents = {
       (href.startsWith("http://") ||
         href.startsWith("https://") ||
         href.startsWith("//"));
+    const labelText = extractText(children).trim();
+    const isCitationPill =
+      isExternal &&
+      labelText.length > 0 &&
+      labelText.length <= 28 &&
+      labelText.split(/\s+/).length <= 2;
+
+    if (isCitationPill) {
+      return (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="citation-pill citation-pill-in"
+          {...props}
+        >
+          {children}
+        </a>
+      );
+    }
+
     return (
       <a
         href={href}
@@ -411,6 +432,7 @@ const SKIP_STREAM_WRAP_CLASSES = [
   "katex-display",
   "katex-mathml",
   "codeBlockContainer",
+  "citation-pill",
 ];
 
 function shouldSkipStreamWrap(node) {
@@ -483,8 +505,9 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
       wrapStreamingWordsInHast(tree, state);
       const batchCount = state.newNodes.length;
       if (batchCount > 1) {
+        const maxWindow = Math.min(64, batchCount * 12);
         for (let i = 1; i < batchCount; i++) {
-          const delayMs = Math.round((i / batchCount) * 20);
+          const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
           if (delayMs > 0) {
             state.newNodes[i].properties["data-delay"] = String(delayMs);
           }
@@ -602,7 +625,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
       setIsSettling(true);
-      const timer = setTimeout(() => setIsSettling(false), 460);
+      const timer = setTimeout(() => setIsSettling(false), 340);
       return () => clearTimeout(timer);
     }
     return undefined;

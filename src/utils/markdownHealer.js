@@ -27,6 +27,15 @@ export function healStreamingMarkdown(text) {
 
   let healed = text;
 
+  // Hold incomplete trailing block markers (e.g. "\n-" or "\n##") until space/text arrives
+  healed = healed.replace(/\n(?:[-*+]|\d+\.|#{1,6})$/, '');
+
+  // Hold incomplete trailing markdown link "[label](partial..." until closing ")" arrives
+  healed = healed.replace(/\[[^\]\n]{1,60}\]\([^)\n]*$/, '');
+
+  // Hold incomplete trailing single "*" at end of a word (likely first char of "**")
+  healed = healed.replace(/(?:^|\s)\*$/, '');
+
   // Case 2: Unclosed display math ($$)
   const mathBlockMatches = healed.match(/\$\$/g);
   if (mathBlockMatches && mathBlockMatches.length % 2 !== 0) {
