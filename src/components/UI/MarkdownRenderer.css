@@ -468,7 +468,7 @@ code {
 /* Streaming-only per-word opacity ramp (pure CSS, zero layout shift, disabled once stream ends) */
 .stream-word-in {
   display: inline;
-  animation: streamWordReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: streamWordReveal 480ms cubic-bezier(0.25, 0.1, 0.25, 1) backwards;
 }
 
 @keyframes streamWordReveal {

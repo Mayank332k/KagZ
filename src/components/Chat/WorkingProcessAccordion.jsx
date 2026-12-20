@@ -69,6 +69,26 @@ const SHIMMER_DURATION_MS = 2400;
  * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
  * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
  */
+const ChevronSvgIcon = ({ size = 14, className = '' }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 48 48"
+    width={size}
+    height={size}
+    fill="none"
+    className={className}
+    aria-hidden="true"
+  >
+    <path
+      d="M19 13 L30 24 L19 35"
+      stroke="currentColor"
+      strokeWidth={5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trailing = null, shimmer = true }) => {
   const measureRef = useRef(null);
   const xMV = useMotionValue(0);
@@ -101,8 +121,8 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
       lastTargetWidthRef.current = nextWidth;
       animControlsRef.current?.stop();
       animControlsRef.current = animate(xMV, nextWidth, {
-        duration: 0.16,
-        ease: [0.2, 0, 0, 1],
+        duration: 0.24,
+        ease: [0.22, 1, 0.36, 1],
       });
     };
 
@@ -142,7 +162,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
 
     clearOutgoingTimer = setTimeout(() => {
       setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
-    }, 940);
+    }, 260);
 
     return () => {
       if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);
@@ -958,13 +978,13 @@ const WorkingProcessAccordion = ({
   const canExpand = hasResponseArrived || hasToolsOrSteps;
 
   return (
-    <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
+    <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
       {!isExpanded ? (
         <div className="relative w-full min-h-[26px] flex items-center max-w-full">
           <button
             type="button"
             onClick={canExpand ? () => setIsExpanded(true) : undefined}
-            className={`group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors bg-transparent border-0 p-0 pr-[20px] m-0 outline-none text-[#8e8e93] ${
+            className={`group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-normal transition-colors bg-transparent border-0 p-0 pr-[20px] m-0 outline-none text-[#8e8e93] ${
               canExpand
                 ? 'cursor-pointer hover:text-[#5a5a5e] dark:hover:text-[#d1d1d6]'
                 : 'cursor-default'
@@ -975,13 +995,11 @@ const WorkingProcessAccordion = ({
               text={collapsedLabel}
               variant="slide"
               shimmer={!hasResponseArrived}
-              className="font-light text-[14px] leading-[1.5] tracking-[-0.01em]"
+              className="font-normal text-[14px] leading-[1.5] tracking-[-0.01em]"
               trailing={
                 <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
-                  <HugeiconsIcon
-                    icon={ArrowRight01Icon}
+                  <ChevronSvgIcon
                     size={14}
-                    strokeWidth={1.8}
                     className="transition-transform duration-150 ease-out"
                   />
                 </span>
@@ -994,16 +1012,14 @@ const WorkingProcessAccordion = ({
           <button
             type="button"
             onClick={() => setIsExpanded(false)}
-            className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
+            className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-normal transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
             title="Click to collapse"
           >
-            <span className="font-light tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
+            <span className="font-normal tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
               {collapsedLabel}
             </span>
-            <HugeiconsIcon
-              icon={ArrowRight01Icon}
+            <ChevronSvgIcon
               size={14}
-              strokeWidth={1.8}
               className="ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:text-[#8e8e93] dark:group-hover/toggle:text-[#d1d1d6] rotate-90 transition-transform duration-150 ease-out"
             />
           </button>
@@ -1132,16 +1148,14 @@ const WorkingProcessAccordion = ({
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
-                className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-light transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
+                className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-normal transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
                 title="Click to collapse"
               >
-                <span className="font-light tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 300 }}>
+                <span className="font-normal tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
                   {isResearch ? `Researched for ${formatDuration(elapsed)}` : `Worked for ${formatDuration(elapsed)}`}
                 </span>
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
+                <ChevronSvgIcon
                   size={14}
-                  strokeWidth={1.8}
                   className="ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#d1d1d6] rotate-90 transition-transform duration-150 ease-out"
                 />
               </button>

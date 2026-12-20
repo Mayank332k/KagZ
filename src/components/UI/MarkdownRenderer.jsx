@@ -505,7 +505,7 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
       wrapStreamingWordsInHast(tree, state);
       const batchCount = state.newNodes.length;
       if (batchCount > 1) {
-        const maxWindow = Math.min(64, batchCount * 12);
+        const maxWindow = Math.min(90, batchCount * 16);
         for (let i = 1; i < batchCount; i++) {
           const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
           if (delayMs > 0) {
@@ -625,7 +625,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
       setIsSettling(true);
-      const timer = setTimeout(() => setIsSettling(false), 340);
+      const timer = setTimeout(() => setIsSettling(false), 580);
       return () => clearTimeout(timer);
     }
     return undefined;

@@ -632,7 +632,7 @@
   mask-size: 260% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  animation: wordWipeIn 0.88s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+  animation: wordWipeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .word-slide-out {
@@ -642,7 +642,7 @@
   mask-size: 260% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  animation: wordWipeOut 0.84s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: wordWipeOut 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
