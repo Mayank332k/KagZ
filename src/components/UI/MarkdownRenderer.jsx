@@ -435,6 +435,20 @@ const SKIP_STREAM_WRAP_CLASSES = [
   "citation-pill",
 ];
 
+const INLINE_CURSOR_CONTAINERS = new Set([
+  "p",
+  "li",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "td",
+  "th",
+  "blockquote",
+]);
+
 function shouldSkipStreamWrap(node) {
   if (!node || node.type !== "element") return false;
   if (SKIP_STREAM_WRAP_TAGS.has(node.tagName)) return true;
@@ -448,9 +462,19 @@ function shouldSkipStreamWrap(node) {
   return false;
 }
 
-function wrapStreamingWordsInHast(node, state) {
+function wrapStreamingWordsInHast(node, state, blockContainer = null) {
   if (!node || !Array.isArray(node.children)) return;
-  if (node.type === "element" && shouldSkipStreamWrap(node)) return;
+  const nextBlock =
+    node.type === "element" && INLINE_CURSOR_CONTAINERS.has(node.tagName)
+      ? node
+      : blockContainer;
+
+  if (node.type === "element" && shouldSkipStreamWrap(node)) {
+    if (nextBlock && node.tagName !== "pre") {
+      state.lastBlock = nextBlock;
+    }
+    return;
+  }
 
   const skipDirectTextWrap =
     node.type === "element" && CONTAINER_ONLY_TAGS.has(node.tagName);
@@ -482,11 +506,14 @@ function wrapStreamingWordsInHast(node, state) {
           if (wordIdx >= state.prevCount) {
             state.newNodes.push(spanNode);
           }
+          if (nextBlock) {
+            state.lastBlock = nextBlock;
+          }
           nextChildren.push(spanNode);
         }
       }
     } else {
-      wrapStreamingWordsInHast(child, state);
+      wrapStreamingWordsInHast(child, state, nextBlock);
       nextChildren.push(child);
     }
   }
@@ -494,13 +521,14 @@ function wrapStreamingWordsInHast(node, state) {
   node.children = nextChildren;
 }
 
-function createStreamingWordRevealPlugin(prevWordCountRef) {
+function createStreamingWordRevealPlugin(prevWordCountRef, showCursor = false) {
   return function rehypeStreamingWordReveal() {
     return (tree) => {
       const state = {
         index: 0,
         prevCount: prevWordCountRef.current,
         newNodes: [],
+        lastBlock: null,
       };
       wrapStreamingWordsInHast(tree, state);
       const batchCount = state.newNodes.length;
@@ -512,6 +540,26 @@ function createStreamingWordRevealPlugin(prevWordCountRef) {
             state.newNodes[i].properties["data-delay"] = String(delayMs);
           }
         }
+      }
+      if (showCursor && state.lastBlock && Array.isArray(state.lastBlock.children)) {
+        state.lastBlock.children.push({
+          type: "element",
+          tagName: "span",
+          properties: {
+            className: ["stream-cursor-dot"],
+            "aria-hidden": "true",
+          },
+          children: [
+            {
+              type: "element",
+              tagName: "span",
+              properties: {
+                className: ["stream-cursor-moon"],
+              },
+              children: [],
+            },
+          ],
+        });
       }
       prevWordCountRef.current = state.index;
     };
@@ -590,15 +638,15 @@ function splitStreamingBlocks(text) {
   return blocks.length > 0 ? blocks : [text];
 }
 
-const MarkdownBlock = React.memo(({ content, isStreaming }) => {
+const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) => {
   const prevWordCountRef = useRef(0);
   const streamingPlugins = useMemo(
     () => [
       rehypeRaw,
       rehypeKatex,
-      createStreamingWordRevealPlugin(prevWordCountRef),
+      createStreamingWordRevealPlugin(prevWordCountRef, showCursor),
     ],
-    [],
+    [showCursor],
   );
 
   return (
@@ -677,6 +725,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
             key={idx}
             content={block}
             isStreaming={idx >= lastIdx - 1}
+            showCursor={isStreaming && idx === lastIdx}
           />
         ))}
       </div>
@@ -689,6 +738,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
         key={0}
         content={processedContent}
         isStreaming={showStreamReveal}
+        showCursor={isStreaming}
       />
     </div>
   );

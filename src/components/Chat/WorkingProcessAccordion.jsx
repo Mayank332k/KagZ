@@ -14,6 +14,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import { getCompactActionLabel } from '../../utils/thoughtParser';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
+import ThinkingDotMatrix from './ThinkingDotMatrix';
 
 /**
  * Formats seconds into human-readable duration:
@@ -977,9 +978,15 @@ const WorkingProcessAccordion = ({
 
   const canExpand = hasResponseArrived || hasToolsOrSteps;
 
+  const isWaitingForBackend = showRotatingWord;
+
   return (
     <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
-      {!isExpanded ? (
+      {isWaitingForBackend ? (
+        <div className="relative w-full min-h-[26px] flex items-center text-[#8e8e93]">
+          <ThinkingDotMatrix size={20} />
+        </div>
+      ) : !isExpanded ? (
         <div className="relative w-full min-h-[26px] flex items-center max-w-full">
           <button
             type="button"
