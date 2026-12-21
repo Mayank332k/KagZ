@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, animate } from 'framer-motion';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowRight01Icon,
   BookOpen01Icon,
   BookOpen02Icon,
   QuillWrite02Icon,
@@ -15,6 +14,7 @@ import {
 import { getCompactActionLabel } from '../../utils/thoughtParser';
 import { useRotatingThinkingWord } from '../../hooks/useRotatingThinkingWord';
 import ThinkingDotMatrix from './ThinkingDotMatrix';
+import ChevronRightIcon from '../UI/ChevronRightIcon';
 
 /**
  * Formats seconds into human-readable duration:
@@ -70,26 +70,6 @@ const SHIMMER_DURATION_MS = 2400;
  * Single-line switcher with overlapping CSS Grid crossfade, phase-locked shimmer,
  * and smooth widthMV glide so the trailing chevron tracks word length A -> B / B -> A.
  */
-const ChevronSvgIcon = ({ size = 14, className = '' }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 48 48"
-    width={size}
-    height={size}
-    fill="none"
-    className={className}
-    aria-hidden="true"
-  >
-    <path
-      d="M19 13 L30 24 L19 35"
-      stroke="currentColor"
-      strokeWidth={5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
 export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trailing = null, shimmer = true }) => {
   const measureRef = useRef(null);
   const xMV = useMotionValue(0);
@@ -97,7 +77,6 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
   const lastTargetWidthRef = useRef(0);
   const animControlsRef = useRef(null);
   const layerSeqRef = useRef(1);
-  const [isTruncated, setIsTruncated] = useState(false);
   const [layers, setLayers] = useState(() => ({
     current: { id: 0, text: text || '', phaseDelay: '0ms', animateIn: false },
     outgoing: null,
@@ -110,7 +89,6 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
     const applyTargetWidth = (instant = false) => {
       const measured = el.getBoundingClientRect().width;
       const nextWidth = measured > 0 ? Math.ceil(measured) + 2 : 0;
-      setIsTruncated(el.scrollWidth > measured + 1);
       if (!hasMeasuredRef.current || instant) {
         hasMeasuredRef.current = true;
         lastTargetWidthRef.current = nextWidth;
@@ -183,15 +161,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
       </span>
       <span className="relative inline-block align-middle min-w-0 max-w-full">
         <motion.span
-          style={{
-            width: xMV,
-            ...(isTruncated
-              ? {
-                  WebkitMaskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
-                  maskImage: 'linear-gradient(to right, #000 0%, #000 calc(100% - 36px), transparent 100%)',
-                }
-              : {}),
-          }}
+          style={{ width: xMV }}
           className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
         >
           <span aria-hidden="true" className={`invisible inline-block w-0 ${className}`}>
@@ -200,11 +170,11 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
           {layers.outgoing && (
             <span
               key={`out-${layers.outgoing.id}`}
-              className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
+              className={`${variant === 'slide' ? 'word-slide-out' : 'word-crossfade-out'} pointer-events-none absolute inset-y-0 left-0 right-0 flex items-center min-w-0`}
             >
               <span
                 style={shimmer ? { animationDelay: layers.outgoing.phaseDelay } : undefined}
-                className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
+                className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none truncate w-full ${className}`}
               >
                 {layers.outgoing.text}
               </span>
@@ -212,11 +182,11 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
           )}
           <span
             key={`in-${layers.current.id}`}
-            className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 inline-flex items-center whitespace-nowrap max-w-full`}
+            className={`${layers.current.animateIn ? (variant === 'slide' ? 'word-slide-in' : 'word-crossfade-in') : ''} absolute inset-y-0 left-0 right-0 flex items-center min-w-0`}
           >
             <span
               style={shimmer ? { animationDelay: layers.current.phaseDelay } : undefined}
-              className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none whitespace-nowrap shrink-0 overflow-hidden max-w-full ${className}`}
+              className={`${shimmer ? 'text-shimmer-continuous ' : ''}select-none truncate w-full ${className}`}
             >
               {layers.current.text}
             </span>
@@ -982,36 +952,37 @@ const WorkingProcessAccordion = ({
 
   return (
     <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
-      {isWaitingForBackend ? (
-        <div className="relative w-full min-h-[26px] flex items-center text-[#8e8e93]">
-          <ThinkingDotMatrix size={20} />
-        </div>
-      ) : !isExpanded ? (
+      {isWaitingForBackend || !isExpanded ? (
         <div className="relative w-full min-h-[26px] flex items-center max-w-full">
           <button
             type="button"
-            onClick={canExpand ? () => setIsExpanded(true) : undefined}
-            className={`group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-normal transition-colors bg-transparent border-0 p-0 pr-[20px] m-0 outline-none text-[#8e8e93] ${
-              canExpand
+            onClick={!isWaitingForBackend && canExpand ? () => setIsExpanded(true) : undefined}
+            className={`group/toggle inline-flex items-center gap-2 text-left text-[14px] leading-[1.5] font-normal transition-colors bg-transparent border-0 p-0 ${
+              isWaitingForBackend ? '' : 'pr-[20px]'
+            } m-0 outline-none text-[#8e8e93] ${
+              !isWaitingForBackend && canExpand
                 ? 'cursor-pointer hover:text-[#5a5a5e] dark:hover:text-[#d1d1d6]'
                 : 'cursor-default'
             } select-none max-w-full min-w-0`}
-            title={canExpand ? 'Click to expand' : undefined}
+            title={!isWaitingForBackend && canExpand ? 'Click to expand' : undefined}
           >
-            <SmoothActionLabel
-              text={collapsedLabel}
-              variant="slide"
-              shimmer={!hasResponseArrived}
-              className="font-normal text-[14px] leading-[1.5] tracking-[-0.01em]"
-              trailing={
-                <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
-                  <ChevronSvgIcon
-                    size={14}
-                    className="transition-transform duration-150 ease-out"
-                  />
-                </span>
-              }
-            />
+            {!hasResponseArrived && <ThinkingDotMatrix size={18} />}
+            {!isWaitingForBackend && (
+              <SmoothActionLabel
+                text={collapsedLabel}
+                variant="slide"
+                shimmer={!hasResponseArrived}
+                className="font-normal text-[14px] leading-[1.5] tracking-[-0.01em]"
+                trailing={
+                  <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
+                    <ChevronRightIcon
+                      size={14}
+                      className="transition-transform duration-150 ease-out"
+                    />
+                  </span>
+                }
+              />
+            )}
           </button>
         </div>
       ) : hasResponseArrived ? (
@@ -1025,7 +996,7 @@ const WorkingProcessAccordion = ({
             <span className="font-normal tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
               {collapsedLabel}
             </span>
-            <ChevronSvgIcon
+            <ChevronRightIcon
               size={14}
               className="ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:text-[#8e8e93] dark:group-hover/toggle:text-[#d1d1d6] rotate-90 transition-transform duration-150 ease-out"
             />
@@ -1089,10 +1060,8 @@ const WorkingProcessAccordion = ({
                             {completionSummary}
                           </span>
                           {hasSubItems && (
-                            <HugeiconsIcon
-                              icon={ArrowRight01Icon}
+                            <ChevronRightIcon
                               size={13}
-                              strokeWidth={1.8}
                               className={`ml-1 text-[#8e8e93] group-hover/toggle:text-[#d1d1d6] transition-transform duration-150 ease-out ${
                                 isDetailOpen ? 'rotate-90' : ''
                               }`}
@@ -1155,13 +1124,14 @@ const WorkingProcessAccordion = ({
               <button
                 type="button"
                 onClick={() => setIsExpanded(false)}
-                className="group/toggle inline-flex items-center text-left text-[14px] leading-[1.5] font-normal transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
+                className="group/toggle inline-flex items-center gap-2 text-left text-[14px] leading-[1.5] font-normal transition-colors cursor-pointer bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] hover:text-[#5a5a5e] dark:text-[#8e8e93] dark:hover:text-[#d1d1d6]"
                 title="Click to collapse"
               >
+                <ThinkingDotMatrix size={18} />
                 <span className="font-normal tracking-[-0.01em]" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
                   {isResearch ? `Researched for ${formatDuration(elapsed)}` : `Worked for ${formatDuration(elapsed)}`}
                 </span>
-                <ChevronSvgIcon
+                <ChevronRightIcon
                   size={14}
                   className="ml-1.5 shrink-0 text-[#8e8e93] group-hover/toggle:text-[#d1d1d6] rotate-90 transition-transform duration-150 ease-out"
                 />
@@ -1193,10 +1163,8 @@ const WorkingProcessAccordion = ({
                         >
                           <span className="font-light tracking-[-0.01em]">{completionSummary}</span>
                           {hasSubItems && (
-                            <HugeiconsIcon
-                              icon={ArrowRight01Icon}
+                            <ChevronRightIcon
                               size={13}
-                              strokeWidth={1.8}
                               className={`ml-1 text-[#8e8e93] group-hover/toggle:text-[#d1d1d6] transition-transform duration-150 ease-out ${
                                 isDetailOpen ? 'rotate-90' : ''
                               }`}

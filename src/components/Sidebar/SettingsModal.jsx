@@ -8,6 +8,7 @@ import { TextIcon, Shield01Icon } from "@hugeicons/core-free-icons";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../context/ToastContext";
+import ChevronRightIcon from "../UI/ChevronRightIcon";
 import ActionModal from "../UI/ActionModal";
 
 const AI_PERSONA_OPTIONS = [
@@ -1030,11 +1031,10 @@ const SettingsModal = ({
                             Manage optional analytics and tracking cookies
                           </span>
                         </div>
-                        <span
-                          className={`material-symbols-outlined text-[17px] select-none text-[var(--c-icon-secondary)] shrink-0 transition-transform duration-100 ${showCookiePanel ? "rotate-90" : ""}`}
-                        >
-                          chevron_right
-                        </span>
+                        <ChevronRightIcon
+                          size={15}
+                          className={`select-none text-[var(--c-icon-secondary)] shrink-0 transition-transform duration-100 ${showCookiePanel ? "rotate-90" : ""}`}
+                        />
                       </div>
 
                       {showCookiePanel && (

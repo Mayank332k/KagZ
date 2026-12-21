@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Plus, Brain } from "lucide-react";
+import { Plus, Brain } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Edit03Icon,
@@ -36,6 +36,7 @@ import MarkdownRenderer from "../UI/MarkdownRenderer";
 import CopyIcon from "../UI/CopyIcon";
 import NewChatIcon from "../UI/NewChatIcon";
 import SourcesIcon from "../UI/SourcesIcon";
+import ChevronRightIcon from "../UI/ChevronRightIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
 import UpArrowIcon from "../UI/UpArrowIcon";
 import PageIcon from "../UI/PageIcon";
@@ -764,9 +765,9 @@ const CollapsibleUserPrompt = ({ children }) => {
             title={isExpanded ? "Collapse message" : "Expand message"}
             className="w-7 h-7 -mb-1 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-800 dark:text-neutral-400 dark:hover:text-neutral-100 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
           >
-            <ChevronDown
-              size={16}
-              className={`transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
+            <ChevronRightIcon
+              size={15}
+              className={`transition-transform duration-200 ${isExpanded ? "-rotate-90" : "rotate-90"}`}
             />
           </button>
         </div>
@@ -861,7 +862,7 @@ function useStreamFooterReady(isActiveStreaming) {
     }
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
-      const timer = setTimeout(() => setSettledAfterStream(true), 520);
+      const timer = setTimeout(() => setSettledAfterStream(true), 480);
       return () => clearTimeout(timer);
     }
     return undefined;

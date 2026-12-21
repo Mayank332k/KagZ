@@ -1,18 +1,18 @@
 import { useEffect, useRef } from 'react';
 
 const CELLS = [
-  [0.25, 0.25],
-  [0.75, 0.25],
-  [0.75, 0.75],
-  [0.25, 0.75],
+  { x: 0.25, y: 0.25, scale: 0.72, opacity: 0.55 }, // far (top-left)
+  { x: 0.75, y: 0.25, scale: 0.94, opacity: 0.8 },  // mid-back (top-right)
+  { x: 0.75, y: 0.75, scale: 1.2,  opacity: 1 },    // near (bottom-right)
+  { x: 0.25, y: 0.75, scale: 0.98, opacity: 0.85 }, // mid-front (bottom-left)
 ];
 
 const ORDER = ['A', 'B', 'D', 'C'];
-const DUR = { A: 0.5, B: 0.62, C: 0.55, D: 0.68 };
-const DELAY = { A: 0, B: 0.09, C: 0.04, D: 0.14 };
+const DUR = { A: 0.5, B: 0.56, C: 0.52, D: 0.58 };
+const DELAY = { A: 0, B: 0.06, C: 0.03, D: 0.09 };
 const VARIANTS = ['', 'dot-v-pop', 'dot-v-fade', 'dot-v-spin'];
-const STEP_MS = 620;
-const HOLD_MS = 700;
+const STEP_MS = 480;
+const HOLD_MS = 520;
 const CROSS_CHANCE = 0.3;
 
 const ThinkingDotMatrix = ({ size = 18, className = '' }) => {
@@ -37,8 +37,9 @@ const ThinkingDotMatrix = ({ size = 18, className = '' }) => {
     const placeDot = (letter, cellIndex) => {
       const el = dotRefs.current[letter];
       if (!el) return;
-      const [x, y] = CELLS[cellIndex];
-      el.style.transform = `translate(${x * size - halfDot}px, ${y * size - halfDot}px)`;
+      const { x, y, scale, opacity } = CELLS[cellIndex];
+      el.style.transform = `translate(${x * size - halfDot}px, ${y * size - halfDot}px) scale(${scale})`;
+      el.style.opacity = String(opacity);
     };
 
     const applyVariant = (el) => {
@@ -84,7 +85,7 @@ const ThinkingDotMatrix = ({ size = 18, className = '' }) => {
       schedule(tick, doCross ? HOLD_MS : STEP_MS);
     };
 
-    schedule(tick, 450);
+    schedule(tick, 40);
 
     return () => {
       isDisposed = true;

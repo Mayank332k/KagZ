@@ -4,11 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Folder01Icon,
-  ArrowRight01Icon,
   CheckmarkCircle01Icon,
 } from "@hugeicons/core-free-icons";
 import PageIcon from "./PageIcon";
 import WorkspaceIcon from "./WorkspaceIcon";
+import ChevronRightIcon from "./ChevronRightIcon";
 
 const NodeIcon = ({ type, className = "", size = 15 }) => {
   if (type === "workspace") {
@@ -232,8 +232,7 @@ const CascadingMenu = ({
                       />
                     )}
                     {hasContent && (
-                      <HugeiconsIcon
-                        icon={ArrowRight01Icon}
+                      <ChevronRightIcon
                         size={13}
                         className={`transition-colors ${
                           isHov
@@ -312,8 +311,7 @@ const CascadingMenu = ({
                           />
                         )}
                         {hasPages && (
-                          <HugeiconsIcon
-                            icon={ArrowRight01Icon}
+                          <ChevronRightIcon
                             size={13}
                             className={`transition-colors ${
                               isHov

@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
 import CodeBlock from "./CodeBlock";
+import ThinkingDotMatrix from "../Chat/ThinkingDotMatrix";
 import { healStreamingMarkdown } from "../../utils/markdownHealer";
 import "katex/dist/katex.min.css";
 import "./MarkdownRenderer.css";
@@ -531,34 +532,16 @@ function createStreamingWordRevealPlugin(prevWordCountRef, showCursor = false) {
         lastBlock: null,
       };
       wrapStreamingWordsInHast(tree, state);
-      const batchCount = state.newNodes.length;
-      if (batchCount > 1) {
-        const maxWindow = Math.min(90, batchCount * 16);
-        for (let i = 1; i < batchCount; i++) {
-          const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
-          if (delayMs > 0) {
-            state.newNodes[i].properties["data-delay"] = String(delayMs);
-          }
-        }
-      }
       if (showCursor && state.lastBlock && Array.isArray(state.lastBlock.children)) {
         state.lastBlock.children.push({
           type: "element",
           tagName: "span",
           properties: {
-            className: ["stream-cursor-dot"],
+            className: ["stream-cursor-anchor"],
+            "data-stream-cursor-anchor": "true",
             "aria-hidden": "true",
           },
-          children: [
-            {
-              type: "element",
-              tagName: "span",
-              properties: {
-                className: ["stream-cursor-moon"],
-              },
-              children: [],
-            },
-          ],
+          children: [],
         });
       }
       prevWordCountRef.current = state.index;
@@ -662,6 +645,8 @@ const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) 
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
   const wasStreamingRef = useRef(isStreaming);
+  const containerRef = useRef(null);
+  const cursorRef = useRef(null);
   const [isSettling, setIsSettling] = useState(false);
 
   useEffect(() => {
@@ -673,7 +658,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
       setIsSettling(true);
-      const timer = setTimeout(() => setIsSettling(false), 580);
+      const timer = setTimeout(() => setIsSettling(false), 500);
       return () => clearTimeout(timer);
     }
     return undefined;
@@ -716,10 +701,42 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     [processedContent, showStreamReveal],
   );
 
+  useLayoutEffect(() => {
+    const containerEl = containerRef.current;
+    const cursorEl = cursorRef.current;
+    if (!isStreaming || !containerEl || !cursorEl) return;
+
+    const anchorEl = containerEl.querySelector('[data-stream-cursor-anchor="true"]');
+    if (!anchorEl) {
+      cursorEl.style.opacity = "0";
+      return;
+    }
+
+    const containerRect = containerEl.getBoundingClientRect();
+    const anchorRect = anchorEl.getBoundingClientRect();
+    const targetX = Math.min(
+      Math.max(0, anchorRect.left - containerRect.left),
+      Math.max(0, containerRect.width - 16),
+    );
+    const targetY = Math.max(
+      0,
+      anchorRect.top - containerRect.top + (anchorRect.height - 16) / 2,
+    );
+
+    cursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
+    cursorEl.style.opacity = "1";
+  }, [isStreaming, processedContent]);
+
+  const cursorOverlay = isStreaming ? (
+    <span ref={cursorRef} className="stream-cursor-glide inline-flex items-center" aria-hidden="true">
+      <ThinkingDotMatrix size={16} className="text-[#111827] dark:text-white" />
+    </span>
+  ) : null;
+
   if (showStreamReveal && streamingBlocks && streamingBlocks.length > 0) {
     const lastIdx = streamingBlocks.length - 1;
     return (
-      <div className="markdown-content">
+      <div ref={containerRef} className="markdown-content relative">
         {streamingBlocks.map((block, idx) => (
           <MarkdownBlock
             key={idx}
@@ -728,18 +745,20 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
             showCursor={isStreaming && idx === lastIdx}
           />
         ))}
+        {cursorOverlay}
       </div>
     );
   }
 
   return (
-    <div className="markdown-content">
+    <div ref={containerRef} className="markdown-content relative">
       <MarkdownBlock
         key={0}
         content={processedContent}
         isStreaming={showStreamReveal}
         showCursor={isStreaming}
       />
+      {cursorOverlay}
     </div>
   );
 };

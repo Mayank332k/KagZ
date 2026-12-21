@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import ChevronRightIcon from './ChevronRightIcon';
 
 /**
  * ActionListbox — Measured Unified 265px Action Menu / Listbox component (§7.1, §7.2, §7.3)
@@ -206,9 +207,10 @@ const ActionListbox = ({
                         </span>
                       )}
                       {item.hasSubmenu && (
-                        <span className="material-symbols-outlined text-[16px] text-[#8e8b86] dark:text-[#ada9a3]">
-                          chevron_right
-                        </span>
+                        <ChevronRightIcon
+                          size={14}
+                          className="text-[#8e8b86] dark:text-[#ada9a3] shrink-0"
+                        />
                       )}
                     </div>
                   </button>

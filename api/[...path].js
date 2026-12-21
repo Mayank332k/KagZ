@@ -34,5 +34,34 @@ export default async function handler(request, response) {
     response.setHeader('set-cookie', cookies);
   }
 
+  const contentType = upstreamResponse.headers.get('content-type') || '';
+  if (contentType.includes('text/event-stream') && upstreamResponse.body) {
+    response.setHeader('Cache-Control', 'no-cache, no-transform');
+    response.setHeader('X-Accel-Buffering', 'no');
+    response.flushHeaders?.();
+
+    const reader = upstreamResponse.body.getReader();
+    const abortOnClose = () => {
+      reader.cancel().catch(() => {});
+    };
+    response.on?.('close', abortOnClose);
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (response.writableEnded) break;
+        response.write(Buffer.from(value));
+        response.flush?.();
+      }
+    } finally {
+      response.off?.('close', abortOnClose);
+      if (!response.writableEnded) {
+        response.end();
+      }
+    }
+    return;
+  }
+
   response.send(Buffer.from(await upstreamResponse.arrayBuffer()));
 }

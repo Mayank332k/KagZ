@@ -8,6 +8,7 @@ import { Loading03Icon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import ChatBubbleIcon from "../UI/ChatBubbleIcon";
 import NewChatIcon from "../UI/NewChatIcon";
+import ChevronRightIcon from "../UI/ChevronRightIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import PageIcon from "../UI/PageIcon";
 import HomeIcon from "../UI/HomeIcon";
@@ -1395,11 +1396,10 @@ const Sidebar = () => {
                   <span className="truncate select-none leading-[18px]">
                     {node.name}
                   </span>
-                  <span
-                    className={`material-symbols-outlined text-[13px] leading-none select-none transition-transform duration-200 text-gray-500 opacity-70 md:opacity-0 md:group-hover:opacity-70 ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
-                  >
-                    chevron_right
-                  </span>
+                  <ChevronRightIcon
+                    size={13}
+                    className={`select-none transition-transform duration-200 text-gray-500 opacity-70 md:opacity-0 md:group-hover:opacity-70 ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
+                  />
                 </div>
                 <div className="flex items-center gap-0.5">
                   <button
@@ -1701,11 +1701,10 @@ const Sidebar = () => {
               <span className="text-[12px] leading-[16px] font-normal select-none">
                 Recents
               </span>
-              <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
-              >
-                chevron_right
-              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
+              />
             </div>
           </div>
           <div
@@ -1794,11 +1793,10 @@ const Sidebar = () => {
               <span className="text-[12px] leading-[16px] font-normal select-none">
                 Workspaces
               </span>
-              <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
-              >
-                chevron_right
-              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
+              />
             </div>
             <button
               className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 opacity-0 group-hover:opacity-100"
@@ -1860,11 +1858,10 @@ const Sidebar = () => {
               <span className="text-[12px] leading-[16px] font-normal select-none">
                 Favorites
               </span>
-              <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
-              >
-                chevron_right
-              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
+              />
             </div>
           </div>
           <div
@@ -1915,11 +1912,10 @@ const Sidebar = () => {
               <span className="text-[12px] leading-[16px] font-normal select-none">
                 Chat History
               </span>
-              <span
-                className={`material-symbols-outlined text-[11px] leading-none select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
-              >
-                chevron_right
-              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
+              />
             </div>
             <button
               className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#787672] dark:text-[#9A958E] hover:text-[#181817] dark:hover:text-[#EDEDED] opacity-0 group-hover:opacity-100"

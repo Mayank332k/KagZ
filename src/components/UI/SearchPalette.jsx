@@ -5,9 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Search01Icon,
-  ArrowRight01Icon,
   Cancel01Icon,
 } from '@hugeicons/core-free-icons';
+import ChevronRightIcon from './ChevronRightIcon';
 
 import { EditorContext } from '../../context/EditorContext';
 import { ChatContext } from '../../context/ChatContextDefinition';
@@ -536,7 +536,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                     title="Open"
                     aria-label="Open"
                   >
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                    <ChevronRightIcon size={13} />
                   </button>
                 </div>
 
@@ -603,7 +603,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                         className="mt-1 px-3 py-1.5 rounded-[7px] bg-black dark:bg-white text-white dark:text-black text-[12px] font-medium hover:opacity-90 transition-opacity cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <span>Open chat</span>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                        <ChevronRightIcon size={13} />
                       </button>
                     </div>
                   ) : activeItem.type === 'workspace' ? (
@@ -660,7 +660,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                         className="mt-1 px-3 py-1.5 rounded-[7px] bg-black dark:bg-white text-white dark:text-black text-[12px] font-medium hover:opacity-90 transition-opacity cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <span>Open</span>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={13} />
+                        <ChevronRightIcon size={13} />
                       </button>
                     </div>
                   )}

@@ -3,7 +3,7 @@
 
 export const CHAT_MODELS = [
   {
-    value: 'qwen/qwen4-35b-a3b',
+    value: 'nvidia/nemotron-3.5-lightning-30b-a3b',
     label: 'kagZ lite',
     subtitle: 'Fastest everyday',
     description: 'Fast answers for everyday questions and tasks',
@@ -12,7 +12,7 @@ export const CHAT_MODELS = [
     intelligence: 3,
   },
   {
-    value: 'openrouter/free',
+    value: 'nvidia/nemotron-3.5-lightning:free',
     label: 'kagZ flash',
     subtitle: 'Blazing speed',
     badge: 'New',
@@ -41,22 +41,26 @@ export const CHAT_MODELS = [
   },
 ];
 
-const DEFAULT_CHAT_MODEL = 'openrouter/free';
+const DEFAULT_CHAT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 // Older clients may still have one of these IDs cached in localStorage.
 const LEGACY_MODEL_ALIASES = {
-  'meta/llama-3.2-11b-vision-instruct': 'qwen/qwen4-35b-a3b',
-  'nvidia/nemotron-3.5-bolt-e4b': 'qwen/qwen4-35b-a3b',
-  'kag-lite': 'qwen/qwen4-35b-a3b',
-  'kagz-lite': 'qwen/qwen4-35b-a3b',
+  'qwen/qwen4-35b-a3b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'nvidia/qwen4-35b-a3b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'qwen4-35b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'meta/llama-3.2-11b-vision-instruct': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'nvidia/nemotron-3.5-bolt-e4b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'kag-lite': 'nvidia/nemotron-3.5-lightning-30b-a3b',
+  'kagz-lite': 'nvidia/nemotron-3.5-lightning-30b-a3b',
   'nvidia/nemotron-3-super-120b-a12b': 'sarvam-105b-conversations',
   'sarvam-105b': 'sarvam-105b-conversations',
   'kag-pro': 'sarvam-105b-conversations',
   'kagz-pro': 'sarvam-105b-conversations',
-  'kagz-flash': 'openrouter/free',
-  'kagz-pro-flash': 'openrouter/free',
-  'kag-pro-flash': 'openrouter/free',
-  'kag-flash': 'openrouter/free',
+  'openrouter/free': 'nvidia/nemotron-3.5-lightning:free',
+  'kagz-flash': 'nvidia/nemotron-3.5-lightning:free',
+  'kagz-pro-flash': 'nvidia/nemotron-3.5-lightning:free',
+  'kag-pro-flash': 'nvidia/nemotron-3.5-lightning:free',
+  'kag-flash': 'nvidia/nemotron-3.5-lightning:free',
   'nvidia/nemotron-3-ultra-550b-a55b': 'gemini-3.5-flash-lite',
   'gemini-3.5-flash': 'gemini-3.5-flash-lite',
   'gemini-flash': 'gemini-3.5-flash-lite',
