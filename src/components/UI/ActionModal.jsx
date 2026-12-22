@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Loading03Icon } from 'hugeicons-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import PageIcon from './PageIcon';
 
 const ActionModal = ({
@@ -192,7 +193,7 @@ const ActionModal = ({
               >
                 {isSubmitting ? (
                   <>
-                    <Loading03Icon className="w-4 h-4 animate-spin shrink-0" />
+                    <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin shrink-0" />
                     <span>{getLoadingText()}</span>
                   </>
                 ) : (

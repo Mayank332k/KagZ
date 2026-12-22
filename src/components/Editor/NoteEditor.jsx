@@ -7,9 +7,9 @@ import {
   Fragment,
 } from "react";
 import { useParams, useNavigate, useLocation, useBlocker } from "react-router-dom";
-import { Loading03Icon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Loading03Icon,
   Delete02Icon,
   ArrowDown01Icon,
   ArrowUp01Icon,
@@ -1524,7 +1524,7 @@ const NoteEditor = () => {
         className="flex flex-col h-full items-center justify-center text-gray-400 dark:text-gray-500 transition-colors bg-white dark:bg-[#191919]"
       >
         <div className="flex flex-col items-center gap-3">
-          <Loading03Icon className="w-6 h-6 text-gray-400 dark:text-gray-500 animate-spin" />
+          <HugeiconsIcon icon={Loading03Icon} size={24} className="text-gray-400 dark:text-gray-500 animate-spin" />
           <span className="text-[13px] font-normal text-gray-400 dark:text-gray-500 tracking-tight"></span>
         </div>
       </div>
@@ -1781,7 +1781,7 @@ const NoteEditor = () => {
           {/* Save Status Indicator */}
           <div className="flex items-center justify-end">
             {saveStatus === "saving" && (
-              <Loading03Icon className="w-4 h-4 text-gray-400 animate-spin" />
+              <HugeiconsIcon icon={Loading03Icon} size={16} className="text-gray-400 animate-spin" />
             )}
             {saveStatus === "saved" && (
               <span className="material-symbols-outlined text-[16px] leading-none select-none text-green-500" aria-hidden="true">bookmark</span>

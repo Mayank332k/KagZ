@@ -522,9 +522,11 @@ function wrapStreamingWordsInHast(node, state, blockContainer = null) {
   node.children = nextChildren;
 }
 
-function createStreamingWordRevealPlugin(prevWordCountRef, showCursor = false) {
+function createStreamingWordRevealPlugin(prevWordCountRef, getShowCursor = false) {
   return function rehypeStreamingWordReveal() {
     return (tree) => {
+      const showCursor =
+        typeof getShowCursor === "function" ? getShowCursor() : Boolean(getShowCursor);
       const state = {
         index: 0,
         prevCount: prevWordCountRef.current,
@@ -532,6 +534,16 @@ function createStreamingWordRevealPlugin(prevWordCountRef, showCursor = false) {
         lastBlock: null,
       };
       wrapStreamingWordsInHast(tree, state);
+      const batchCount = state.newNodes.length;
+      if (batchCount > 1) {
+        const maxWindow = Math.min(45, batchCount * 9);
+        for (let i = 1; i < batchCount; i++) {
+          const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
+          if (delayMs > 0) {
+            state.newNodes[i].properties["data-delay"] = String(delayMs);
+          }
+        }
+      }
       if (showCursor && state.lastBlock && Array.isArray(state.lastBlock.children)) {
         state.lastBlock.children.push({
           type: "element",
@@ -623,13 +635,16 @@ function splitStreamingBlocks(text) {
 
 const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) => {
   const prevWordCountRef = useRef(0);
+  const showCursorRef = useRef(showCursor);
+  showCursorRef.current = showCursor;
+
   const streamingPlugins = useMemo(
     () => [
       rehypeRaw,
       rehypeKatex,
-      createStreamingWordRevealPlugin(prevWordCountRef, showCursor),
+      createStreamingWordRevealPlugin(prevWordCountRef, () => showCursorRef.current),
     ],
-    [showCursor],
+    [],
   );
 
   return (
@@ -644,27 +659,15 @@ const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) 
 });
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
-  const wasStreamingRef = useRef(isStreaming);
   const containerRef = useRef(null);
   const cursorRef = useRef(null);
-  const [isSettling, setIsSettling] = useState(false);
+  const [hasStreamed, setHasStreamed] = useState(isStreaming);
 
   useEffect(() => {
     if (isStreaming) {
-      wasStreamingRef.current = true;
-      setIsSettling(false);
-      return undefined;
+      setHasStreamed(true);
     }
-    if (wasStreamingRef.current) {
-      wasStreamingRef.current = false;
-      setIsSettling(true);
-      const timer = setTimeout(() => setIsSettling(false), 500);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
   }, [isStreaming]);
-
-  const showStreamReveal = isStreaming || isSettling;
 
   // Pre-process interactive tags & plain keyboard shortcuts
   const baseContent = useMemo(
@@ -697,8 +700,8 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
   );
 
   const streamingBlocks = useMemo(
-    () => (showStreamReveal ? splitStreamingBlocks(processedContent) : null),
-    [processedContent, showStreamReveal],
+    () => (hasStreamed ? splitStreamingBlocks(processedContent) : null),
+    [processedContent, hasStreamed],
   );
 
   useLayoutEffect(() => {
@@ -733,7 +736,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     </span>
   ) : null;
 
-  if (showStreamReveal && streamingBlocks && streamingBlocks.length > 0) {
+  if (hasStreamed && streamingBlocks && streamingBlocks.length > 0) {
     const lastIdx = streamingBlocks.length - 1;
     return (
       <div ref={containerRef} className="markdown-content relative">
@@ -741,7 +744,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
           <MarkdownBlock
             key={idx}
             content={block}
-            isStreaming={idx >= lastIdx - 1}
+            isStreaming={idx >= lastIdx - 1 || isStreaming}
             showCursor={isStreaming && idx === lastIdx}
           />
         ))}
@@ -755,7 +758,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
       <MarkdownBlock
         key={0}
         content={processedContent}
-        isStreaming={showStreamReveal}
+        isStreaming={hasStreamed}
         showCursor={isStreaming}
       />
       {cursorOverlay}

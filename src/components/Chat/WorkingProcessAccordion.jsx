@@ -949,6 +949,18 @@ const WorkingProcessAccordion = ({
   const canExpand = hasResponseArrived || hasToolsOrSteps;
 
   const isWaitingForBackend = showRotatingWord;
+  const [waitingWordElapsed, setWaitingWordElapsed] = useState(false);
+
+  useEffect(() => {
+    if (!isWaitingForBackend) return undefined;
+    const timer = setTimeout(() => setWaitingWordElapsed(true), 1000);
+    return () => {
+      clearTimeout(timer);
+      setWaitingWordElapsed(false);
+    };
+  }, [isWaitingForBackend]);
+
+  const showCollapsedLabel = !isWaitingForBackend || waitingWordElapsed;
 
   return (
     <div className="w-full my-1.5 select-none font-sans text-left" style={{ fontFamily: 'var(--font-thinking)', fontWeight: 400 }}>
@@ -967,20 +979,20 @@ const WorkingProcessAccordion = ({
             title={!isWaitingForBackend && canExpand ? 'Click to expand' : undefined}
           >
             {!hasResponseArrived && <ThinkingDotMatrix size={18} />}
-            {!isWaitingForBackend && (
+            {showCollapsedLabel && (
               <SmoothActionLabel
                 text={collapsedLabel}
                 variant="slide"
                 shimmer={!hasResponseArrived}
                 className="font-normal text-[14px] leading-[1.5] tracking-[-0.01em]"
-                trailing={
+                trailing={!isWaitingForBackend ? (
                   <span className="inline-flex items-center shrink-0 text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
                     <ChevronRightIcon
                       size={14}
                       className="transition-transform duration-150 ease-out"
                     />
                   </span>
-                }
+                ) : null}
               />
             )}
           </button>

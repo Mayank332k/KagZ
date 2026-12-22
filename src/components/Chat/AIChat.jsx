@@ -862,7 +862,7 @@ function useStreamFooterReady(isActiveStreaming) {
     }
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
-      const timer = setTimeout(() => setSettledAfterStream(true), 480);
+      const timer = setTimeout(() => setSettledAfterStream(true), 180);
       return () => clearTimeout(timer);
     }
     return undefined;

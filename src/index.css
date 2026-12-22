@@ -57,14 +57,6 @@
 }
 
 @font-face {
-  font-family: 'Kag_Z Mobile';
-  src: url('/fonts/kag-z.ttf') format('truetype');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Kag_Z Sans Fallback';
   src: local('Arial');
   ascent-override: 92.99%;

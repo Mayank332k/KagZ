@@ -5,7 +5,8 @@ import { useAuth } from '../../hooks/useAuth';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Eye, EyeOff, X } from 'lucide-react';
-import { Loading03Icon } from 'hugeicons-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import useAsyncAction from '../../hooks/useAsyncAction';
 import landingImg from '../../assets/img.png';
 
@@ -385,7 +386,7 @@ const Login = () => {
                         >
                             {isSubmitting || loading ? (
                                 <span className="inline-flex items-center gap-2">
-                                    <Loading03Icon className="w-4 h-4 animate-spin shrink-0 text-black" />
+                                    <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin shrink-0 text-black" />
                                     <span>{retryCount > 0 ? `Retrying (${retryCount}/3)...` : (isSignUp ? 'Creating account...' : 'Signing in...')}</span>
                                 </span>
                             ) : (

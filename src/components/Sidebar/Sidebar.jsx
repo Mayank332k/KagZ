@@ -4,7 +4,6 @@ import { ChatContext } from "../../context/ChatContextDefinition";
 import { EditorContext } from "../../context/EditorContext";
 import { useAuth } from "../../hooks/useAuth";
 import { SquarePen } from "lucide-react";
-import { Loading03Icon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import ChatBubbleIcon from "../UI/ChatBubbleIcon";
 import NewChatIcon from "../UI/NewChatIcon";
@@ -14,6 +13,7 @@ import PageIcon from "../UI/PageIcon";
 import HomeIcon from "../UI/HomeIcon";
 import WorkspaceIcon from "../UI/WorkspaceIcon";
 import {
+  Loading03Icon,
   Delete02Icon,
   ListTodo as ListTodoIcon,
   Edit03Icon,
@@ -1275,7 +1275,7 @@ const Sidebar = () => {
           >
             {isCreatingWorkspace ? (
               <>
-                <Loading03Icon className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <HugeiconsIcon icon={Loading03Icon} size={14} className="animate-spin shrink-0" />
                 <span>Creating...</span>
               </>
             ) : (

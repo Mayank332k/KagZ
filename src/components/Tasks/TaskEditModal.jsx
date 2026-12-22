@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
-import { Loading03Icon } from 'hugeicons-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Loading03Icon } from '@hugeicons/core-free-icons';
 import useAsyncAction from '../../hooks/useAsyncAction';
 
 const TaskEditModal = ({ isOpen, onClose, task, onSave }) => {
@@ -74,7 +75,7 @@ const TaskEditModal = ({ isOpen, onClose, task, onSave }) => {
             disabled={!taskText.trim() || taskText.trim() === (task.task || task.title) || isLoading}
             className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors font-medium text-[14px] disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading && <Loading03Icon className="w-4 h-4 animate-spin shrink-0" />}
+            {isLoading && <HugeiconsIcon icon={Loading03Icon} size={16} className="animate-spin shrink-0" />}
             <span>{isLoading ? (retryCount > 0 ? `Retrying (${retryCount}/3)...` : 'Saving...') : 'Save Changes'}</span>
           </button>
         </div>

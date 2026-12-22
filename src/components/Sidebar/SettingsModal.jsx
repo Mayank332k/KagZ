@@ -2,9 +2,8 @@ import { useState, useEffect, useContext, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
-import { SlidersHorizontalIcon } from "hugeicons-react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TextIcon, Shield01Icon } from "@hugeicons/core-free-icons";
+import { TextIcon, Shield01Icon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../context/ToastContext";
@@ -397,7 +396,8 @@ const SettingsModal = ({
                       : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
                   }`}
                 >
-                  <SlidersHorizontalIcon
+                  <HugeiconsIcon
+                    icon={SlidersHorizontalIcon}
                     size={15}
                     strokeWidth={1.8}
                     className="shrink-0"

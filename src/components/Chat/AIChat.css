@@ -1,4 +1,4 @@
-@import '../UI/MarkdownRenderer.css';
+@import "../UI/MarkdownRenderer.css";
 
 /* AIChat.css */
 /* Comprehensive Design System based on chat.md Blueprint */
@@ -23,8 +23,8 @@
 
   /* --- System Colors --- */
   --info: var(--c-brand);
-  --error: #EF4444;
-  --danger: #EF4444;
+  --error: #ef4444;
+  --danger: #ef4444;
   --bg-error: rgba(239, 68, 68, 0.08);
   --border-error: rgba(239, 68, 68, 0.2);
   --bubble-error-text: #dc2626;
@@ -56,14 +56,44 @@
   --table-row-hover: var(--ca-hover);
 
   /* --- Blur Mask Constants --- */
-  --header-mask-1: linear-gradient(to bottom, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.15), transparent);
-  --header-mask-2: linear-gradient(to bottom, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3), transparent);
-  --header-mask-3: linear-gradient(to bottom, #ffffff, rgba(255, 255, 255, 0.8), transparent);
+  --header-mask-1: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.4),
+    rgba(255, 255, 255, 0.15),
+    transparent
+  );
+  --header-mask-2: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  --header-mask-3: linear-gradient(
+    to bottom,
+    #ffffff,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
 
-  --footer-mask-1: linear-gradient(to top, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.15), transparent);
-  --footer-mask-2: linear-gradient(to top, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.3), transparent);
-  --footer-mask-3: linear-gradient(to top, #ffffff, rgba(255, 255, 255, 0.8), transparent);
-  
+  --footer-mask-1: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.4),
+    rgba(255, 255, 255, 0.15),
+    transparent
+  );
+  --footer-mask-2: linear-gradient(
+    to top,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.3),
+    transparent
+  );
+  --footer-mask-3: linear-gradient(
+    to top,
+    #ffffff,
+    rgba(255, 255, 255, 0.8),
+    transparent
+  );
+
   --footer-bg: rgba(255, 255, 255, 0.85);
 
   /* --- Avatar Glow Colors --- */
@@ -74,7 +104,7 @@
   /* --- Typography & Spacing --- */
   --font-main: var(--ui-font);
   --font-code: var(--font-mono);
-  
+
   --space-micro: 4px;
   --space-tight: 8px;
   --space-internal: 12px;
@@ -114,7 +144,7 @@
   --text-primary: var(--c-text-primary);
   --text-secondary: var(--c-text-secondary);
   --text-muted: var(--c-text-tertiary);
-  --accent: var(--c-brand); 
+  --accent: var(--c-brand);
   --accent-hover: var(--c-brand-hover);
   --accent-warm: var(--c-icon-primary);
 
@@ -140,14 +170,44 @@
   --insight-bar: var(--c-border-strong);
   --insight-text: var(--c-text-primary);
 
-  --header-mask-1: linear-gradient(to bottom, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.15), transparent);
-  --header-mask-2: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.3), transparent);
-  --header-mask-3: linear-gradient(to bottom, #000000, rgba(0, 0, 0, 0.8), transparent);
+  --header-mask-1: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.4),
+    rgba(0, 0, 0, 0.15),
+    transparent
+  );
+  --header-mask-2: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.7),
+    rgba(0, 0, 0, 0.3),
+    transparent
+  );
+  --header-mask-3: linear-gradient(
+    to bottom,
+    #000000,
+    rgba(0, 0, 0, 0.8),
+    transparent
+  );
 
-  --footer-mask-1: linear-gradient(to top, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.15), transparent);
-  --footer-mask-2: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.3), transparent);
-  --footer-mask-3: linear-gradient(to top, #000000, rgba(0, 0, 0, 0.8), transparent);
-  
+  --footer-mask-1: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.4),
+    rgba(0, 0, 0, 0.15),
+    transparent
+  );
+  --footer-mask-2: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.7),
+    rgba(0, 0, 0, 0.3),
+    transparent
+  );
+  --footer-mask-3: linear-gradient(
+    to top,
+    #000000,
+    rgba(0, 0, 0, 0.8),
+    transparent
+  );
+
   --footer-bg: rgba(0, 0, 0, 0.85);
 
   --avatar-glow-base: rgba(79, 167, 255, 0.2);
@@ -196,7 +256,7 @@
 
 .message-list {
   width: 100%;
-  max-width: 900px;
+  max-width: 895px;
   padding: 0 20px;
   display: flex;
   flex-direction: column;
@@ -291,9 +351,15 @@
 }
 
 @keyframes avatarGlow {
-  0% { filter: drop-shadow(0 0 4px var(--avatar-glow-min)); }
-  50% { filter: drop-shadow(0 0 16px var(--avatar-glow-pulse)); }
-  100% { filter: drop-shadow(0 0 10px var(--avatar-glow-base)); }
+  0% {
+    filter: drop-shadow(0 0 4px var(--avatar-glow-min));
+  }
+  50% {
+    filter: drop-shadow(0 0 16px var(--avatar-glow-pulse));
+  }
+  100% {
+    filter: drop-shadow(0 0 10px var(--avatar-glow-base));
+  }
 }
 
 .markdown-content {
@@ -346,7 +412,7 @@
     max-width: 88%;
     padding: 8px 14px;
   }
-  
+
   .message-bubble-assistant {
     padding: 10px 12px;
     flex-direction: column;
@@ -371,12 +437,7 @@
 }
 
 .shimmer-text {
-  background: linear-gradient(
-    90deg,
-    #9ca3af 0%,
-    #111827 50%,
-    #9ca3af 100%
-  );
+  background: linear-gradient(90deg, #9ca3af 0%, #111827 50%, #9ca3af 100%);
   background-size: 200% 100%;
   color: transparent;
   -webkit-background-clip: text;
@@ -386,12 +447,7 @@
 }
 
 .dark .shimmer-text {
-  background: linear-gradient(
-    90deg,
-    #6b7280 0%,
-    #ffffff 50%,
-    #6b7280 100%
-  );
+  background: linear-gradient(90deg, #6b7280 0%, #ffffff 50%, #6b7280 100%);
   background-size: 200% 100%;
   color: transparent;
   -webkit-background-clip: text;
@@ -501,66 +557,73 @@
   filter: none !important;
 }
 
-/* Continuous, Crisp, Non-glaring Text Shimmer - Muted base, noticeable shimmer */
+/* Continuous, Crisp, Non-glaring Text Shimmer */
 @keyframes continuousShimmerSweep {
   0% {
     background-position: 100% 0;
   }
-  70% {
-    background-position: 0% 0;
-  }
+  82%,
   100% {
     background-position: 0% 0;
   }
 }
 
 .text-shimmer-continuous {
-  /* Light mode: muted black base, noticeable darker shimmer */
+  /* Light mode: muted gray base with a soft dark highlight sweep */
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.7) 0%,
-    rgba(0, 0, 0, 0.7) 40%,
-    rgba(0, 0, 0, 0.3) 50%,
-    rgba(0, 0, 0, 0.7) 60%,
-    rgba(0, 0, 0, 0.7) 100%
+    #8e8e93 0%,
+    #8e8e93 36%,
+    #27272a 50%,
+    #8e8e93 64%,
+    #8e8e93 100%
   );
-  background-size: 250% 100%;
+  background-size: 260% 100%;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   display: inline-block;
-  animation: continuousShimmerSweep 2.4s infinite linear;
+  animation: continuousShimmerSweep 2.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
   text-shadow: none !important;
   filter: none !important;
   box-shadow: none !important;
-  font-weight: 300;
   will-change: background-position;
 }
 
 .dark .text-shimmer-continuous,
 :where(.dark, .dark *) .text-shimmer-continuous {
-  /* Dark mode: muted white base, NOTICEABLE greyer shimmer */
+  /* Dark mode: muted gray base with a soft luminous white highlight sweep */
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.7) 0%,
-    rgba(255, 255, 255, 0.7) 40%,
-    rgba(255, 255, 255, 0.25) 50%,
-    rgba(255, 255, 255, 0.7) 60%,
-    rgba(255, 255, 255, 0.7) 100%
+    #8e8e93 0%,
+    #8e8e93 36%,
+    #f4f4f5 50%,
+    #8e8e93 64%,
+    #8e8e93 100%
   );
-  background-size: 250% 100%;
+  background-size: 260% 100%;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   display: inline-block;
-  animation: continuousShimmerSweep 2.4s infinite linear;
+  animation: continuousShimmerSweep 2.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
   text-shadow: none !important;
   filter: none !important;
   box-shadow: none !important;
-  font-weight: 300;
   will-change: background-position;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-shimmer-continuous,
+  .dark .text-shimmer-continuous,
+  :where(.dark, .dark *) .text-shimmer-continuous {
+    animation: none;
+    background: none;
+    color: #8e8e93 !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
 }
 
 /* Smooth crossfade + subtle blur for single-line label switches */
@@ -594,55 +657,43 @@
   animation: wordCrossfadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
-/* Progressive left-to-right swipe wipe for pre-response thinking labels */
+/* Progressive left-to-right curtain wipe with subtle jelly settle */
 @keyframes wordWipeIn {
   0% {
-    opacity: 0.2;
-    transform: translateX(-4px);
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
+    clip-path: inset(0 100% 0 0);
+    transform: scale(0.96, 1.04);
+  }
+  70% {
+    clip-path: inset(0 0% 0 0);
+    transform: scale(1.02, 0.985);
   }
   100% {
-    opacity: 1;
-    transform: translateX(0);
-    -webkit-mask-position: 0% 0;
-    mask-position: 0% 0;
+    clip-path: inset(0 0% 0 0);
+    transform: scale(1, 1);
   }
 }
 
 @keyframes wordWipeOut {
   0% {
-    opacity: 1;
-    transform: translateX(0);
-    -webkit-mask-position: 100% 0;
-    mask-position: 100% 0;
+    clip-path: inset(0 0 0 0%);
+    transform: scale(1, 1);
   }
   100% {
-    opacity: 0;
-    transform: translateX(6px);
-    -webkit-mask-position: 0% 0;
-    mask-position: 0% 0;
+    clip-path: inset(0 0 0 100%);
+    transform: scale(0.97, 1.02);
   }
 }
 
 .word-slide-in {
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 42%, transparent 58%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 42%, transparent 58%, transparent 100%);
-  -webkit-mask-size: 260% 100%;
-  mask-size: 260% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  animation: wordWipeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+  animation: wordWipeIn 0.34s cubic-bezier(0.34, 1.4, 0.64, 1) 0.27s both;
+  will-change: clip-path, transform;
 }
 
 .word-slide-out {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 58%, #000 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, transparent 42%, #000 58%, #000 100%);
-  -webkit-mask-size: 260% 100%;
-  mask-size: 260% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  animation: wordWipeOut 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: right center;
+  animation: wordWipeOut 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: clip-path, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -698,21 +749,39 @@
 }
 
 @keyframes dotPop {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.4); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes dotFadePulse {
-  0% { opacity: 1; }
-  45% { opacity: 0.3; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 @keyframes dotSpinWobble {
-  0% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.15) rotate(180deg); }
-  100% { transform: scale(1) rotate(360deg); }
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.15) rotate(180deg);
+  }
+  100% {
+    transform: scale(1) rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -773,12 +842,7 @@
 }
 
 .trailing-dark-shade {
-  background: linear-gradient(
-    90deg,
-    #d4d4d8 0%,
-    #a1a1aa 75%,
-    #3f3f46 100%
-  );
+  background: linear-gradient(90deg, #d4d4d8 0%, #a1a1aa 75%, #3f3f46 100%);
   color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -786,12 +850,7 @@
 }
 
 :root:not(.dark) .trailing-dark-shade {
-  background: linear-gradient(
-    90deg,
-    #27272a 0%,
-    #52525b 75%,
-    #d4d4d8 100%
-  );
+  background: linear-gradient(90deg, #27272a 0%, #52525b 75%, #d4d4d8 100%);
   color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -800,12 +859,7 @@
 
 /* Muted charcoal label with a subtle darkening on the trailing characters */
 .worked-muted-shade {
-  background: linear-gradient(
-    90deg,
-    #8e8e93 0%,
-    #8e8e93 65%,
-    #3f3f46 100%
-  );
+  background: linear-gradient(90deg, #8e8e93 0%, #8e8e93 65%, #3f3f46 100%);
   color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -813,12 +867,7 @@
 }
 
 :root:not(.dark) .worked-muted-shade {
-  background: linear-gradient(
-    90deg,
-    #5f5e59 0%,
-    #5f5e59 65%,
-    #3f3f46 100%
-  );
+  background: linear-gradient(90deg, #5f5e59 0%, #5f5e59 65%, #3f3f46 100%);
   color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -836,7 +885,10 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.06));
-  transition: transform 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .dark .sources-peanut-btn {
@@ -888,4 +940,3 @@
   animation: writing-sway 3.8s ease-in-out infinite;
   will-change: transform;
 }
-

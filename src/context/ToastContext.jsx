@@ -1,7 +1,8 @@
 import { createContext, useContext, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Alert02Icon, Tick02Icon, InformationCircleIcon } from 'hugeicons-react';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { Alert02Icon, Tick02Icon, InformationCircleIcon } from '@hugeicons/core-free-icons';
 
 const ToastContext = createContext();
 
@@ -57,9 +58,9 @@ export const ToastProvider = ({ children }) => {
                 style={{ minWidth: '280px' }}
                 title="Click to dismiss"
               >
-                {toast.type === 'error' && <Alert02Icon className="w-5 h-5 shrink-0" />}
-                {toast.type === 'success' && <Tick02Icon className="w-5 h-5 shrink-0" />}
-                {toast.type === 'info' && <InformationCircleIcon className="w-5 h-5 shrink-0" />}
+                {toast.type === 'error' && <HugeiconsIcon icon={Alert02Icon} size={20} className="shrink-0" />}
+                {toast.type === 'success' && <HugeiconsIcon icon={Tick02Icon} size={20} className="shrink-0" />}
+                {toast.type === 'info' && <HugeiconsIcon icon={InformationCircleIcon} size={20} className="shrink-0" />}
                 
                 <span className="text-[14px] font-medium tracking-wide">
                   {toast.message}
