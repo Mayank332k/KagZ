@@ -141,7 +141,7 @@ export const SmoothActionLabel = ({ text, className = '', variant = 'fade', trai
 
     clearOutgoingTimer = setTimeout(() => {
       setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
-    }, 260);
+    }, 200);
 
     return () => {
       if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);

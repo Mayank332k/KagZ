@@ -657,43 +657,37 @@
   animation: wordCrossfadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
 }
 
-/* Progressive left-to-right curtain wipe with subtle jelly settle */
+/* Clean vertical micro-crossfade for status word switches (no jelly stretch or blank gap) */
 @keyframes wordWipeIn {
   0% {
-    clip-path: inset(0 100% 0 0);
-    transform: scale(0.96, 1.04);
-  }
-  70% {
-    clip-path: inset(0 0% 0 0);
-    transform: scale(1.02, 0.985);
+    opacity: 0;
+    transform: translateY(4px);
   }
   100% {
-    clip-path: inset(0 0% 0 0);
-    transform: scale(1, 1);
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @keyframes wordWipeOut {
   0% {
-    clip-path: inset(0 0 0 0%);
-    transform: scale(1, 1);
+    opacity: 1;
+    transform: translateY(0);
   }
   100% {
-    clip-path: inset(0 0 0 100%);
-    transform: scale(0.97, 1.02);
+    opacity: 0;
+    transform: translateY(-4px);
   }
 }
 
 .word-slide-in {
-  transform-origin: left center;
-  animation: wordWipeIn 0.34s cubic-bezier(0.34, 1.4, 0.64, 1) 0.27s both;
-  will-change: clip-path, transform;
+  animation: wordWipeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  will-change: opacity, transform;
 }
 
 .word-slide-out {
-  transform-origin: right center;
-  animation: wordWipeOut 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
-  will-change: clip-path, transform;
+  animation: wordWipeOut 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
