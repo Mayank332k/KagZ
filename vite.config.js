@@ -18,7 +18,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: null,
-      includeAssets: ['kagz.png', 'apple-touch-icon.png'],
+      includeAssets: ['kagz.svg', 'kagz.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'KagZ',
         short_name: 'KagZ',

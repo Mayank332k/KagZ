@@ -35,6 +35,7 @@ import { useKeyboardInset } from "../../hooks/useKeyboardInset";
 import MarkdownRenderer from "../UI/MarkdownRenderer";
 import CopyIcon from "../UI/CopyIcon";
 import NewChatIcon from "../UI/NewChatIcon";
+import KagzIcon from "../UI/KagzIcon";
 import SourcesIcon from "../UI/SourcesIcon";
 import ChevronRightIcon from "../UI/ChevronRightIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
@@ -1450,10 +1451,9 @@ const ModelPreviewCard = ({ model, side = "right" }) => {
       } top-0 w-[252px] p-3.5 rounded-[14px] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] shadow-[var(--shadow-menu)] z-50 select-none pointer-events-none`}
     >
       <div className="flex items-center gap-2.5 mb-2">
-        <img
-          src="/kagz.png"
-          alt="kagZ"
-          className="w-[28px] h-[28px] object-contain shrink-0 select-none"
+        <KagzIcon
+          size={24}
+          className="shrink-0 select-none text-[#7d7a75] dark:text-[#96938d]"
         />
         <span className="font-semibold text-[15px] text-[var(--c-text-primary)] leading-tight">
           {model.label}
@@ -1649,7 +1649,7 @@ const ChatComposer = React.memo(({
           !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768
             ? "32px"
             : typeof window !== "undefined" && window.innerWidth < 768
-              ? "24px"
+              ? "38px"
               : "26px";
         el.style.height = baseH;
         if (query.trim() !== "") {
@@ -2061,7 +2061,7 @@ const ChatComposer = React.memo(({
         }}
         className={
           isMinimal
-            ? `flex items-center gap-1 text-[13px] transition-colors cursor-pointer select-none py-1 px-2 rounded-[7px] border-0 text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] ${
+            ? `flex items-center gap-1 text-[13px] transition-colors cursor-pointer select-none py-1 px-1.5 rounded-[7px] border-0 text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] ${
                 isDropdownOpen
                   ? "bg-black/[0.05] dark:bg-white/[0.08] text-[#3d3b37] dark:text-[#d8d5ce]"
                   : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
@@ -2074,10 +2074,9 @@ const ChatComposer = React.memo(({
         }
       >
         {!isMinimal && (
-          <img
-            src="/kagz.png"
-            alt="kagZ"
-            className="w-[18px] h-[18px] object-contain shrink-0 select-none"
+          <KagzIcon
+            size={16}
+            className="shrink-0 select-none text-[#7d7a75] dark:text-[#96938d]"
           />
         )}
         <span style={{ fontWeight: 450 }}>{activeModel.label}</span>
@@ -2134,10 +2133,9 @@ const ChatComposer = React.memo(({
                         >
                           <div className="flex items-start gap-2.5 min-w-0 flex-1">
                             <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
-                              <img
-                                src="/kagz.png"
-                                alt="kagZ"
-                                className="w-[22px] h-[22px] object-contain select-none"
+                              <KagzIcon
+                                size={20}
+                                className="select-none text-[#7d7a75] dark:text-[#96938d]"
                               />
                             </div>
                             <div className="flex flex-col min-w-0 flex-1">
@@ -2227,10 +2225,9 @@ const ChatComposer = React.memo(({
                       }`}
                     >
                       <div className="w-7 h-7 shrink-0 flex items-center justify-center mt-0.5">
-                        <img
-                          src="/kagz.png"
-                          alt="kagZ"
-                          className="w-[24px] h-[24px] object-contain select-none"
+                        <KagzIcon
+                          size={22}
+                          className="select-none text-[#7d7a75] dark:text-[#96938d]"
                         />
                       </div>
                       <div className="flex flex-col ml-1.5 min-w-0 flex-1">
@@ -2389,7 +2386,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   handleToggleAttachPage();
                 }}
-                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   attachedPage
                     ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2414,7 +2411,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   setIsThinking(!isThinking);
                 }}
-                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2490,11 +2487,11 @@ const ChatComposer = React.memo(({
                   isPcPill
                     ? "py-[4.5px] min-h-[32px]"
                     : isMobileViewport
-                      ? "py-0 min-h-[24px]"
+                      ? "py-[7.5px] min-h-[38px]"
                       : "py-0 min-h-[26px]"
                 }`}
                 style={{
-                  height: isPcPill ? "32px" : isMobileViewport ? "24px" : "26px",
+                  height: isPcPill ? "32px" : isMobileViewport ? "38px" : "26px",
                 }}
               />
             );
@@ -2507,7 +2504,7 @@ const ChatComposer = React.memo(({
                     e.stopPropagation();
                     stopGeneration();
                   }}
-                  className="group/stop relative w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  className="group/stop relative w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                   title="Stop generation"
                 >
                   <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
@@ -2530,7 +2527,7 @@ const ChatComposer = React.memo(({
                     e.stopPropagation();
                     stopGeneration();
                   }}
-                  className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                   title="Stop generation"
                 >
                   <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
@@ -2541,7 +2538,7 @@ const ChatComposer = React.memo(({
                 type="submit"
                 disabled={!query.trim()}
                 onClick={(e) => e.stopPropagation()}
-                className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Send message (Enter)"
               >
                 <UpArrowIcon
@@ -2551,12 +2548,16 @@ const ChatComposer = React.memo(({
               </button>
             );
 
-            if (isPcPill) {
+            if (isPcPill || isMobileViewport) {
               return (
                 <>
-                  {/* PC Active Chat Compact Composer */}
+                  {/* PC Active Chat / Mobile Compact Composer */}
                   <div
-                    className="KagZ-composer-box relative flex items-end gap-2 w-full pl-3.5 pr-[11.3px] py-[7px] rounded-[14px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                    className={`KagZ-composer-box relative flex items-end gap-2 w-full border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text ${
+                      isMobileViewport
+                        ? "pl-4 pr-2.5 py-2 rounded-[16px]"
+                        : "pl-3.5 pr-[11.3px] py-[7px] rounded-[14px]"
+                    }`}
                     onClick={() => textareaRef?.current?.focus()}
                   >
                     <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
@@ -2578,24 +2579,28 @@ const ChatComposer = React.memo(({
                       {textareaEl}
                     </div>
 
-                    <div className="flex items-center shrink-0 self-center">
+                    <div className="flex items-center shrink-0 self-end mb-px">
                       {sendOrStopBtn}
                     </div>
                   </div>
 
-                  {/* Footer Controls below PC Composer */}
-                  <div className="relative flex items-center justify-between mt-1.5 px-3">
-                    <div className="flex items-center gap-1">
+                  {/* Footer Controls below Composer */}
+                  <div
+                    className={`relative flex items-center justify-between px-3 ${
+                      isMobileViewport ? "mt-1.5" : "mt-1.5"
+                    }`}
+                  >
+                    <div className="flex items-center gap-0.5">
                       {attachBtn}
                       <ContextUsageRing
                         contextStatus={contextStatus}
                         className="w-7 h-7"
                       />
                     </div>
-                    <span className="absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
+                    <span className="hidden sm:inline absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
                       KagZ is AI and can make mistakes.
                     </span>
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
                       {thinkingBtn}
                       {renderModelDropdown(true)}
                     </div>
@@ -3605,10 +3610,9 @@ const AIChat = ({ isRightPanel = false }) => {
                 <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[870px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
                   {/* Logo Emblem */}
                   <div className="flex items-center justify-center mb-4 sm:mb-5 relative group cursor-default">
-                    <img
-                      src="/kagz.png"
-                      alt="KagZ Logo"
-                      className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] object-contain transition-transform duration-300 group-hover:scale-105 select-none"
+                    <KagzIcon
+                      size={44}
+                      className="w-[44px] h-[44px] sm:w-[52px] sm:h-[52px] text-[#7d7a75] dark:text-[#96938d] transition-transform duration-300 group-hover:scale-105 select-none"
                     />
                   </div>
 

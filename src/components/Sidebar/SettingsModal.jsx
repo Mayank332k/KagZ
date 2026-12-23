@@ -461,7 +461,7 @@ const SettingsModal = ({
                   }`}
                 >
                   <img
-                    src="/kagz.png"
+                    src="/kagz.svg"
                     alt="KagZ AI"
                     className="w-5 h-5 object-contain shrink-0 rounded-[4px] select-none"
                   />
@@ -1118,7 +1118,7 @@ const SettingsModal = ({
                   <div className="flex items-center gap-4">
                     <div className="w-20 h-20 rounded-[16px] bg-black/[0.03] dark:bg-white/[0.05] p-2 flex items-center justify-center shrink-0">
                       <img
-                        src="/kagz.png"
+                        src="/kagz.svg"
                         alt="KagZ AI"
                         className="w-full h-full object-contain select-none"
                       />
