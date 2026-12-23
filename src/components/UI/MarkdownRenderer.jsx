@@ -396,6 +396,14 @@ const MarkdownComponents = {
     return <pre>{children}</pre>;
   },
   script: () => null,
+  iframe: () => null,
+  object: () => null,
+  embed: () => null,
+  style: () => null,
+  form: () => null,
+  meta: () => null,
+  link: () => null,
+  base: () => null,
   span: ({ className, style, children, ...props }) => {
     const delay = props["data-delay"];
     const mergedStyle = delay
@@ -409,8 +417,70 @@ const MarkdownComponents = {
   },
 };
 
+// Raw HTML is allowed for things like <details>, <kbd>, <span>, but active content
+// and event handlers must be removed (LLM/note content is untrusted).
+const STRIP_TAGS = new Set([
+  'script',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'applet',
+  'style',
+  'link',
+  'meta',
+  'base',
+  'form',
+  'input',
+  'button',
+  'textarea',
+  'select',
+  'option',
+  'template',
+  'noscript',
+  'svg',
+  'math',
+  'audio',
+  'video',
+  'source',
+  'track',
+  'canvas',
+  'portal',
+]);
+
+const STRIP_PROPS = new Set(['srcdoc', 'style', 'action', 'formaction', 'ping']);
+
+function sanitizeHastNode(node) {
+  if (!node) return;
+  if (Array.isArray(node.children)) {
+    node.children = node.children.filter((child) => {
+      if (
+        child?.type === 'element' &&
+        STRIP_TAGS.has(String(child.tagName || '').toLowerCase())
+      ) {
+        return false;
+      }
+      sanitizeHastNode(child);
+      return true;
+    });
+  }
+  if (node.type === 'element' && node.properties) {
+    for (const key of Object.keys(node.properties)) {
+      const lower = key.toLowerCase();
+      if (/^on[a-z]/.test(lower) || STRIP_PROPS.has(lower) || lower === 'srcdoctype') {
+        delete node.properties[key];
+      }
+    }
+  }
+}
+
+function rehypeSanitizeMarkdown() {
+  return (tree) => sanitizeHastNode(tree);
+}
+
 const remarkPluginsList = [remarkGfm, remarkMath];
-const rehypePluginsList = [rehypeRaw, rehypeKatex];
+const rehypePluginsList = [rehypeRaw, rehypeSanitizeMarkdown, rehypeKatex];
 
 const SKIP_STREAM_WRAP_TAGS = new Set([
   "pre",
@@ -641,6 +711,7 @@ const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) 
   const streamingPlugins = useMemo(
     () => [
       rehypeRaw,
+      rehypeSanitizeMarkdown,
       rehypeKatex,
       createStreamingWordRevealPlugin(prevWordCountRef, () => showCursorRef.current),
     ],

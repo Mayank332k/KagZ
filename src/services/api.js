@@ -19,17 +19,7 @@ const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Request interceptor to automatically attach stored access token
-api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('noema-token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
-});
+// Auth uses httpOnly cookies only. Never read/write tokens from localStorage.
 
 // Configure Exponential Backoff for GET requests
 axiosRetry(api, {
@@ -77,13 +67,7 @@ api.interceptors.response.use(
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         })
-          .then((newToken) => {
-            if (newToken) {
-              originalRequest.headers = originalRequest.headers || {};
-              originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            }
-            return api(originalRequest);
-          })
+          .then(() => api(originalRequest))
           .catch((err) => Promise.reject(err));
       }
 
@@ -91,24 +75,13 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const storedRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('noema-refresh-token') : null;
-        const refreshRes = await api.post('/auth/refresh', { refreshToken: storedRefreshToken || undefined });
-        const newToken = refreshRes.data?.token;
-        if (newToken && typeof window !== 'undefined') {
-          localStorage.setItem('noema-token', newToken);
-          if (refreshRes.data?.refreshToken) {
-            localStorage.setItem('noema-refresh-token', refreshRes.data.refreshToken);
-          }
-          originalRequest.headers = originalRequest.headers || {};
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-        }
-        processQueue(null, newToken);
+        // Refresh token is carried by the httpOnly cookie; response sets a fresh cookie.
+        await api.post('/auth/refresh');
+        processQueue(null);
         return api(originalRequest);
       } catch (refreshError) {
         processQueue(refreshError, null);
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('noema-token');
-          localStorage.removeItem('noema-refresh-token');
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
         }
         return Promise.reject(refreshError);
@@ -308,41 +281,19 @@ export const pagesAPI = {
 const BASE_URL = API_BASE_URL;
 
 const fetchWithRefresh = async (url, options = {}) => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('noema-token') : null;
-  const initialHeaders = {
-    ...options.headers,
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-
-  let response = await fetch(url, { ...options, headers: initialHeaders });
+  let response = await fetch(url, options);
 
   if (response.status === 401) {
     if (!isRefreshing) {
       isRefreshing = true;
       try {
-        const storedRefreshToken = typeof window !== 'undefined' ? localStorage.getItem('noema-refresh-token') : null;
-        const refreshRes = await api.post('/auth/refresh', { refreshToken: storedRefreshToken || undefined });
-        const newToken = refreshRes.data?.token;
-        if (newToken && typeof window !== 'undefined') {
-          localStorage.setItem('noema-token', newToken);
-          if (refreshRes.data?.refreshToken) {
-            localStorage.setItem('noema-refresh-token', refreshRes.data.refreshToken);
-          }
-        }
-        processQueue(null, newToken);
-        const retryToken = newToken || (typeof window !== 'undefined' ? localStorage.getItem('noema-token') : null);
-        response = await fetch(url, {
-          ...options,
-          headers: {
-            ...options.headers,
-            ...(retryToken ? { Authorization: `Bearer ${retryToken}` } : {}),
-          },
-        });
+        // Refresh token lives in an httpOnly cookie; nothing to read/send from JS.
+        await api.post('/auth/refresh');
+        processQueue(null);
+        response = await fetch(url, options);
       } catch (refreshError) {
         processQueue(refreshError, null);
         if (typeof window !== 'undefined') {
-          localStorage.removeItem('noema-token');
-          localStorage.removeItem('noema-refresh-token');
           window.dispatchEvent(new CustomEvent('auth:session-expired'));
         }
         throw refreshError;
@@ -350,17 +301,10 @@ const fetchWithRefresh = async (url, options = {}) => {
         isRefreshing = false;
       }
     } else {
-      const newToken = await new Promise((resolve, reject) => {
+      await new Promise((resolve, reject) => {
         failedQueue.push({ resolve, reject });
       });
-      const retryToken = newToken || (typeof window !== 'undefined' ? localStorage.getItem('noema-token') : null);
-      response = await fetch(url, {
-        ...options,
-        headers: {
-          ...options.headers,
-          ...(retryToken ? { Authorization: `Bearer ${retryToken}` } : {}),
-        },
-      });
+      response = await fetch(url, options);
     }
   }
   return response;

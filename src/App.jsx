@@ -26,7 +26,7 @@ const NoteEditor = lazyWithRetry(loadNoteEditor);
 const AIChat = lazyWithRetry(loadAIChat);
 
 // Preload dashboard and the user's likely first route in parallel with /auth/me
-if (typeof window !== 'undefined' && localStorage.getItem('noema-token')) {
+if (typeof window !== 'undefined' && localStorage.getItem('noema-user-cache')) {
   loadDashboard();
   const mode = localStorage.getItem('noema-chat-startup-mode') || 'resume';
   const savedRoute = mode === 'resume' ? localStorage.getItem('noema-last-route') : '';

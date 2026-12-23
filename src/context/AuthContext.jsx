@@ -8,7 +8,9 @@ const USER_CACHE_KEY = 'noema-user-cache';
 const readCachedAuth = () => {
   if (typeof window === 'undefined') return null;
   try {
-    if (!localStorage.getItem('noema-token')) return null;
+    // One-time cleanup of legacy token storage from older builds.
+    localStorage.removeItem('noema-token');
+    localStorage.removeItem('noema-refresh-token');
     const raw = localStorage.getItem(USER_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
@@ -116,8 +118,6 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const handleSessionExpired = () => {
-      localStorage.removeItem('noema-token');
-      localStorage.removeItem('noema-refresh-token');
       clearCachedAuth();
       setUser(null);
       setMemory(null);
@@ -145,8 +145,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authService.loginWithGoogle(token);
       if (res.success && res.user) {
-        if (res.token) localStorage.setItem('noema-token', res.token);
-        if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
         writeCachedAuth(res.user, res.memory ?? null);
@@ -168,8 +166,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authService.login(username, password);
       if (res.success && res.user) {
-        if (res.token) localStorage.setItem('noema-token', res.token);
-        if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
         writeCachedAuth(res.user, res.memory ?? null);
@@ -191,8 +187,6 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await authService.register(username, password);
       if (res.success && res.user) {
-        if (res.token) localStorage.setItem('noema-token', res.token);
-        if (res.refreshToken) localStorage.setItem('noema-refresh-token', res.refreshToken);
         setMemory(res.memory ?? null);
         setUser(res.user);
         writeCachedAuth(res.user, res.memory ?? null);

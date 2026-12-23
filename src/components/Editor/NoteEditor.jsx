@@ -39,7 +39,7 @@ import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
 import { Markdown } from 'tiptap-markdown';
 import { Mark, mergeAttributes } from '@tiptap/core';
-import { marked } from 'marked';
+import { parseMarkdownSafe } from '../../utils/safeMarkdown';
 import 'prosemirror-view/style/prosemirror.css';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
@@ -1446,7 +1446,7 @@ const NoteEditor = () => {
       }
 
       if (streamingResult.trim()) {
-        const parsedHtml = marked.parse(finalText);
+        const parsedHtml = parseMarkdownSafe(finalText);
         try {
           editor.chain()
             .deleteRange({ from: streamStartPos, to: streamCursor })

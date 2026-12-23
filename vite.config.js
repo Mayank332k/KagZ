@@ -103,6 +103,10 @@ export default defineConfig({
     },
   },
   server: {
+    headers: {
+      // Required so Google sign-in popup can postMessage its credential back.
+      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:5001',

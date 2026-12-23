@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { marked } from 'marked';
+import { parseInlineSafe } from '../../utils/safeMarkdown';
 
 /**
  * InteractiveChoiceCard
@@ -28,11 +28,7 @@ export const parseInlineMarkdown = (raw) => {
   if (count % 2 !== 0) text = text + '**';
   // Replace multi-linebreaks with space for inline rendering
   text = text.replace(/\n+/g, ' ');
-  try {
-    return marked.parseInline(text);
-  } catch {
-    return text.replace(/\*\*/g, '');
-  }
+  return parseInlineSafe(text);
 };
 
 const normalizeOption = (opt) => {

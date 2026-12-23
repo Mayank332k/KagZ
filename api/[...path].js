@@ -7,9 +7,21 @@ export default async function handler(request, response) {
   const path = Array.isArray(request.query.path)
     ? request.query.path
     : [request.query.path].filter(Boolean);
+
+  // Reject traversal segments: encodeURIComponent leaves ".." untouched, which
+  // would let `api/../admin` resolve outside the backend's /api prefix.
+  if (path.some((segment) => segment === '.' || segment === '..' || /[\\/]/.test(segment))) {
+    response.status(400).json({ success: false, message: 'Invalid path' });
+    return;
+  }
+
   const incomingUrl = new URL(request.url, `https://${request.headers.host}`);
   const backendBase = backendUrl.replace(/\/$/, '').replace(/\/api$/, '');
   const targetUrl = new URL(`api/${path.map(encodeURIComponent).join('/')}`, `${backendBase}/`);
+  if (!targetUrl.pathname.startsWith('/api/') && targetUrl.pathname !== '/api') {
+    response.status(400).json({ success: false, message: 'Invalid path' });
+    return;
+  }
   targetUrl.search = incomingUrl.search;
 
   const headers = new Headers(request.headers);
