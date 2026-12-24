@@ -2632,7 +2632,7 @@ const ChatComposer = React.memo(({
                 </div>
 
                 {/* Footer Controls below composer (context + thinking moved here like PC active composer) */}
-                <div className="relative flex items-center justify-between mt-1.5 px-2">
+                <div className="relative flex items-center justify-between mt-2 px-2">
                   <div className="flex items-center gap-1">
                     {attachBtn}
                     <ContextUsageRing
@@ -3388,7 +3388,7 @@ const AIChat = ({ isRightPanel = false }) => {
           </div>
 
           {/* Input Composer */}
-          <div className="p-4 bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-10 relative">
+          <div className="px-4 pt-4 pb-0 translate-y-1 bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-10 relative">
             <AnimatePresence>
               {showScrollButton && (
                 <motion.button

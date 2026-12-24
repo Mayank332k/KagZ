@@ -393,13 +393,13 @@
   }
 
   .chat-footer {
-    padding: 16px 8px 6px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 16px 8px 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   /* The home-indicator inset sits behind the keyboard, so drop it while open. */
   body.keyboard-open .chat-footer {
-    padding-bottom: 6px;
+    padding-bottom: 0;
   }
 
   /* 16px prevents iOS Safari from zooming the page when the field is focused. */
