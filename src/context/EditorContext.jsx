@@ -1,5 +1,6 @@
-import { createContext, useState, useCallback, useRef } from 'react';
-import { workspacesAPI, foldersAPI, pagesAPI } from '../services/api';
+import { createContext, useState, useCallback, useRef, useEffect } from 'react';
+import { workspacesAPI, foldersAPI, pagesAPI, invalidateCache } from '../services/api';
+import { isAgentWorkspace } from '../utils/workspace';
 
 export const EditorContext = createContext();
 
@@ -75,6 +76,7 @@ export const EditorProvider = ({ children }) => {
 
         const treeNodes = await Promise.all(
           workspaces.map(async (ws) => {
+            const systemWs = isAgentWorkspace(ws);
             const folderRes = await foldersAPI.getByWorkspace(ws._id, null);
             const folders = folderRes.data.folders || [];
             const pageRes = await pagesAPI.getByWorkspace(ws._id, null);
@@ -91,6 +93,7 @@ export const EditorProvider = ({ children }) => {
                   path: `/dashboard/workspace/${ws._id}`,
                   isFavorite: folder.isFavorite,
                   workspaceId: ws._id,
+                  isSystemWorkspace: systemWs,
                   children: folderPages.map((p) => ({
                     id: p._id,
                     type: "page",
@@ -101,6 +104,7 @@ export const EditorProvider = ({ children }) => {
                     isGlobal: false,
                     workspaceId: ws._id,
                     folderId: folder._id,
+                    isSystemWorkspace: systemWs,
                   })),
                 };
               }),
@@ -124,6 +128,7 @@ export const EditorProvider = ({ children }) => {
               isGlobal: true,
               workspaceId: ws._id,
               folderId: null,
+              isSystemWorkspace: systemWs,
             }));
 
             return {
@@ -131,6 +136,9 @@ export const EditorProvider = ({ children }) => {
               type: "workspace",
               name: ws.name,
               isFavorite: ws.isFavorite,
+              isSystem: Boolean(ws.isSystem),
+              systemKey: ws.systemKey || null,
+              isSystemWorkspace: systemWs,
               path: `/dashboard/workspace/${ws._id}`,
               children: [...folderNodes, ...pageNodes],
             };
@@ -178,6 +186,16 @@ export const EditorProvider = ({ children }) => {
     inFlightWorkspacePromiseRef.current = promise;
     return promise;
   }, [workspaceTree, recentPages, favoriteItems]);
+
+  useEffect(() => {
+    const handleWorkspacesRefresh = () => {
+      invalidateCache('workspaces', 'folders', 'pages', 'sidebar');
+      loadWorkspaceData(true).catch(() => {});
+      triggerSidebarRefresh();
+    };
+    window.addEventListener('workspaces:refresh', handleWorkspacesRefresh);
+    return () => window.removeEventListener('workspaces:refresh', handleWorkspacesRefresh);
+  }, [loadWorkspaceData, triggerSidebarRefresh]);
 
   // Register a callback from the NoteEditor so chat can push content
   const registerAppendContent = useCallback((fn) => {

@@ -13,9 +13,9 @@ if (typeof window !== 'undefined') {
   })
 }
 
-// Defer service worker registration until the app is idle so precaching never
-// competes with critical route/auth requests on first load.
-if (typeof window !== 'undefined') {
+// Defer service worker registration in production only so dev HMR/auth
+// never gets interrupted by autoUpdate reloads or stale SW caches.
+if (typeof window !== 'undefined' && import.meta.env.PROD) {
   const registerPwa = () => registerSW({ immediate: true })
   window.addEventListener(
     'load',

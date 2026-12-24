@@ -88,13 +88,22 @@ export default defineConfig({
           if (
             id.includes('/react-syntax-highlighter/') ||
             id.includes('/refractor/') ||
-            id.includes('/highlight.js/') ||
-            id.includes('/katex/') ||
-            id.includes('/rehype-katex/')
+            id.includes('/highlight.js/')
           ) {
-            return 'markdown-heavy';
+            return 'syntax-highlighter';
           }
-          if (id.includes('/hugeicons-react/') || id.includes('/lucide-react/')) {
+          if (
+            id.includes('/katex/') ||
+            id.includes('/rehype-katex/') ||
+            id.includes('/remark-math/')
+          ) {
+            return 'katex-vendor';
+          }
+          if (
+            id.includes('/@hugeicons/') ||
+            id.includes('/hugeicons-react/') ||
+            id.includes('/lucide-react/')
+          ) {
             return 'icons-vendor';
           }
           return undefined;

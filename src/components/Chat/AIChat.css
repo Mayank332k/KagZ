@@ -42,7 +42,7 @@
   --shadow-card-hover: var(--shadow-pop-md);
 
   /* --- Hardcoded Element Colors mapped to canonical tokens --- */
-  --user-bubble-bg: var(--c-surface-well);
+  --user-bubble-bg: rgba(30, 64, 175, 0.3);
   --user-bubble-text: var(--c-text-primary);
   --composer-bg: var(--c-surface-input);
   --composer-text: var(--c-text-primary);
@@ -161,7 +161,7 @@
   --shadow-card: var(--shadow-pop-md);
   --shadow-card-hover: var(--shadow-pop-md);
 
-  --user-bubble-bg: var(--c-surface-input);
+  --user-bubble-bg: rgba(30, 64, 175, 0.3);
   --user-bubble-text: var(--c-text-primary);
   --composer-bg: var(--c-surface-input);
   --composer-text: var(--c-text-primary);

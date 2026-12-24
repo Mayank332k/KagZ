@@ -12,6 +12,7 @@ import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import PageIcon from "../UI/PageIcon";
 import HomeIcon from "../UI/HomeIcon";
 import WorkspaceIcon from "../UI/WorkspaceIcon";
+import KagzIcon from "../UI/KagzIcon";
 import {
   Loading03Icon,
   Delete02Icon,
@@ -29,6 +30,7 @@ import {
   pagesAPI,
   chatAPI,
 } from "../../services/api";
+import { isAgentWorkspace } from "../../utils/workspace";
 import { useToast } from "../../context/ToastContext";
 import useSectionLoader from "../../hooks/useSectionLoader";
 import SectionErrorState from "../UI/SectionErrorState";
@@ -1021,6 +1023,8 @@ const Sidebar = () => {
       );
     }
 
+    const isSystemNode = isAgentWorkspace(node);
+
     return (
       <div
         role="listbox"
@@ -1028,47 +1032,60 @@ const Sidebar = () => {
         style={{ top: menuPos.top, left: menuPos.left }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          role="option"
-          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
-          onClick={async () => {
-            setActiveMenu(null);
-            try {
-              const newFavStatus = !node.isFavorite;
-              if (node.type === "workspace") {
-                await workspacesAPI.update(node.id, {
-                  isFavorite: newFavStatus,
-                });
-              } else if (node.type === "folder") {
-                await foldersAPI.update(node.id, { isFavorite: newFavStatus });
-              } else if (node.type === "page") {
-                await pagesAPI.update(node.id, { isFavorite: newFavStatus });
-              }
-              triggerSidebarRefresh();
-            } catch (error) {
-              console.error("Failed to toggle favorite:", error);
-            }
-          }}
-        >
-          <div className="w-5 h-5 flex items-center justify-center mr-2 text-current shrink-0">
-            <HugeiconsIcon
-              icon={StarIcon}
-              size={16}
-              className={`select-none ${node.isFavorite ? "text-yellow-400 fill-yellow-400" : "text-[#7d7a75] dark:text-[#a19e99]"}`}
-            />
+        {isSystemNode && (
+          <div className="px-3 py-2 text-[12px] text-[#7d7a75] dark:text-[#a19e99] flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[14px] leading-none select-none">
+              lock
+            </span>
+            <span>Managed by AI agent (read-only)</span>
           </div>
-          <span className="truncate">
-            {node.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
-          </span>
-        </button>
+        )}
 
-        <div
-          className="h-px bg-[#f0efed] dark:bg-[#2c2c2b] my-1"
-          role="separator"
-        />
+        {!(isSystemNode && node.type !== "workspace") && (
+          <button
+            type="button"
+            role="option"
+            className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+            onClick={async () => {
+              setActiveMenu(null);
+              try {
+                const newFavStatus = !node.isFavorite;
+                if (node.type === "workspace") {
+                  await workspacesAPI.update(node.id, {
+                    isFavorite: newFavStatus,
+                  });
+                } else if (node.type === "folder") {
+                  await foldersAPI.update(node.id, { isFavorite: newFavStatus });
+                } else if (node.type === "page") {
+                  await pagesAPI.update(node.id, { isFavorite: newFavStatus });
+                }
+                triggerSidebarRefresh();
+              } catch (error) {
+                console.error("Failed to toggle favorite:", error);
+              }
+            }}
+          >
+            <div className="w-5 h-5 flex items-center justify-center mr-2 text-current shrink-0">
+              <HugeiconsIcon
+                icon={StarIcon}
+                size={16}
+                className={`select-none ${node.isFavorite ? "text-yellow-400 fill-yellow-400" : "text-[#7d7a75] dark:text-[#a19e99]"}`}
+              />
+            </div>
+            <span className="truncate">
+              {node.isFavorite ? "Remove from Favorites" : "Add to Favorites"}
+            </span>
+          </button>
+        )}
 
-        {(node.type === "workspace" || node.type === "folder") && (
+        {!isSystemNode && (
+          <div
+            className="h-px bg-[#f0efed] dark:bg-[#2c2c2b] my-1"
+            role="separator"
+          />
+        )}
+
+        {!isSystemNode && (node.type === "workspace" || node.type === "folder") && (
           <>
             <button
               type="button"
@@ -1119,53 +1136,57 @@ const Sidebar = () => {
           </>
         )}
 
-        <button
-          type="button"
-          role="option"
-          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
-          onClick={() => {
-            setActiveMenu(null);
-            setModalState({
-              isOpen: true,
-              action: "RENAME",
-              nodeId: node.id,
-              initialValue: node.name,
-            });
-          }}
-        >
-          <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
-            <HugeiconsIcon
-              icon={Edit03Icon}
-              size={16}
-              className="select-none"
-            />
-          </div>
-          <span>Rename</span>
-        </button>
+        {!isSystemNode && (
+          <>
+            <button
+              type="button"
+              role="option"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              onClick={() => {
+                setActiveMenu(null);
+                setModalState({
+                  isOpen: true,
+                  action: "RENAME",
+                  nodeId: node.id,
+                  initialValue: node.name,
+                });
+              }}
+            >
+              <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
+                <HugeiconsIcon
+                  icon={Edit03Icon}
+                  size={16}
+                  className="select-none"
+                />
+              </div>
+              <span>Rename</span>
+            </button>
 
-        <button
-          type="button"
-          role="option"
-          className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
-          onClick={() => {
-            setActiveMenu(null);
-            setModalState({
-              isOpen: true,
-              action: "DELETE",
-              nodeId: node.id,
-              initialValue: "",
-            });
-          }}
-        >
-          <div className="w-5 h-5 flex items-center justify-center mr-2 text-current shrink-0">
-            <HugeiconsIcon
-              icon={Delete02Icon}
-              size={16}
-              className="select-none"
-            />
-          </div>
-          <span>Delete</span>
-        </button>
+            <button
+              type="button"
+              role="option"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] text-[#d93838] dark:text-[#ff6b61] flex items-center text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              onClick={() => {
+                setActiveMenu(null);
+                setModalState({
+                  isOpen: true,
+                  action: "DELETE",
+                  nodeId: node.id,
+                  initialValue: "",
+                });
+              }}
+            >
+              <div className="w-5 h-5 flex items-center justify-center mr-2 text-current shrink-0">
+                <HugeiconsIcon
+                  icon={Delete02Icon}
+                  size={16}
+                  className="select-none"
+                />
+              </div>
+              <span>Delete</span>
+            </button>
+          </>
+        )}
       </div>
     );
   };
@@ -1326,6 +1347,7 @@ const Sidebar = () => {
       // Clear visual indentation hierarchy per level
       const paddingLeft = `${10 + level * 14}px`;
       const isExpanded = debouncedSearchQuery ? true : expansionState[node.id];
+      const isAgentNode = isAgentWorkspace(node);
 
       if (node.type === "page") {
         return (
@@ -1336,16 +1358,20 @@ const Sidebar = () => {
             <NavLink
               to={node.path}
               className={({ isActive }) =>
-                `group/row relative flex items-center w-full h-[30px] pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
-                  isActive
-                    ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
-                    : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
-                }`
+                isAgentNode
+                  ? `group/row relative flex items-center w-full h-[30px] pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 text-[#a3a09b] dark:text-[#77746f] hover:text-[#a3a09b] dark:hover:text-[#77746f] ${
+                      isActive ? "bg-black/[0.02] dark:bg-white/[0.03]" : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                    }`
+                  : `group/row relative flex items-center w-full h-[30px] pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
+                      isActive
+                        ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
+                        : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
+                    }`
               }
               style={{ paddingLeft }}
             >
               <div className="flex items-center gap-2 overflow-hidden w-full">
-                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-[#6e6b66] dark:text-[#9A958E]"}`}>
                   <PageIcon size={18} className="shrink-0 text-current select-none" />
                 </div>
                 <span className="truncate leading-[18px]">{node.name}</span>
@@ -1372,23 +1398,34 @@ const Sidebar = () => {
           {(() => {
             return (
               <div
-                className="group flex items-center justify-between w-full h-[30px] pr-1.5 text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer"
+                className={`group flex items-center justify-between w-full h-[30px] pr-1.5 text-[15px] leading-[18px] font-normal rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer ${
+                  isAgentNode
+                    ? "text-[#a3a09b] dark:text-[#77746f] hover:text-[#a3a09b] dark:hover:text-[#77746f] hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                    : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
+                }`}
                 style={{ paddingLeft }}
                 onClick={() => onToggle(node.id)}
               >
                 <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
-                  <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-500 dark:text-[#9e9b95]">
+                  <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-gray-500 dark:text-[#9e9b95]"}`}>
                     {node.type === "workspace" ? (
-                      <WorkspaceIcon
-                        size={17}
-                        className="shrink-0 text-current select-none"
-                      />
+                      isAgentWorkspace(node) ? (
+                        <KagzIcon
+                          size={17}
+                          className="shrink-0 text-current select-none"
+                        />
+                      ) : (
+                        <WorkspaceIcon
+                          size={17}
+                          className="shrink-0 text-current select-none"
+                        />
+                      )
                     ) : isExpanded ? (
-                      <span className="material-symbols-outlined text-[15px] leading-none text-gray-600 dark:text-gray-300 select-none">
+                      <span className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-600 dark:text-gray-300"}`}>
                         folder_open
                       </span>
                     ) : (
-                      <span className="material-symbols-outlined text-[15px] leading-none text-gray-500 dark:text-gray-400 select-none">
+                      <span className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-500 dark:text-gray-400"}`}>
                         folder
                       </span>
                     )}
@@ -1398,28 +1435,30 @@ const Sidebar = () => {
                   </span>
                   <ChevronRightIcon
                     size={13}
-                    className={`select-none transition-transform duration-200 text-gray-500 opacity-70 md:opacity-0 md:group-hover:opacity-70 ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
+                    className={`select-none transition-transform duration-200 opacity-70 md:opacity-0 md:group-hover:opacity-70 ${isAgentNode ? "text-current" : "text-gray-500"} ${isExpanded ? "rotate-90 !opacity-70" : ""} shrink-0`}
                   />
                 </div>
                 <div className="flex items-center gap-0.5">
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const rect = e.currentTarget.getBoundingClientRect();
-                      setAddMenuPos(
-                        clampMenuPosition(rect.bottom + 5, rect.left - 50, 180, 96),
-                      );
-                      setActiveAddMenu(
-                        activeAddMenu === node.id ? null : node.id,
-                      );
-                      setActiveMenu(null);
-                    }}
-                    className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white shrink-0 ${activeAddMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
-                    title="Add..."
-                  >
-                    <PlusIcon size={12.5} className="select-none" />
-                  </button>
+                  {!isAgentWorkspace(node) && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        setAddMenuPos(
+                          clampMenuPosition(rect.bottom + 5, rect.left - 50, 180, 96),
+                        );
+                        setActiveAddMenu(
+                          activeAddMenu === node.id ? null : node.id,
+                        );
+                        setActiveMenu(null);
+                      }}
+                      className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white shrink-0 ${activeAddMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                      title="Add..."
+                    >
+                      <PlusIcon size={12.5} className="select-none" />
+                    </button>
+                  )}
                   <button
                     onClick={(e) => handleMenuClick(e, node.id)}
                     className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === node.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}

@@ -1,14 +1,25 @@
-import { useState, useEffect, useContext, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useContext,
+  useCallback,
+  useRef,
+  startTransition,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { TextIcon, Shield01Icon, SlidersHorizontalIcon } from "@hugeicons/core-free-icons";
+import { TextIcon } from "@hugeicons/core-free-icons";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { useAuth } from "../../hooks/useAuth";
 import { useToast } from "../../context/ToastContext";
 import ChevronRightIcon from "../UI/ChevronRightIcon";
+import ConnectorsIcon from "../UI/ConnectorsIcon";
+import AccountIcon from "../UI/AccountIcon";
+import SecurityPrivacyIcon from "../UI/SecurityPrivacyIcon";
 import ActionModal from "../UI/ActionModal";
+import ConnectorsPanel from "../Connectors/ConnectorsPanel";
 
 const AI_PERSONA_OPTIONS = [
   {
@@ -48,7 +59,6 @@ const AI_PERSONA_OPTIONS = [
   },
 ];
 
-
 const SettingsModal = ({
   isOpen,
   onClose,
@@ -73,12 +83,18 @@ const SettingsModal = ({
   const { theme, setTheme } = useTheme();
   const { chatStartupMode, setChatStartupMode } = useContext(ChatContext);
 
-  const handleThemeChange = useCallback((nextTheme) => setTheme(nextTheme), [setTheme]);
+  const handleThemeChange = useCallback(
+    (nextTheme) => setTheme(nextTheme),
+    [setTheme],
+  );
 
   const [showClearDataModal, setShowClearDataModal] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [settingsTab, setSettingsTab] = useState("preferences");
+  const [aiSubTab, setAiSubTab] = useState("general"); // 'general' | 'connectors'
   const [settingsSearchQuery, setSettingsSearchQuery] = useState("");
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const mobileSearchInputRef = useRef(null);
   const [cookiePrefs, setCookiePrefs] = useState(() => {
     try {
       return JSON.parse(
@@ -233,14 +249,32 @@ const SettingsModal = ({
     const hasAnySearchMatch =
       queryTerms.length > 0 &&
       (matchesQuery("Theme", "appearance dark light system color mode") ||
-        matchesQuery("High contrast", "contrast accessibility visibility borders") ||
-        matchesQuery("On startup & reload", "startup resume last chat fresh new reload") ||
-        matchesQuery("Font family", "typography typeface kagz inter serif system font") ||
+        matchesQuery(
+          "High contrast",
+          "contrast accessibility visibility borders",
+        ) ||
+        matchesQuery(
+          "On startup & reload",
+          "startup resume last chat fresh new reload",
+        ) ||
+        matchesQuery(
+          "Font family",
+          "typography typeface kagz inter serif system font",
+        ) ||
         matchesQuery("Font size", "typography text size interface zoom px") ||
-        matchesQuery("Spell check", "writing assistance spellcheck browser notes") ||
-        matchesQuery("Cookie preferences", "privacy cookies analytics tracking") ||
+        matchesQuery(
+          "Spell check",
+          "writing assistance spellcheck browser notes",
+        ) ||
+        matchesQuery(
+          "Cookie preferences",
+          "privacy cookies analytics tracking",
+        ) ||
         matchesQuery("Local storage", "privacy data cache clear quota") ||
-        matchesQuery("KagZ AI", "ai personality tone persona custom instructions prompt memory") ||
+        matchesQuery(
+          "KagZ AI",
+          "ai personality tone persona custom instructions prompt memory",
+        ) ||
         matchesQuery("Account", "profile email sign in member log out logout"));
 
     const closeAllSettingsDropdowns = () => {
@@ -279,9 +313,7 @@ const SettingsModal = ({
                   : { opacity: 0, y: -4, scale: 0.97 }
               }
               animate={
-                isSettingsMobile
-                  ? { y: 0 }
-                  : { opacity: 1, y: 0, scale: 1 }
+                isSettingsMobile ? { y: 0 } : { opacity: 1, y: 0, scale: 1 }
               }
               exit={
                 isSettingsMobile
@@ -298,7 +330,10 @@ const SettingsModal = ({
             >
               <div className="hidden max-md:block w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-2.5 shrink-0" />
               {options.map((opt) => {
-                const isSelected = typeof opt.isSelected === "boolean" ? opt.isSelected : selectedValue === opt.id;
+                const isSelected =
+                  typeof opt.isSelected === "boolean"
+                    ? opt.isSelected
+                    : selectedValue === opt.id;
                 return (
                   <button
                     key={opt.id}
@@ -309,7 +344,11 @@ const SettingsModal = ({
                     }}
                     className="w-full flex items-center justify-between px-3 py-1.5 text-[var(--c-text-secondary)] hover:bg-[var(--ca-hover)] hover:text-[var(--c-text-primary)] active:scale-[0.99] transition-all duration-150 cursor-pointer text-left max-md:min-h-[44px] max-md:rounded-[10px] max-md:px-3.5 max-md:py-2.5 max-md:text-[var(--c-text-primary)]"
                   >
-                    {renderOption ? renderOption(opt) : <span>{opt.label}</span>}
+                    {renderOption ? (
+                      renderOption(opt)
+                    ) : (
+                      <span>{opt.label}</span>
+                    )}
                     {isSelected && (
                       <span className="material-symbols-outlined text-[15px] max-md:text-[18px] text-[var(--c-brand)] select-none shrink-0 ml-2">
                         check
@@ -396,11 +435,10 @@ const SettingsModal = ({
                       : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
                   }`}
                 >
-                  <HugeiconsIcon
-                    icon={SlidersHorizontalIcon}
-                    size={15}
-                    strokeWidth={1.8}
-                    className="shrink-0"
+                  <AccountIcon
+                    size={16}
+                    strokeWidth={1.5}
+                    className="shrink-0 select-none"
                   />
                   <span className="truncate">Account & Preferences</span>
                 </button>
@@ -442,11 +480,10 @@ const SettingsModal = ({
                       : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)] hover:bg-[var(--ca-hover)]"
                   }`}
                 >
-                  <HugeiconsIcon
-                    icon={Shield01Icon}
-                    size={15}
-                    strokeWidth={1.8}
-                    className="shrink-0"
+                  <SecurityPrivacyIcon
+                    size={16}
+                    strokeWidth={1.5}
+                    className="shrink-0 select-none"
                   />
                   <span className="truncate">Privacy & Data</span>
                 </button>
@@ -488,7 +525,7 @@ const SettingsModal = ({
           {/* Right Content */}
           <div className="flex flex-1 min-h-0 flex-col overflow-y-auto custom-scrollbar px-0 py-0 md:px-12 md:py-8 relative bg-[var(--c-surface)]">
             {/* Unified Mobile Settings Header (Title + Search + Horizontal Tabs) */}
-            <div className="md:hidden sticky top-0 z-30 bg-[var(--c-surface)]/95 backdrop-blur-md px-5 pt-[calc(18px+env(safe-area-inset-top,0px))] pb-3 shrink-0">
+            <div className="md:hidden sticky top-0 z-30 bg-[var(--c-surface)] px-5 pt-[calc(18px+env(safe-area-inset-top,0px))] pb-3 shrink-0">
               <div className="flex items-center justify-between h-9">
                 <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[var(--c-text-primary)]">
                   Settings
@@ -521,241 +558,1195 @@ const SettingsModal = ({
                 </div>
               </div>
 
-              {/* Search */}
-              <div className="mt-3.5 flex items-center gap-2.5 h-10 px-3.5 rounded-[10px] bg-[var(--c-surface-well)] dark:bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] focus-within:border-[var(--c-border-strong)] transition-colors duration-100">
-                <span className="material-symbols-outlined text-[18px] text-[var(--c-icon-secondary)] leading-none select-none">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={settingsSearchQuery}
-                  onChange={(e) => setSettingsSearchQuery(e.target.value)}
-                  placeholder="Search"
-                  className="flex-1 min-w-0 bg-transparent text-[14.5px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] outline-none"
-                />
-                {settingsSearchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSettingsSearchQuery("")}
-                    aria-label="Clear search"
-                    className="w-5 h-5 flex items-center justify-center rounded-full text-[var(--c-icon-secondary)] hover:bg-[var(--ca-hover)] cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[15px] leading-none select-none">
-                      cancel
-                    </span>
-                  </button>
-                )}
-              </div>
+              {/* Horizontal Tab Pills + Expandable Search Pill */}
+              {(() => {
+                const isSearchActive =
+                  isMobileSearchOpen || Boolean(settingsSearchQuery);
+                const tabs = [
+                  { id: "preferences", label: "Account", isAccount: true },
+                  { id: "typography", label: "Typography", icon: TextIcon },
+                  { id: "privacy", label: "Privacy", isPrivacy: true },
+                  { id: "ai", label: "KagZ AI", isKagz: true },
+                ];
 
-              {/* Horizontal Tab Pills */}
-              <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                {[
-                  { id: "preferences", label: "Account" },
-                  { id: "typography", label: "Typography" },
-                  { id: "privacy", label: "Privacy" },
-                  { id: "ai", label: "KagZ AI" },
-                ].map((tab) => {
-                  const isActive = !settingsSearchQuery && settingsTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
+                return (
+                  <div
+                    role="tablist"
+                    aria-label="Settings sections"
+                    style={{ contain: "layout style" }}
+                    className="mt-3 flex items-center overflow-hidden"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className={`shrink-0 transition-[flex-grow] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                        isSearchActive ? "flex-1" : "flex-grow-0"
+                      }`}
+                    />
+                    {tabs.map((tab) => {
+                      const isActive =
+                        !isSearchActive && settingsTab === tab.id;
+                      const isHiddenInSearch =
+                        isSearchActive && tab.id !== "preferences";
+                      const pillWidth = isHiddenInSearch
+                        ? 0
+                        : isActive
+                          ? 118
+                          : 42;
+
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          aria-hidden={isHiddenInSearch}
+                          tabIndex={isHiddenInSearch ? -1 : 0}
+                          aria-label={tab.label}
+                          title={tab.label}
+                          onClick={() => {
+                            startTransition(() => {
+                              setSettingsTab(tab.id);
+                              setSettingsSearchQuery("");
+                              setIsMobileSearchOpen(false);
+                            });
+                          }}
+                          style={{
+                            width: pillWidth,
+                            marginRight: isHiddenInSearch ? 0 : 6,
+                          }}
+                          className={`block shrink-0 cursor-pointer outline-none overflow-hidden rounded-full transition-[width,margin,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                            isHiddenInSearch
+                              ? "opacity-0 pointer-events-none"
+                              : "opacity-100"
+                          }`}
+                        >
+                          <div
+                            className={`flex items-center w-full h-[30px] rounded-full overflow-hidden transition-[background-color,color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                              isActive
+                                ? "bg-[rgb(53,132,224)] text-white font-medium"
+                                : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                            }`}
+                          >
+                            <div className="w-[42px] h-[30px] shrink-0 flex items-center justify-center">
+                              {tab.isKagz ? (
+                                <img
+                                  src="/kagz.svg"
+                                  alt=""
+                                  className="w-4 h-4 object-contain shrink-0 rounded-[3px] select-none"
+                                />
+                              ) : tab.isAccount ? (
+                                <AccountIcon
+                                  size={16}
+                                  strokeWidth={1.5}
+                                  className="shrink-0 select-none"
+                                />
+                              ) : tab.isPrivacy ? (
+                                <SecurityPrivacyIcon
+                                  size={16}
+                                  strokeWidth={1.5}
+                                  className="shrink-0 select-none"
+                                />
+                              ) : (
+                                <HugeiconsIcon
+                                  icon={tab.icon}
+                                  size={15}
+                                  strokeWidth={1.8}
+                                  className="shrink-0 select-none"
+                                />
+                              )}
+                            </div>
+                            <span
+                              className={`text-[13.5px] font-medium whitespace-nowrap leading-none select-none pr-3 -ml-1 transition-opacity duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                isActive
+                                  ? "opacity-100 pointer-events-auto"
+                                  : "opacity-0 pointer-events-none"
+                              }`}
+                            >
+                              {tab.label}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+
+                    {/* Expandable Search Pill */}
+                    <div
                       onClick={() => {
-                        setSettingsTab(tab.id);
-                        setSettingsSearchQuery("");
+                        if (!isSearchActive) {
+                          setIsMobileSearchOpen(true);
+                          setTimeout(
+                            () => mobileSearchInputRef.current?.focus(),
+                            60,
+                          );
+                        }
                       }}
-                      className={`relative shrink-0 px-3 py-1.5 rounded-[8px] text-[14px] transition-colors duration-150 cursor-pointer select-none ${
-                        isActive
-                          ? "text-[var(--c-text-primary)] font-medium"
-                          : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
+                      style={{
+                        width: isSearchActive ? 210 : 42,
+                        maxWidth: isSearchActive ? "calc(100vw - 140px)" : 42,
+                        marginRight: isSearchActive ? 6 : 0,
+                      }}
+                      className={`flex items-center h-[30px] shrink-0 rounded-full overflow-hidden transition-[width,max-width,margin,background-color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                        isSearchActive
+                          ? "bg-black/[0.06] dark:bg-white/[0.1] text-[var(--c-text-primary)]"
+                          : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="mobile-settings-tab-pill"
-                          transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-[8px] bg-[var(--ca-selected)] -z-10"
-                        />
-                      )}
-                      {tab.label}
+                      <button
+                        type="button"
+                        aria-label="Search settings"
+                        title="Search"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (!isSearchActive) {
+                            setIsMobileSearchOpen(true);
+                            setTimeout(
+                              () => mobileSearchInputRef.current?.focus(),
+                              60,
+                            );
+                          } else {
+                            mobileSearchInputRef.current?.focus();
+                          }
+                        }}
+                        style={{ width: isSearchActive ? 34 : 42 }}
+                        className="h-[30px] shrink-0 flex items-center justify-center transition-[width] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer outline-none"
+                      >
+                        <span className="material-symbols-outlined text-[16px] leading-none select-none">
+                          search
+                        </span>
+                      </button>
+                      <input
+                        ref={mobileSearchInputRef}
+                        type="text"
+                        value={settingsSearchQuery}
+                        onChange={(e) => setSettingsSearchQuery(e.target.value)}
+                        placeholder="Search..."
+                        tabIndex={isSearchActive ? 0 : -1}
+                        className={`min-w-0 flex-1 bg-transparent pr-3 text-[13.5px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] outline-none transition-opacity duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                          isSearchActive
+                            ? "opacity-100 pointer-events-auto"
+                            : "opacity-0 pointer-events-none"
+                        }`}
+                      />
+                    </div>
+
+                    {/* Close Search Pill */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsSearchQuery("");
+                        setIsMobileSearchOpen(false);
+                      }}
+                      aria-label="Close search"
+                      aria-hidden={!isSearchActive}
+                      tabIndex={isSearchActive ? 0 : -1}
+                      title="Close search"
+                      style={{ width: isSearchActive ? 42 : 0 }}
+                      className={`h-[30px] shrink-0 rounded-full flex items-center justify-center overflow-hidden bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-[width,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer ${
+                        isSearchActive
+                          ? "opacity-100"
+                          : "opacity-0 pointer-events-none"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px] leading-none select-none">
+                        close
+                      </span>
                     </button>
-                  );
-                })}
-              </div>
+                    <div
+                      aria-hidden="true"
+                      className={`shrink-0 transition-[flex-grow] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                        isSearchActive ? "flex-1" : "flex-grow-0"
+                      }`}
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="px-5 pb-12 pt-3 md:px-0 md:pb-0 md:pt-0 md:flex md:flex-col md:flex-1">
-            {/* Account & Preferences Tab */}
-            {settingsTab === "preferences" && !settingsSearchQuery && (
-              <div className="flex flex-col max-w-[680px] w-full mx-auto">
-                <h2 className="hidden md:block text-[19px] font-semibold text-[var(--c-text-primary)] tracking-tight">
-                  Account & Preferences
-                </h2>
-                <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-0.5 mb-7">
-                  Manage your personal profile, credentials, and app preferences
-                </p>
+              {/* Account & Preferences Tab */}
+              {settingsTab === "preferences" && !settingsSearchQuery && (
+                <div className="flex flex-col max-w-[680px] w-full mx-auto">
+                  <h2 className="hidden md:block text-[19px] font-semibold text-[var(--c-text-primary)] tracking-tight">
+                    Account & Preferences
+                  </h2>
+                  <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-0.5 mb-7">
+                    Manage your personal profile, credentials, and app
+                    preferences
+                  </p>
 
-                <div className="flex flex-col gap-7">
-                  {/* Account Section */}
-                  <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
-                      Account
-                    </h3>
+                  <div className="flex flex-col gap-7">
+                    {/* Account Section */}
+                    <div>
+                      <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
+                        Account
+                      </h3>
 
-                    <div className="rounded-[10px] max-md:rounded-none bg-[var(--c-surface-elevated)] max-md:bg-transparent border border-[var(--c-border-hairline)] max-md:border-0 max-md:border-b max-md:border-[var(--c-border-hairline)] divide-y divide-[var(--c-border-hairline)] overflow-hidden">
-                      {/* Identity Row */}
-                      <div className="relative flex items-center gap-3.5 p-3.5 max-md:px-0 max-md:py-3.5 overflow-hidden">
-                        {avatar ? (
-                          <img
-                            src={avatar}
-                            alt="Avatar"
-                            className="relative w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--c-border-hairline)] max-md:w-10 max-md:h-10"
-                          />
-                        ) : (
-                          <div className="relative w-11 h-11 rounded-full bg-[var(--c-brand-subtle)] text-[var(--c-brand)] border border-[var(--c-brand)]/20 flex items-center justify-center font-medium text-base shrink-0 select-none max-md:w-10 max-md:h-10 max-md:text-[15px]">
-                            {displayName.charAt(0).toUpperCase()}
+                      <div className="rounded-[10px] max-md:rounded-none bg-[var(--c-surface-elevated)] max-md:bg-transparent border border-[var(--c-border-hairline)] max-md:border-0 max-md:border-b max-md:border-[var(--c-border-hairline)] divide-y divide-[var(--c-border-hairline)] overflow-hidden">
+                        {/* Identity Row */}
+                        <div className="relative flex items-center gap-3.5 p-3.5 max-md:px-0 max-md:py-3.5 overflow-hidden">
+                          {avatar ? (
+                            <img
+                              src={avatar}
+                              alt="Avatar"
+                              className="relative w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--c-border-hairline)] max-md:w-10 max-md:h-10"
+                            />
+                          ) : (
+                            <div className="relative w-11 h-11 rounded-full bg-[var(--c-brand-subtle)] text-[var(--c-brand)] border border-[var(--c-brand)]/20 flex items-center justify-center font-medium text-base shrink-0 select-none max-md:w-10 max-md:h-10 max-md:text-[15px]">
+                              {displayName.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="relative flex flex-col min-w-0">
+                            <span className="font-medium text-[var(--c-text-primary)] text-[14px] leading-tight truncate max-md:font-semibold max-md:text-[15px]">
+                              {displayName}
+                            </span>
+                            <span className="text-[12.5px] text-[var(--c-text-secondary)] mt-0.5 truncate max-md:text-[13px]">
+                              {user?.email || "No email"}
+                            </span>
                           </div>
-                        )}
-                        <div className="relative flex flex-col min-w-0">
-                          <span className="font-medium text-[var(--c-text-primary)] text-[14px] leading-tight truncate max-md:font-semibold max-md:text-[15px]">
-                            {displayName}
+                        </div>
+
+                        {/* Metadata Rows */}
+                        <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
+                          <span className="text-[var(--c-text-secondary)]">
+                            Sign-in method
                           </span>
-                          <span className="text-[12.5px] text-[var(--c-text-secondary)] mt-0.5 truncate max-md:text-[13px]">
-                            {user?.email || "No email"}
+                          <span className="text-[var(--c-text-primary)] font-medium capitalize">
+                            {user?.authProvider === "google" ? (
+                              <div className="flex items-center gap-1.5">
+                                <svg
+                                  className="w-3.5 h-3.5"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                                    fill="#4285F4"
+                                  />
+                                  <path
+                                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                                    fill="#34A853"
+                                  />
+                                  <path
+                                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                                    fill="#FBBC05"
+                                  />
+                                  <path
+                                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                                    fill="#EA4335"
+                                  />
+                                </svg>
+                                Google
+                              </div>
+                            ) : (
+                              user?.authProvider || "Local"
+                            )}
+                          </span>
+                        </div>
+                        <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
+                          <span className="text-[var(--c-text-secondary)]">
+                            Member since
+                          </span>
+                          <span className="text-[var(--c-text-primary)] font-medium">
+                            {joinedDate}
                           </span>
                         </div>
                       </div>
+                    </div>
 
-                      {/* Metadata Rows */}
-                      <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
-                        <span className="text-[var(--c-text-secondary)]">
-                          Sign-in method
-                        </span>
-                        <span className="text-[var(--c-text-primary)] font-medium capitalize">
-                          {user?.authProvider === "google" ? (
-                            <div className="flex items-center gap-1.5">
-                              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
-                                <path
-                                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                                  fill="#4285F4"
-                                />
-                                <path
-                                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                                  fill="#34A853"
-                                />
-                                <path
-                                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                                  fill="#FBBC05"
-                                />
-                                <path
-                                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                                  fill="#EA4335"
-                                />
-                              </svg>
-                              Google
-                            </div>
-                          ) : (
-                            user?.authProvider || "Local"
-                          )}
-                        </span>
+                    {/* Appearance Section */}
+                    <div>
+                      <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
+                        Appearance
+                      </h3>
+
+                      <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
+                        {/* Theme */}
+                        <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-2.5">
+                          <div className="flex flex-col pr-4 max-md:pr-0">
+                            <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
+                              Theme
+                            </span>
+                            <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-md:hidden">
+                              Choose your interface theme for this device
+                            </span>
+                          </div>
+
+                          {/* Mobile 3-icon Segmented Theme Switcher */}
+                          <div className="flex md:hidden items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
+                            {[
+                              {
+                                id: "system",
+                                icon: "desktop_windows",
+                                label: "System",
+                              },
+                              {
+                                id: "light",
+                                icon: "light_mode",
+                                label: "Light",
+                              },
+                              { id: "dark", icon: "dark_mode", label: "Dark" },
+                            ].map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleThemeChange(opt.id)}
+                                aria-label={opt.label}
+                                className={`relative w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer ${
+                                  theme === opt.id
+                                    ? "text-[var(--c-text-primary)]"
+                                    : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
+                                }`}
+                              >
+                                {theme === opt.id && (
+                                  <motion.span
+                                    layoutId="mobile-theme-pill"
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 440,
+                                      damping: 32,
+                                    }}
+                                    className="absolute inset-0 rounded-[6px] bg-[var(--c-surface-elevated)] shadow-xs"
+                                  />
+                                )}
+                                <span className="relative z-10 material-symbols-outlined text-[17px] leading-none select-none">
+                                  {opt.icon}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+
+                          {/* Desktop 3-icon Segmented Theme Switcher */}
+                          <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
+                            {[
+                              {
+                                id: "system",
+                                icon: "desktop_windows",
+                                label: "System",
+                              },
+                              {
+                                id: "light",
+                                icon: "light_mode",
+                                label: "Light",
+                              },
+                              { id: "dark", icon: "dark_mode", label: "Dark" },
+                            ].map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => handleThemeChange(opt.id)}
+                                aria-label={opt.label}
+                                className={`relative w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer ${
+                                  theme === opt.id
+                                    ? "text-[var(--c-text-primary)]"
+                                    : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
+                                }`}
+                              >
+                                {theme === opt.id && (
+                                  <motion.span
+                                    layoutId="desktop-theme-pill"
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 440,
+                                      damping: 32,
+                                    }}
+                                    className="absolute inset-0 rounded-[6px] bg-[var(--c-surface-elevated)] shadow-xs"
+                                  />
+                                )}
+                                <span className="relative z-10 material-symbols-outlined text-[17px] leading-none select-none">
+                                  {opt.icon}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* High Contrast */}
+                        <div className="flex items-center justify-between gap-3 py-3">
+                          <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                            <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
+                              High contrast
+                            </span>
+                            <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                              Increase interface contrast and borders for
+                              improved visibility
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={extraContrast}
+                            onClick={() => setExtraContrast(!extraContrast)}
+                            className={`w-9 h-5 max-md:w-10 max-md:h-[22px] rounded-full p-0.5 relative transition-colors duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] ${
+                              extraContrast
+                                ? "bg-[var(--c-brand)]"
+                                : "bg-black/15 dark:bg-white/15"
+                            }`}
+                          >
+                            <div
+                              className={`w-4 h-4 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white shadow-sm transition-transform duration-200 ${extraContrast ? "translate-x-4 max-md:translate-x-[18px]" : "translate-x-0"}`}
+                            />
+                          </button>
+                        </div>
                       </div>
-                      <div className="px-3.5 py-2.5 max-md:px-0 max-md:py-3 flex items-center justify-between text-[12.5px] max-md:text-[13.5px]">
-                        <span className="text-[var(--c-text-secondary)]">
-                          Member since
-                        </span>
-                        <span className="text-[var(--c-text-primary)] font-medium">
-                          {joinedDate}
-                        </span>
+                    </div>
+
+                    {/* Input options Section */}
+                    <div>
+                      <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
+                        Input & Interaction
+                      </h3>
+
+                      <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
+                        {/* On Startup & Reload Dropdown */}
+                        <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-1">
+                          <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
+                            <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
+                              On startup & reload
+                            </span>
+                            <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-w-[420px] max-md:text-[12.5px]">
+                              {chatStartupMode === "resume"
+                                ? "Resumes previous chat session on reload"
+                                : "Opens fresh on a clean new chat"}
+                            </span>
+                          </div>
+                          <div className="relative shrink-0 max-md:mt-0.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowStartupDropdown(!showStartupDropdown);
+                                setShowThemeDropdown(false);
+                                setShowFontDropdown(false);
+                                setShowPersonaDropdown(false);
+                              }}
+                              className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
+                            >
+                              <span>
+                                {chatStartupMode === "resume"
+                                  ? "Resume last chat"
+                                  : "Fresh new chat"}
+                              </span>
+                              <span
+                                className={`material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showStartupDropdown ? "rotate-180" : ""}`}
+                              >
+                                expand_more
+                              </span>
+                            </button>
+                            {renderSettingsDropdownMenu({
+                              isOpen: showStartupDropdown,
+                              options: [
+                                { id: "resume", label: "Resume last chat" },
+                                { id: "fresh", label: "Fresh new chat" },
+                              ],
+                              selectedValue: chatStartupMode,
+                              onSelect: setChatStartupMode,
+                            })}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Appearance Section */}
-                  <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
-                      Appearance
-                    </h3>
+                  {/* Mobile Log out */}
+                  <div className="md:hidden mt-6 pt-5 border-t border-[var(--c-border-hairline)]">
+                    <button
+                      type="button"
+                      onClick={() => setShowLogoutConfirm(true)}
+                      className="w-full flex items-center justify-center gap-2 px-4 h-10 rounded-[10px] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] text-[#d93025] dark:text-[#ff6961] hover:bg-red-500/[0.06] active:bg-red-500/[0.1] transition-colors duration-100 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none select-none">
+                        logout
+                      </span>
+                      <span className="text-[14px] font-medium">Log out</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
-                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
-                      {/* Theme */}
-                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-2.5">
-                        <div className="flex flex-col pr-4 max-md:pr-0">
-                          <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
-                            Theme
+              {/* Dedicated Tab: Typography & Editor */}
+              {settingsTab === "typography" && !settingsSearchQuery && (
+                <div className="flex flex-col max-w-[680px] w-full mx-auto">
+                  <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
+                    Typography & Editor
+                  </h2>
+                  <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
+                    Customize your reading and writing experience across notes
+                    and documents
+                  </p>
+
+                  <div className="flex flex-col gap-6">
+                    {/* Editor typography */}
+                    <div>
+                      <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
+                        Editor typography
+                      </h3>
+
+                      {/* Font Family */}
+                      <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Font family
                           </span>
-                          <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-md:hidden">
-                            Choose your interface theme for this device
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Choose the default typeface
                           </span>
                         </div>
-
-                        {/* Mobile 3-icon Segmented Theme Switcher */}
-                        <div className="flex md:hidden items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
-                          {[
-                            { id: "system", icon: "desktop_windows", label: "System" },
-                            { id: "light", icon: "light_mode", label: "Light" },
-                            { id: "dark", icon: "dark_mode", label: "Dark" },
-                          ].map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => handleThemeChange(opt.id)}
-                              aria-label={opt.label}
-                              className={`relative w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer ${
-                                theme === opt.id
-                                  ? "text-[var(--c-text-primary)]"
-                                  : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
-                              }`}
+                        <div className="relative shrink-0 max-md:mt-0.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFontDropdown(!showFontDropdown);
+                              setShowThemeDropdown(false);
+                              setShowStartupDropdown(false);
+                              setShowPersonaDropdown(false);
+                            }}
+                            className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-normal max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:gap-1.5"
+                          >
+                            <span className="capitalize">
+                              {fontFamily === "inter"
+                                ? "Inter"
+                                : fontFamily === "source-serif"
+                                  ? "Source Serif 4"
+                                  : fontFamily === "system"
+                                    ? "System Default"
+                                    : "KagZ"}
+                            </span>
+                            <span
+                              className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showFontDropdown ? "rotate-180" : ""}`}
                             >
-                              {theme === opt.id && (
-                                <motion.span
-                                  layoutId="mobile-theme-pill"
-                                  transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                                  className="absolute inset-0 rounded-[6px] bg-[var(--c-surface-elevated)] shadow-xs"
-                                />
-                              )}
-                              <span className="relative z-10 material-symbols-outlined text-[17px] leading-none select-none">
-                                {opt.icon}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
+                              expand_more
+                            </span>
+                          </button>
 
-                        {/* Desktop 3-icon Segmented Theme Switcher */}
-                        <div className="hidden md:flex items-center gap-0.5 p-0.5 rounded-[8px] bg-[var(--c-surface-well)] dark:bg-white/[0.06] border border-[var(--c-border-hairline)]">
-                          {[
-                            { id: "system", icon: "desktop_windows", label: "System" },
-                            { id: "light", icon: "light_mode", label: "Light" },
-                            { id: "dark", icon: "dark_mode", label: "Dark" },
-                          ].map((opt) => (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => handleThemeChange(opt.id)}
-                              aria-label={opt.label}
-                              className={`relative w-9 h-7 flex items-center justify-center rounded-[6px] transition-colors duration-150 cursor-pointer ${
-                                theme === opt.id
-                                  ? "text-[var(--c-text-primary)]"
-                                  : "text-[var(--c-text-tertiary)] hover:text-[var(--c-text-primary)]"
-                              }`}
-                            >
-                              {theme === opt.id && (
-                                <motion.span
-                                  layoutId="desktop-theme-pill"
-                                  transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                                  className="absolute inset-0 rounded-[6px] bg-[var(--c-surface-elevated)] shadow-xs"
-                                />
-                              )}
-                              <span className="relative z-10 material-symbols-outlined text-[17px] leading-none select-none">
-                                {opt.icon}
-                              </span>
-                            </button>
-                          ))}
+                          {renderSettingsDropdownMenu({
+                            isOpen: showFontDropdown,
+                            options: [
+                              {
+                                id: "kagz",
+                                label: "KagZ",
+                                isSelected:
+                                  fontFamily === "kagz" ||
+                                  fontFamily === "sans" ||
+                                  fontFamily === "serif" ||
+                                  fontFamily === "mono",
+                              },
+                              { id: "inter", label: "Inter" },
+                              { id: "source-serif", label: "Source Serif 4" },
+                              { id: "system", label: "System Default" },
+                            ],
+                            selectedValue: fontFamily,
+                            onSelect: setFontFamily,
+                          })}
                         </div>
                       </div>
 
-                      {/* High Contrast */}
-                      <div className="flex items-center justify-between gap-3 py-3">
+                      {/* Font Size */}
+                      <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
                         <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Font size
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Adjust interface and editor text size ({fontSize}px)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0 max-md:h-8 max-md:rounded-[8px]">
+                          <button
+                            type="button"
+                            onClick={() => handleFontSizeChange(-1)}
+                            disabled={fontSize <= 12}
+                            className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
+                          >
+                            -
+                          </button>
+                          <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)]">
+                            {fontSize}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleFontSizeChange(1)}
+                            disabled={fontSize >= 24}
+                            className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[var(--c-border-hairline)] my-1 max-md:hidden" />
+
+                    {/* Writing assistance */}
+                    <div>
+                      <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
+                        Writing assistance
+                      </h3>
+                      <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Spell check
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Enable browser spell checker in notes
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={spellCheck}
+                          onClick={() => setSpellCheck(!spellCheck)}
+                          className={`w-8 h-[18px] max-md:w-10 max-md:h-[22px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
+                        >
+                          <div
+                            className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dedicated Tab: Privacy & Data */}
+              {settingsTab === "privacy" && !settingsSearchQuery && (
+                <div className="flex flex-col max-w-[680px] w-full mx-auto">
+                  <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
+                    Privacy & Data
+                  </h2>
+                  <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
+                    Manage cookies, storage quotas, and local data persistence
+                  </p>
+
+                  <div className="flex flex-col gap-6">
+                    <div>
+                      <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
+                        Cookies & Storage
+                      </h3>
+                      <div>
+                        <div className="py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                          <div
+                            className="flex items-center justify-between cursor-pointer group"
+                            onClick={() => setShowCookiePanel(!showCookiePanel)}
+                          >
+                            <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                              <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                                Cookie preferences
+                              </span>
+                              <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                                Manage optional analytics and tracking cookies
+                              </span>
+                            </div>
+                            <ChevronRightIcon
+                              size={15}
+                              className={`select-none text-[var(--c-icon-secondary)] shrink-0 transition-transform duration-100 ${showCookiePanel ? "rotate-90" : ""}`}
+                            />
+                          </div>
+
+                          {showCookiePanel && (
+                            <div className="mt-3 flex flex-col gap-2.5 bg-[var(--c-surface-input)] p-3.5 rounded-[6px] border border-[var(--c-border-hairline)]">
+                              {[
+                                {
+                                  key: "essential",
+                                  label: "Essential Cookies",
+                                  desc: "Required for the app to function. Cannot be disabled.",
+                                  locked: true,
+                                },
+                                {
+                                  key: "analytics",
+                                  label: "Analytics Cookies",
+                                  desc: "Help us understand how you use KagZ.",
+                                  locked: false,
+                                },
+                                {
+                                  key: "marketing",
+                                  label: "Marketing Cookies",
+                                  desc: "Used to personalize suggestions.",
+                                  locked: false,
+                                },
+                              ].map((cookie) => (
+                                <div
+                                  key={cookie.key}
+                                  className="flex items-center justify-between py-1"
+                                >
+                                  <div className="flex flex-col mr-4">
+                                    <span className="text-[12.5px] font-medium text-[var(--c-text-primary)]">
+                                      {cookie.label}
+                                    </span>
+                                    <span className="text-[11px] text-[var(--c-text-secondary)]">
+                                      {cookie.desc}
+                                    </span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleCookieToggle(cookie.key)
+                                    }
+                                    disabled={cookie.locked}
+                                    className={`w-8 h-[18px] max-md:w-11 max-md:h-[26px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${cookie.locked ? "opacity-60 cursor-not-allowed" : ""} ${cookiePrefs[cookie.key] ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
+                                  >
+                                    <div
+                                      className={`absolute top-[2px] left-[2px] max-md:top-[3px] max-md:left-[3px] w-3.5 h-3.5 max-md:w-5 max-md:h-5 rounded-full bg-white transition-transform duration-200 ${cookiePrefs[cookie.key] ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
+                                    />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
+                          <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                            <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                              Local storage cache
+                            </span>
+                            <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                              {storageUsage} used of local device quota
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowClearDataModal(true)}
+                            className="text-[12px] text-red-500 hover:text-red-600 font-medium px-3 py-1 rounded-[6px] border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-100 shrink-0 cursor-pointer"
+                          >
+                            Clear local data
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Dedicated Tab: KagZ AI */}
+              {settingsTab === "ai" && !settingsSearchQuery && (
+                <div className="flex flex-col max-w-[680px] w-full mx-auto select-none">
+                  {/* 1. KagZ AI Brand Header */}
+                  <div className="hidden md:flex items-center justify-between pb-5 border-b border-[var(--c-border-hairline)]">
+                    <div className="flex items-center gap-4">
+                      <div className="w-20 h-20 rounded-[16px] bg-black/[0.03] dark:bg-white/[0.05] p-2 flex items-center justify-center shrink-0">
+                        <img
+                          src="/kagz.svg"
+                          alt="KagZ AI"
+                          className="w-full h-full object-contain select-none"
+                        />
+                      </div>
+                      <div>
+                        <h2 className="text-[20px] font-semibold text-[var(--c-text-primary)] tracking-tight">
+                          KagZ AI
+                        </h2>
+                        <p className="text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                          Persona tuning, custom instructions, memory, and
+                          connectors
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Top Right: Save Preferences Button */}
+                    {aiSubTab === "general" && (
+                      <button
+                        type="button"
+                        onClick={handleSaveAiPrefs}
+                        disabled={
+                          isSavingAiPrefs ||
+                          !hasAiPrefsChanged ||
+                          countWords(aiCustomInstructions) > 100
+                        }
+                        className="flex items-center justify-center gap-1.5 px-3.5 h-8 text-[12.5px] font-medium text-white bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-35 disabled:cursor-not-allowed rounded-[6px] transition-colors duration-100 cursor-pointer shadow-sm shrink-0"
+                      >
+                        {isSavingAiPrefs ? (
+                          <>
+                            <span className="material-symbols-outlined text-[14px] animate-spin">
+                              progress_activity
+                            </span>
+                            <span>Saving...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="material-symbols-outlined text-[14px]">
+                              check
+                            </span>
+                            <span>Save preferences</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Switchable Pills (matching Sidebar Home/Chat/Tasks pill behavior): KagZ AI | Connectors */}
+                  <div
+                    role="tablist"
+                    aria-label="KagZ AI sections"
+                    className="pt-4 pb-2 flex items-center gap-1.5"
+                  >
+                    {[
+                      { id: "general", label: "KagZ AI", type: "kagz" },
+                      {
+                        id: "connectors",
+                        label: "Connectors",
+                        type: "connectors",
+                      },
+                    ].map((seg) => {
+                      const active = aiSubTab === seg.id;
+                      return (
+                        <button
+                          key={seg.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          aria-label={seg.label}
+                          title={seg.label}
+                          onClick={() =>
+                            startTransition(() => setAiSubTab(seg.id))
+                          }
+                          className="block cursor-pointer outline-none"
+                        >
+                          <div
+                            style={{ width: active ? 128 : 46 }}
+                            className={`flex items-center h-[30px] rounded-full overflow-hidden transition-[width,background-color,color] duration-200 ease-out will-change-[width] ${
+                              active
+                                ? "bg-[rgb(53,132,224)] text-white font-medium"
+                                : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                            }`}
+                          >
+                            <div className="w-[46px] h-[30px] shrink-0 flex items-center justify-center">
+                              {seg.type === "kagz" ? (
+                                <img
+                                  src="/kagz.svg"
+                                  alt=""
+                                  className="w-4 h-4 object-contain shrink-0 rounded-[3px] select-none"
+                                />
+                              ) : (
+                                <ConnectorsIcon
+                                  size={16}
+                                  className="shrink-0 text-current select-none"
+                                />
+                              )}
+                            </div>
+                            <span
+                              className={`text-[13.5px] font-medium whitespace-nowrap leading-none select-none pr-3 -ml-1.5 transition-opacity duration-150 ease-out ${
+                                active
+                                  ? "opacity-100 pointer-events-auto"
+                                  : "opacity-0 pointer-events-none"
+                              }`}
+                            >
+                              {seg.label}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {aiSubTab === "connectors" ? (
+                    <div className="pt-2">
+                      <ConnectorsPanel />
+                    </div>
+                  ) : (
+                    <>
+                      {/* 2. Personality & Tone */}
+                      <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
+                        <div>
+                          <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Personality & Tone
+                          </h3>
+                          <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            {AI_PERSONA_OPTIONS.find(
+                              (opt) => opt.id === aiPersona,
+                            )?.desc ||
+                              "Set how conversational or direct the AI responds"}
+                          </p>
+                        </div>
+
+                        <div className="relative shrink-0 max-md:mt-0.5">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowPersonaDropdown(!showPersonaDropdown);
+                              setShowThemeDropdown(false);
+                              setShowStartupDropdown(false);
+                              setShowFontDropdown(false);
+                            }}
+                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-medium max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
+                          >
+                            <span className="truncate">
+                              {AI_PERSONA_OPTIONS.find(
+                                (opt) => opt.id === aiPersona,
+                              )?.label || "Professional"}
+                            </span>
+                            <span
+                              className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showPersonaDropdown ? "rotate-180" : ""}`}
+                            >
+                              expand_more
+                            </span>
+                          </button>
+
+                          {renderSettingsDropdownMenu({
+                            isOpen: showPersonaDropdown,
+                            options: AI_PERSONA_OPTIONS,
+                            selectedValue: aiPersona,
+                            onSelect: setAiPersona,
+                            widthClass: "w-64",
+                            renderOption: (opt) => (
+                              <div className="flex flex-col">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-medium text-[var(--c-text-primary)]">
+                                    {opt.label}
+                                  </span>
+                                  <span className="text-[10px] text-[var(--c-text-tertiary)] bg-[var(--ca-hover)] px-1 py-0.2 rounded-[3px] max-md:rounded-[5px] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px]">
+                                    {opt.badge}
+                                  </span>
+                                </div>
+                                <span className="text-[11px] text-[var(--c-text-tertiary)] mt-0.5 leading-snug max-md:mt-1 max-md:text-[12px]">
+                                  {opt.desc}
+                                </span>
+                              </div>
+                            ),
+                          })}
+                        </div>
+                      </div>
+
+                      {/* 3. Custom Instructions */}
+                      <div className="py-4 max-md:py-3 flex flex-col border-b border-[var(--c-border-hairline)]">
+                        <div className="flex items-center justify-between mb-1">
+                          <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Custom instructions
+                          </h3>
+                          <span
+                            className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-[3px] max-md:bg-transparent max-md:px-0 max-md:text-[12px] max-md:font-sans max-md:text-[var(--c-text-secondary)] ${
+                              countWords(aiCustomInstructions) > 100
+                                ? "bg-red-500/10 text-red-500 font-semibold"
+                                : countWords(aiCustomInstructions) > 85
+                                  ? "bg-amber-500/10 text-amber-500"
+                                  : "bg-[var(--ca-hover)] text-[var(--c-text-tertiary)]"
+                            }`}
+                          >
+                            {countWords(aiCustomInstructions)} / 100
+                            <span className="max-md:hidden"> words</span>
+                          </span>
+                        </div>
+                        <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mb-3">
+                          Tell KagZ AI how you want it to behave, format code,
+                          or structure answers.
+                        </p>
+
+                        <div className="rounded-[8px] max-md:rounded-[10px] bg-white dark:bg-[var(--c-surface-input)] border border-[var(--c-border)] p-3 flex flex-col focus-within:border-[var(--c-border-strong)] transition-colors duration-100 max-md:border-[var(--c-border-hairline)]">
+                          <textarea
+                            value={aiCustomInstructions}
+                            onChange={(e) =>
+                              setAiCustomInstructions(e.target.value)
+                            }
+                            placeholder="e.g. Always format summaries with bullet points. Call me Dave. Never use conversational filler."
+                            rows={3}
+                            className="w-full bg-transparent border-0 outline-none text-[13px] max-md:text-[16px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] leading-normal resize-none custom-scrollbar min-h-[62px]"
+                          />
+                          {countWords(aiCustomInstructions) > 100 && (
+                            <p className="text-[11.5px] text-red-500 flex items-center gap-1 mt-2 shrink-0">
+                              <span className="material-symbols-outlined text-[14px]">
+                                warning
+                              </span>
+                              Instructions exceed 100 words limit. Excess words
+                              will be trimmed.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* 4. Session Continuity (Resume last vs Fresh start) */}
+                      <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-stretch border-b border-[var(--c-border-hairline)]">
+                        <div>
+                          <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Session Continuity
+                          </h3>
+                          <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            {chatStartupMode === "resume"
+                              ? "Resumes your previous conversation state on reload"
+                              : "Starts with a clean empty chat on reload"}
+                          </p>
+                        </div>
+
+                        <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--c-surface-input)] border border-[var(--c-border-hairline)] shrink-0 max-md:mt-2.5 max-md:w-full">
+                          <button
+                            type="button"
+                            onClick={() => setChatStartupMode("resume")}
+                            className={`px-3 py-1 rounded-[4px] max-md:rounded-[10px] text-[12px] max-md:text-[13.5px] font-medium transition-colors duration-100 cursor-pointer max-md:flex-1 max-md:h-9 ${
+                              chatStartupMode === "resume"
+                                ? "bg-[var(--c-surface)] text-[var(--c-text-primary)] shadow-sm max-md:bg-white dark:max-md:bg-[var(--c-surface-well)]"
+                                : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
+                            }`}
+                          >
+                            Resume last
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setChatStartupMode("fresh")}
+                            className={`px-3 py-1 rounded-[4px] max-md:rounded-[10px] text-[12px] max-md:text-[13.5px] font-medium transition-colors duration-100 cursor-pointer max-md:flex-1 max-md:h-9 ${
+                              chatStartupMode === "fresh"
+                                ? "bg-[var(--c-surface)] text-[var(--c-text-primary)] shadow-sm max-md:bg-white dark:max-md:bg-[var(--c-surface-well)]"
+                                : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
+                            }`}
+                          >
+                            Start fresh
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 5. AI Memory Card */}
+                      {memoryStatus &&
+                        (() => {
+                          const usedWords = Number(memoryStatus.usedWords);
+                          const maxWords = Number(memoryStatus.maxWords);
+                          const hasWordData =
+                            Number.isFinite(usedWords) &&
+                            Number.isFinite(maxWords) &&
+                            maxWords > 0;
+
+                          const usagePercent =
+                            memoryStatus.usagePercent != null
+                              ? Number(memoryStatus.usagePercent)
+                              : hasWordData
+                                ? Math.round((usedWords / maxWords) * 100)
+                                : memoryStatus.remainingPercent != null
+                                  ? 100 - Number(memoryStatus.remainingPercent)
+                                  : null;
+
+                          if (!Number.isFinite(usagePercent)) return null;
+
+                          const clampedUsage = Math.max(
+                            0,
+                            Math.min(100, usagePercent),
+                          );
+                          const barWidth = clampedUsage;
+                          const resetSubtitle = memoryStatus.resetDate
+                            ? `Resets ${new Date(memoryStatus.resetDate).getDate()} ${new Date(memoryStatus.resetDate).toLocaleString("en-US", { month: "long" })}`
+                            : null;
+                          const isMemoryFull = clampedUsage >= 100;
+                          const isMemoryEmpty = clampedUsage <= 0;
+
+                          return (
+                            <div className="mt-5 max-md:mt-6 mb-2 select-none">
+                              {/* Memory pill — identical design on mobile & desktop, scaled to screen */}
+                              <div className="rounded-[20px] md:rounded-[22px] bg-[var(--c-surface-input)] dark:bg-[#2f2f32] px-4 py-4 md:py-3.5">
+                                <div className="flex items-baseline justify-between gap-3">
+                                  <h3 className="text-[15px] md:text-[14px] font-medium text-[var(--c-text-primary)] dark:text-white">
+                                    Memory
+                                  </h3>
+                                  <span className="text-[13px] md:text-[12.5px] text-[var(--c-text-secondary)] dark:text-[#b4b4ba] tabular-nums">
+                                    {clampedUsage}% used
+                                  </span>
+                                </div>
+
+                                <div
+                                  role="progressbar"
+                                  aria-label="Memory usage"
+                                  aria-valuemin="0"
+                                  aria-valuemax="100"
+                                  aria-valuenow={clampedUsage}
+                                  className="relative w-full h-[5px] md:h-[4px] mt-3"
+                                >
+                                  {!isMemoryEmpty && (
+                                    <div
+                                      className="absolute inset-y-0 left-0 rounded-full bg-[#2383e2] dark:bg-[#7c9cf8] transition-all duration-300"
+                                      style={{
+                                        width: isMemoryFull
+                                          ? "100%"
+                                          : `max(0px, calc(${barWidth}% - 2px))`,
+                                      }}
+                                    />
+                                  )}
+                                  {!isMemoryFull && (
+                                    <div
+                                      className="absolute inset-y-0 right-0 rounded-full bg-[#dcdbd8] dark:bg-[#48484d] transition-all duration-300"
+                                      style={{
+                                        left: isMemoryEmpty
+                                          ? "0px"
+                                          : `calc(${barWidth}% + 2px)`,
+                                      }}
+                                    />
+                                  )}
+                                </div>
+                              </div>
+
+                              {resetSubtitle && (
+                                <div className="mt-1.5 px-1 text-[12px] text-[var(--c-text-secondary)]">
+                                  {resetSubtitle}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Real-time Search Results View */}
+              {settingsSearchQuery && (
+                <div className="flex flex-col max-w-[680px] w-full mx-auto">
+                  <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
+                    Search Results
+                  </h2>
+                  <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
+                    Settings matching &ldquo;{settingsSearchQuery}&rdquo;
+                  </p>
+
+                  <div className="flex flex-col">
+                    {matchesQuery(
+                      "Theme",
+                      "appearance dark light system color mode",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Theme
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            System, Light, or Dark theme
+                          </span>
+                        </div>
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowThemeDropdown(!showThemeDropdown);
+                              setShowStartupDropdown(false);
+                              setShowFontDropdown(false);
+                              setShowPersonaDropdown(false);
+                            }}
+                            className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
+                          >
+                            <span>
+                              {theme === "system"
+                                ? "Use system setting"
+                                : theme === "light"
+                                  ? "Light"
+                                  : "Dark"}
+                            </span>
+                            <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
+                              expand_more
+                            </span>
+                          </button>
+                          {renderSettingsDropdownMenu({
+                            isOpen: showThemeDropdown,
+                            options: [
+                              { id: "system", label: "Use system setting" },
+                              { id: "light", label: "Light" },
+                              { id: "dark", label: "Dark" },
+                            ],
+                            selectedValue: theme,
+                            onSelect: handleThemeChange,
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {matchesQuery(
+                      "High contrast",
+                      "contrast accessibility visibility borders",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
                           <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
                             High contrast
                           </span>
@@ -780,29 +1771,22 @@ const SettingsModal = ({
                           />
                         </button>
                       </div>
-                    </div>
-                  </div>
+                    )}
 
-                  {/* Input options Section */}
-                  <div>
-                    <h3 className="text-[12px] font-medium text-[var(--c-text-tertiary)] uppercase tracking-[0.04em] mb-2.5 max-md:normal-case max-md:tracking-normal max-md:text-[15px] max-md:font-semibold max-md:text-[var(--c-text-primary)] max-md:mb-1">
-                      Input & Interaction
-                    </h3>
-
-                    <div className="flex flex-col divide-y divide-[var(--c-border-hairline)] md:border-y md:border-[var(--c-border-hairline)] max-md:border-b max-md:border-[var(--c-border-hairline)]">
-                      {/* On Startup & Reload Dropdown */}
-                      <div className="flex items-center justify-between gap-3 py-3 max-md:flex-col max-md:items-start max-md:gap-1">
-                        <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                          <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
+                    {matchesQuery(
+                      "On startup & reload",
+                      "startup resume last chat fresh new reload",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                             On startup & reload
                           </span>
-                          <span className="text-[12px] text-[var(--c-text-secondary)] mt-0.5 max-w-[420px] max-md:text-[12.5px]">
-                            {chatStartupMode === "resume"
-                              ? "Resumes previous chat session on reload"
-                              : "Opens fresh on a clean new chat"}
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Resume last chat or start fresh on reload
                           </span>
                         </div>
-                        <div className="relative shrink-0 max-md:mt-0.5">
+                        <div className="relative shrink-0">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -812,16 +1796,14 @@ const SettingsModal = ({
                               setShowFontDropdown(false);
                               setShowPersonaDropdown(false);
                             }}
-                            className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] font-medium rounded-[6px] border border-[var(--c-border)] bg-[var(--c-surface)] hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
+                            className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
                           >
                             <span>
                               {chatStartupMode === "resume"
                                 ? "Resume last chat"
                                 : "Fresh new chat"}
                             </span>
-                            <span
-                              className={`material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showStartupDropdown ? "rotate-180" : ""}`}
-                            >
+                            <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
                               expand_more
                             </span>
                           </button>
@@ -836,194 +1818,139 @@ const SettingsModal = ({
                           })}
                         </div>
                       </div>
+                    )}
 
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mobile Log out */}
-                <div className="md:hidden mt-6 pt-5 border-t border-[var(--c-border-hairline)]">
-                  <button
-                    type="button"
-                    onClick={() => setShowLogoutConfirm(true)}
-                    className="w-full flex items-center justify-center gap-2 px-4 h-10 rounded-[10px] bg-[var(--c-surface-elevated)] border border-[var(--c-border-hairline)] text-[#d93025] dark:text-[#ff6961] hover:bg-red-500/[0.06] active:bg-red-500/[0.1] transition-colors duration-100 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none select-none">
-                      logout
-                    </span>
-                    <span className="text-[14px] font-medium">Log out</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Dedicated Tab: Typography & Editor */}
-            {settingsTab === "typography" && !settingsSearchQuery && (
-              <div className="flex flex-col max-w-[680px] w-full mx-auto">
-                <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
-                  Typography & Editor
-                </h2>
-                <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
-                  Customize your reading and writing experience across notes and
-                  documents
-                </p>
-
-                <div className="flex flex-col gap-6">
-                  {/* Editor typography */}
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
-                      Editor typography
-                    </h3>
-
-                    {/* Font Family */}
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-0">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Font family
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Choose the default typeface
-                        </span>
-                      </div>
-                      <div className="relative shrink-0 max-md:mt-0.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowFontDropdown(!showFontDropdown);
-                            setShowThemeDropdown(false);
-                            setShowStartupDropdown(false);
-                            setShowPersonaDropdown(false);
-                          }}
-                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-normal max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:gap-1.5"
-                        >
-                          <span className="capitalize">
-                            {fontFamily === "inter"
-                              ? "Inter"
-                              : fontFamily === "source-serif"
-                                ? "Source Serif 4"
-                                : fontFamily === "system"
-                                  ? "System Default"
-                                  : "KagZ"}
+                    {matchesQuery(
+                      "Font family",
+                      "typography typeface kagz inter serif system font",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Font family
                           </span>
-                          <span
-                            className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showFontDropdown ? "rotate-180" : ""}`}
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Choose the default typeface
+                          </span>
+                        </div>
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setShowFontDropdown(!showFontDropdown);
+                              setShowThemeDropdown(false);
+                              setShowStartupDropdown(false);
+                              setShowPersonaDropdown(false);
+                            }}
+                            className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
                           >
-                            expand_more
+                            <span>
+                              {fontFamily === "inter"
+                                ? "Inter"
+                                : fontFamily === "source-serif"
+                                  ? "Source Serif 4"
+                                  : fontFamily === "system"
+                                    ? "System Default"
+                                    : "KagZ"}
+                            </span>
+                            <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
+                              expand_more
+                            </span>
+                          </button>
+                          {renderSettingsDropdownMenu({
+                            isOpen: showFontDropdown,
+                            options: [
+                              {
+                                id: "kagz",
+                                label: "KagZ",
+                                isSelected:
+                                  fontFamily === "kagz" ||
+                                  fontFamily === "sans" ||
+                                  fontFamily === "serif" ||
+                                  fontFamily === "mono",
+                              },
+                              { id: "inter", label: "Inter" },
+                              { id: "source-serif", label: "Source Serif 4" },
+                              { id: "system", label: "System Default" },
+                            ],
+                            selectedValue: fontFamily,
+                            onSelect: setFontFamily,
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {matchesQuery(
+                      "Font size",
+                      "typography text size interface zoom px",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Font size
                           </span>
-                        </button>
-
-                        {renderSettingsDropdownMenu({
-                          isOpen: showFontDropdown,
-                          options: [
-                            {
-                              id: "kagz",
-                              label: "KagZ",
-                              isSelected:
-                                fontFamily === "kagz" ||
-                                fontFamily === "sans" ||
-                                fontFamily === "serif" ||
-                                fontFamily === "mono",
-                            },
-                            { id: "inter", label: "Inter" },
-                            { id: "source-serif", label: "Source Serif 4" },
-                            { id: "system", label: "System Default" },
-                          ],
-                          selectedValue: fontFamily,
-                          onSelect: setFontFamily,
-                        })}
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Interface text size ({fontSize}px)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleFontSizeChange(-1)}
+                            disabled={fontSize <= 12}
+                            className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 cursor-pointer text-sm transition-colors duration-100"
+                          >
+                            -
+                          </button>
+                          <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)]">
+                            {fontSize}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleFontSizeChange(1)}
+                            disabled={fontSize >= 24}
+                            className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 cursor-pointer text-sm transition-colors duration-100"
+                          >
+                            +
+                          </button>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
-                    {/* Font Size */}
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Font size
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Adjust interface and editor text size ({fontSize}px)
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0 max-md:h-8 max-md:rounded-[8px]">
+                    {matchesQuery(
+                      "Spell check",
+                      "writing assistance spellcheck browser notes",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Spell check
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Browser spell checker
+                          </span>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => handleFontSizeChange(-1)}
-                          disabled={fontSize <= 12}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
+                          role="switch"
+                          aria-checked={spellCheck}
+                          onClick={() => setSpellCheck(!spellCheck)}
+                          className={`w-8 h-[18px] max-md:w-10 max-md:h-[22px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
                         >
-                          -
-                        </button>
-                        <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)]">
-                          {fontSize}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleFontSizeChange(1)}
-                          disabled={fontSize >= 24}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-sm transition-colors duration-100"
-                        >
-                          +
+                          <div
+                            className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
+                          />
                         </button>
                       </div>
-                    </div>
-                  </div>
+                    )}
 
-                  <div className="border-t border-[var(--c-border-hairline)] my-1 max-md:hidden" />
-
-                  {/* Writing assistance */}
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
-                      Writing assistance
-                    </h3>
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Spell check
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Enable browser spell checker in notes
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={spellCheck}
-                        onClick={() => setSpellCheck(!spellCheck)}
-                        className={`w-8 h-[18px] max-md:w-10 max-md:h-[22px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
-                      >
-                        <div
-                          className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Dedicated Tab: Privacy & Data */}
-            {settingsTab === "privacy" && !settingsSearchQuery && (
-              <div className="flex flex-col max-w-[680px] w-full mx-auto">
-                <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
-                  Privacy & Data
-                </h2>
-                <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
-                  Manage cookies, storage quotas, and local data persistence
-                </p>
-
-                <div className="flex flex-col gap-6">
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-[var(--c-text-primary)] mb-1 max-md:text-[15px]">
-                      Cookies & Storage
-                    </h3>
-                    <div>
-                    <div className="py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
-                      <div
-                        className="flex items-center justify-between cursor-pointer group"
-                        onClick={() => setShowCookiePanel(!showCookiePanel)}
-                      >
-                        <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
+                    {matchesQuery(
+                      "Cookie preferences",
+                      "privacy cookies analytics tracking",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
                           <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
                             Cookie preferences
                           </span>
@@ -1031,730 +1958,118 @@ const SettingsModal = ({
                             Manage optional analytics and tracking cookies
                           </span>
                         </div>
-                        <ChevronRightIcon
-                          size={15}
-                          className={`select-none text-[var(--c-icon-secondary)] shrink-0 transition-transform duration-100 ${showCookiePanel ? "rotate-90" : ""}`}
-                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettingsSearchQuery("");
+                            setSettingsTab("privacy");
+                            setShowCookiePanel(true);
+                          }}
+                          className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
+                        >
+                          Manage
+                        </button>
                       </div>
-
-                      {showCookiePanel && (
-                        <div className="mt-3 flex flex-col gap-2.5 bg-[var(--c-surface-input)] p-3.5 rounded-[6px] border border-[var(--c-border-hairline)]">
-                          {[
-                            {
-                              key: "essential",
-                              label: "Essential Cookies",
-                              desc: "Required for the app to function. Cannot be disabled.",
-                              locked: true,
-                            },
-                            {
-                              key: "analytics",
-                              label: "Analytics Cookies",
-                              desc: "Help us understand how you use KagZ.",
-                              locked: false,
-                            },
-                            {
-                              key: "marketing",
-                              label: "Marketing Cookies",
-                              desc: "Used to personalize suggestions.",
-                              locked: false,
-                            },
-                          ].map((cookie) => (
-                            <div
-                              key={cookie.key}
-                              className="flex items-center justify-between py-1"
-                            >
-                              <div className="flex flex-col mr-4">
-                                <span className="text-[12.5px] font-medium text-[var(--c-text-primary)]">
-                                  {cookie.label}
-                                </span>
-                                <span className="text-[11px] text-[var(--c-text-secondary)]">
-                                  {cookie.desc}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => handleCookieToggle(cookie.key)}
-                                disabled={cookie.locked}
-                                className={`w-8 h-[18px] max-md:w-11 max-md:h-[26px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${cookie.locked ? "opacity-60 cursor-not-allowed" : ""} ${cookiePrefs[cookie.key] ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
-                              >
-                                <div
-                                  className={`absolute top-[2px] left-[2px] max-md:top-[3px] max-md:left-[3px] w-3.5 h-3.5 max-md:w-5 max-md:h-5 rounded-full bg-white transition-transform duration-200 ${cookiePrefs[cookie.key] ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
-                                />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 py-2.5 max-md:py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-1 flex-col pr-4 max-md:pr-2">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Local storage cache
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          {storageUsage} used of local device quota
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowClearDataModal(true)}
-                        className="text-[12px] text-red-500 hover:text-red-600 font-medium px-3 py-1 rounded-[6px] border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-100 shrink-0 cursor-pointer"
-                      >
-                        Clear local data
-                      </button>
-                    </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Dedicated Tab: KagZ AI */}
-            {settingsTab === "ai" && !settingsSearchQuery && (
-              <div className="flex flex-col max-w-[680px] w-full mx-auto select-none">
-                {/* 1. KagZ AI Brand Header */}
-                <div className="hidden md:flex items-center justify-between pb-5 border-b border-[var(--c-border-hairline)]">
-                  <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 rounded-[16px] bg-black/[0.03] dark:bg-white/[0.05] p-2 flex items-center justify-center shrink-0">
-                      <img
-                        src="/kagz.svg"
-                        alt="KagZ AI"
-                        className="w-full h-full object-contain select-none"
-                      />
-                    </div>
-                    <div>
-                      <h2 className="text-[20px] font-semibold text-[var(--c-text-primary)] tracking-tight">
-                        KagZ AI
-                      </h2>
-                      <p className="text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                        Persona tuning, custom instructions, and memory limits
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Top Right: Save Preferences Button */}
-                  <button
-                    type="button"
-                    onClick={handleSaveAiPrefs}
-                    disabled={
-                      isSavingAiPrefs ||
-                      !hasAiPrefsChanged ||
-                      countWords(aiCustomInstructions) > 100
-                    }
-                    className="flex items-center justify-center gap-1.5 px-3.5 h-8 text-[12.5px] font-medium text-white bg-[var(--c-brand)] hover:bg-[var(--c-brand-hover)] disabled:opacity-35 disabled:cursor-not-allowed rounded-[6px] transition-colors duration-100 cursor-pointer shadow-sm shrink-0"
-                  >
-                    {isSavingAiPrefs ? (
-                      <>
-                        <span className="material-symbols-outlined text-[14px] animate-spin">
-                          progress_activity
-                        </span>
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="material-symbols-outlined text-[14px]">
-                          check
-                        </span>
-                        <span>Save preferences</span>
-                      </>
                     )}
-                  </button>
-                </div>
 
-                {/* 2. Personality & Tone */}
-                <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-start max-md:gap-1 border-b border-[var(--c-border-hairline)]">
-                  <div>
-                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                      Personality & Tone
-                    </h3>
-                    <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                      {AI_PERSONA_OPTIONS.find((opt) => opt.id === aiPersona)
-                        ?.desc ||
-                        "Set how conversational or direct the AI responds"}
-                    </p>
-                  </div>
-
-                  <div className="relative shrink-0 max-md:mt-0.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowPersonaDropdown(!showPersonaDropdown);
-                        setShowThemeDropdown(false);
-                        setShowStartupDropdown(false);
-                        setShowFontDropdown(false);
-                      }}
-                      className="flex items-center justify-between gap-2 min-w-[150px] h-8 px-2.5 text-[12.5px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer select-none font-medium max-md:min-w-0 max-md:h-8 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)] max-md:font-normal max-md:gap-1.5"
-                    >
-                      <span className="truncate">
-                        {AI_PERSONA_OPTIONS.find((opt) => opt.id === aiPersona)
-                          ?.label || "Professional"}
-                      </span>
-                      <span
-                        className={`material-symbols-outlined text-[15px] max-md:text-[19px] text-[var(--c-icon-secondary)] select-none transition-transform duration-100 ${showPersonaDropdown ? "rotate-180" : ""}`}
-                      >
-                        expand_more
-                      </span>
-                    </button>
-
-                    {renderSettingsDropdownMenu({
-                      isOpen: showPersonaDropdown,
-                      options: AI_PERSONA_OPTIONS,
-                      selectedValue: aiPersona,
-                      onSelect: setAiPersona,
-                      widthClass: "w-64",
-                      renderOption: (opt) => (
-                        <div className="flex flex-col">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-[var(--c-text-primary)]">
-                              {opt.label}
-                            </span>
-                            <span className="text-[10px] text-[var(--c-text-tertiary)] bg-[var(--ca-hover)] px-1 py-0.2 rounded-[3px] max-md:rounded-[5px] max-md:px-1.5 max-md:py-0.5 max-md:text-[11px]">
-                              {opt.badge}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-[var(--c-text-tertiary)] mt-0.5 leading-snug max-md:mt-1 max-md:text-[12px]">
-                            {opt.desc}
+                    {matchesQuery(
+                      "Local storage",
+                      "privacy data cache clear quota",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Local storage
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            {storageUsage} used
                           </span>
                         </div>
-                      ),
-                    })}
-                  </div>
-                </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowClearDataModal(true)}
+                          className="text-[12px] text-red-500 hover:text-red-600 font-medium px-3 py-1 rounded-[6px] border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-100 shrink-0 cursor-pointer"
+                        >
+                          Clear local data
+                        </button>
+                      </div>
+                    )}
 
-                {/* 3. Custom Instructions */}
-                <div className="py-4 max-md:py-3 flex flex-col border-b border-[var(--c-border-hairline)]">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                      Custom instructions
-                    </h3>
-                    <span
-                      className={`text-[11px] font-mono font-medium px-2 py-0.5 rounded-[3px] max-md:bg-transparent max-md:px-0 max-md:text-[12px] max-md:font-sans max-md:text-[var(--c-text-secondary)] ${
-                        countWords(aiCustomInstructions) > 100
-                          ? "bg-red-500/10 text-red-500 font-semibold"
-                          : countWords(aiCustomInstructions) > 85
-                            ? "bg-amber-500/10 text-amber-500"
-                            : "bg-[var(--ca-hover)] text-[var(--c-text-tertiary)]"
-                      }`}
-                    >
-                      {countWords(aiCustomInstructions)} / 100<span className="max-md:hidden"> words</span>
-                    </span>
-                  </div>
-                  <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mb-3">
-                    Tell KagZ AI how you want it to behave, format code, or
-                    structure answers.
-                  </p>
+                    {matchesQuery(
+                      "KagZ AI",
+                      "ai personality tone persona custom instructions prompt memory",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            KagZ AI Settings
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            Customize AI personality (
+                            {aiPersona.replace("_", " ")}), instructions, and
+                            memory limits
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettingsSearchQuery("");
+                            setSettingsTab("ai");
+                          }}
+                          className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
+                        >
+                          Configure
+                        </button>
+                      </div>
+                    )}
 
-                  <div className="rounded-[8px] max-md:rounded-[10px] bg-white dark:bg-[var(--c-surface-input)] border border-[var(--c-border)] p-3 flex flex-col focus-within:border-[var(--c-border-strong)] transition-colors duration-100 max-md:border-[var(--c-border-hairline)]">
-                    <textarea
-                      value={aiCustomInstructions}
-                      onChange={(e) => setAiCustomInstructions(e.target.value)}
-                      placeholder="e.g. Always format summaries with bullet points. Call me Dave. Never use conversational filler."
-                      rows={3}
-                      className="w-full bg-transparent border-0 outline-none text-[13px] max-md:text-[16px] text-[var(--c-text-primary)] placeholder:text-[var(--c-text-tertiary)] leading-normal resize-none custom-scrollbar min-h-[62px]"
-                    />
-                    {countWords(aiCustomInstructions) > 100 && (
-                      <p className="text-[11.5px] text-red-500 flex items-center gap-1 mt-2 shrink-0">
-                        <span className="material-symbols-outlined text-[14px]">
-                          warning
-                        </span>
-                        Instructions exceed 100 words limit. Excess words will
-                        be trimmed.
-                      </p>
+                    {matchesQuery(
+                      "Account",
+                      "profile email sign in member log out logout",
+                    ) && (
+                      <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
+                        <div className="flex flex-col pr-4">
+                          <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                            Account & Profile
+                          </span>
+                          <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                            {displayName} ({user?.email || "Personal account"})
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettingsSearchQuery("");
+                            setSettingsTab("preferences");
+                          }}
+                          className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
+                        >
+                          Open
+                        </button>
+                      </div>
+                    )}
+
+                    {!hasAnySearchMatch && (
+                      <div className="py-10 text-center">
+                        <p className="text-[13.5px] text-[var(--c-text-secondary)]">
+                          No settings found for &ldquo;{settingsSearchQuery}
+                          &rdquo;.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSettingsSearchQuery("")}
+                          className="mt-2 text-[13px] font-medium text-[var(--c-brand)] hover:underline cursor-pointer"
+                        >
+                          Clear search
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
-
-                {/* 4. Session Continuity (Resume last vs Fresh start) */}
-                <div className="flex items-center justify-between py-4 max-md:py-3 max-md:flex-col max-md:items-stretch border-b border-[var(--c-border-hairline)]">
-                  <div>
-                    <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                      Session Continuity
-                    </h3>
-                    <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                      {chatStartupMode === "resume"
-                        ? "Resumes your previous conversation state on reload"
-                        : "Starts with a clean empty chat on reload"}
-                    </p>
-                  </div>
-
-                  <div className="inline-flex p-0.5 rounded-[8px] bg-[var(--c-surface-input)] border border-[var(--c-border-hairline)] shrink-0 max-md:mt-2.5 max-md:w-full">
-                    <button
-                      type="button"
-                      onClick={() => setChatStartupMode("resume")}
-                      className={`px-3 py-1 rounded-[4px] max-md:rounded-[10px] text-[12px] max-md:text-[13.5px] font-medium transition-colors duration-100 cursor-pointer max-md:flex-1 max-md:h-9 ${
-                        chatStartupMode === "resume"
-                          ? "bg-[var(--c-surface)] text-[var(--c-text-primary)] shadow-sm max-md:bg-white dark:max-md:bg-[var(--c-surface-well)]"
-                          : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
-                      }`}
-                    >
-                      Resume last
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setChatStartupMode("fresh")}
-                      className={`px-3 py-1 rounded-[4px] max-md:rounded-[10px] text-[12px] max-md:text-[13.5px] font-medium transition-colors duration-100 cursor-pointer max-md:flex-1 max-md:h-9 ${
-                        chatStartupMode === "fresh"
-                          ? "bg-[var(--c-surface)] text-[var(--c-text-primary)] shadow-sm max-md:bg-white dark:max-md:bg-[var(--c-surface-well)]"
-                          : "text-[var(--c-text-secondary)] hover:text-[var(--c-text-primary)]"
-                      }`}
-                    >
-                      Start fresh
-                    </button>
-                  </div>
-                </div>
-
-                {/* 5. AI Memory Card */}
-                {memoryStatus &&
-                  (() => {
-                    const usedWords = Number(memoryStatus.usedWords);
-                    const maxWords = Number(memoryStatus.maxWords);
-                    const hasWordData =
-                      Number.isFinite(usedWords) &&
-                      Number.isFinite(maxWords) &&
-                      maxWords > 0;
-
-                    const usagePercent =
-                      memoryStatus.usagePercent != null
-                        ? Number(memoryStatus.usagePercent)
-                        : hasWordData
-                          ? Math.round((usedWords / maxWords) * 100)
-                          : memoryStatus.remainingPercent != null
-                            ? 100 - Number(memoryStatus.remainingPercent)
-                            : null;
-
-                    if (!Number.isFinite(usagePercent)) return null;
-
-                    const clampedUsage = Math.max(
-                      0,
-                      Math.min(100, usagePercent)
-                    );
-                    const barWidth = clampedUsage;
-                    const resetSubtitle = memoryStatus.resetDate
-                      ? `Resets ${new Date(memoryStatus.resetDate).getDate()} ${new Date(memoryStatus.resetDate).toLocaleString("en-US", { month: "long" })}`
-                      : null;
-                    const isMemoryFull = clampedUsage >= 100;
-                    const isMemoryEmpty = clampedUsage <= 0;
-
-                    return (
-                      <div className="mt-5 max-md:mt-6 mb-2 select-none">
-                        {/* Memory pill — identical design on mobile & desktop, scaled to screen */}
-                        <div className="rounded-[20px] md:rounded-[22px] bg-[var(--c-surface-input)] dark:bg-[#2f2f32] px-4 py-4 md:py-3.5">
-                          <div className="flex items-baseline justify-between gap-3">
-                            <h3 className="text-[15px] md:text-[14px] font-medium text-[var(--c-text-primary)] dark:text-white">
-                              Memory
-                            </h3>
-                            <span className="text-[13px] md:text-[12.5px] text-[var(--c-text-secondary)] dark:text-[#b4b4ba] tabular-nums">
-                              {clampedUsage}% used
-                            </span>
-                          </div>
-
-                          <div
-                            role="progressbar"
-                            aria-label="Memory usage"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            aria-valuenow={clampedUsage}
-                            className="relative w-full h-[5px] md:h-[4px] mt-3"
-                          >
-                            {!isMemoryEmpty && (
-                              <div
-                                className="absolute inset-y-0 left-0 rounded-full bg-[#2383e2] dark:bg-[#7c9cf8] transition-all duration-300"
-                                style={{
-                                  width: isMemoryFull
-                                    ? "100%"
-                                    : `max(0px, calc(${barWidth}% - 2px))`,
-                                }}
-                              />
-                            )}
-                            {!isMemoryFull && (
-                              <div
-                                className="absolute inset-y-0 right-0 rounded-full bg-[#dcdbd8] dark:bg-[#48484d] transition-all duration-300"
-                                style={{
-                                  left: isMemoryEmpty
-                                    ? "0px"
-                                    : `calc(${barWidth}% + 2px)`,
-                                }}
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        {resetSubtitle && (
-                          <div className="mt-1.5 px-1 text-[12px] text-[var(--c-text-secondary)]">
-                            {resetSubtitle}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-              </div>
-            )}
-
-            {/* Real-time Search Results View */}
-            {settingsSearchQuery && (
-              <div className="flex flex-col max-w-[680px] w-full mx-auto">
-                <h2 className="hidden md:block text-[24px] font-semibold text-[var(--c-text-primary)] tracking-tight leading-[1.3]">
-                  Search Results
-                </h2>
-                <p className="hidden md:block text-[13px] text-[var(--c-text-secondary)] mt-1 mb-6">
-                  Settings matching &ldquo;{settingsSearchQuery}&rdquo;
-                </p>
-
-                <div className="flex flex-col">
-                  {matchesQuery("Theme", "appearance dark light system color mode") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Theme
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          System, Light, or Dark theme
-                        </span>
-                      </div>
-                      <div className="relative shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowThemeDropdown(!showThemeDropdown);
-                            setShowStartupDropdown(false);
-                            setShowFontDropdown(false);
-                            setShowPersonaDropdown(false);
-                          }}
-                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
-                        >
-                          <span>
-                            {theme === "system"
-                              ? "Use system setting"
-                              : theme === "light"
-                                ? "Light"
-                                : "Dark"}
-                          </span>
-                          <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
-                            expand_more
-                          </span>
-                        </button>
-                        {renderSettingsDropdownMenu({
-                          isOpen: showThemeDropdown,
-                          options: [
-                            { id: "system", label: "Use system setting" },
-                            { id: "light", label: "Light" },
-                            { id: "dark", label: "Dark" },
-                          ],
-                          selectedValue: theme,
-                          onSelect: handleThemeChange,
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {matchesQuery("High contrast", "contrast accessibility visibility borders") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)] leading-snug">
-                          High contrast
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Increase interface contrast and borders for improved
-                          visibility
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={extraContrast}
-                        onClick={() => setExtraContrast(!extraContrast)}
-                        className={`w-9 h-5 max-md:w-10 max-md:h-[22px] rounded-full p-0.5 relative transition-colors duration-200 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--c-brand)] ${
-                          extraContrast
-                            ? "bg-[var(--c-brand)]"
-                            : "bg-black/15 dark:bg-white/15"
-                        }`}
-                      >
-                        <div
-                          className={`w-4 h-4 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white shadow-sm transition-transform duration-200 ${extraContrast ? "translate-x-4 max-md:translate-x-[18px]" : "translate-x-0"}`}
-                        />
-                      </button>
-                    </div>
-                  )}
-
-                  {matchesQuery("On startup & reload", "startup resume last chat fresh new reload") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          On startup & reload
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Resume last chat or start fresh on reload
-                        </span>
-                      </div>
-                      <div className="relative shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowStartupDropdown(!showStartupDropdown);
-                            setShowThemeDropdown(false);
-                            setShowFontDropdown(false);
-                            setShowPersonaDropdown(false);
-                          }}
-                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
-                        >
-                          <span>
-                            {chatStartupMode === "resume"
-                              ? "Resume last chat"
-                              : "Fresh new chat"}
-                          </span>
-                          <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
-                            expand_more
-                          </span>
-                        </button>
-                        {renderSettingsDropdownMenu({
-                          isOpen: showStartupDropdown,
-                          options: [
-                            { id: "resume", label: "Resume last chat" },
-                            { id: "fresh", label: "Fresh new chat" },
-                          ],
-                          selectedValue: chatStartupMode,
-                          onSelect: setChatStartupMode,
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {matchesQuery("Font family", "typography typeface kagz inter serif system font") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Font family
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Choose the default typeface
-                        </span>
-                      </div>
-                      <div className="relative shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowFontDropdown(!showFontDropdown);
-                            setShowThemeDropdown(false);
-                            setShowStartupDropdown(false);
-                            setShowPersonaDropdown(false);
-                          }}
-                          className="flex items-center justify-between gap-1.5 min-w-[150px] h-8 px-2.5 text-[13px] rounded-[6px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] text-[var(--c-text-primary)] transition-colors duration-100 cursor-pointer max-md:min-w-0 max-md:px-0 max-md:border-0 max-md:bg-transparent max-md:hover:bg-transparent max-md:text-[14px] max-md:text-[var(--c-text-secondary)]"
-                        >
-                          <span>
-                            {fontFamily === "inter"
-                              ? "Inter"
-                              : fontFamily === "source-serif"
-                                ? "Source Serif 4"
-                                : fontFamily === "system"
-                                  ? "System Default"
-                                  : "KagZ"}
-                          </span>
-                          <span className="material-symbols-outlined text-[15px] max-md:text-[17px] text-[var(--c-icon-secondary)] select-none">
-                            expand_more
-                          </span>
-                        </button>
-                        {renderSettingsDropdownMenu({
-                          isOpen: showFontDropdown,
-                          options: [
-                            {
-                              id: "kagz",
-                              label: "KagZ",
-                              isSelected:
-                                fontFamily === "kagz" ||
-                                fontFamily === "sans" ||
-                                fontFamily === "serif" ||
-                                fontFamily === "mono",
-                            },
-                            { id: "inter", label: "Inter" },
-                            { id: "source-serif", label: "Source Serif 4" },
-                            { id: "system", label: "System Default" },
-                          ],
-                          selectedValue: fontFamily,
-                          onSelect: setFontFamily,
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {matchesQuery("Font size", "typography text size interface zoom px") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Font size
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Interface text size ({fontSize}px)
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-[var(--c-text-secondary)] bg-transparent rounded-[6px] border border-[var(--c-border)] px-1 h-8 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleFontSizeChange(-1)}
-                          disabled={fontSize <= 12}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 cursor-pointer text-sm transition-colors duration-100"
-                        >
-                          -
-                        </button>
-                        <span className="text-[12px] w-7 text-center font-mono font-medium text-[var(--c-text-primary)]">
-                          {fontSize}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleFontSizeChange(1)}
-                          disabled={fontSize >= 24}
-                          className="w-6 h-6 flex items-center justify-center hover:bg-[var(--ca-hover)] rounded-[4px] disabled:opacity-30 cursor-pointer text-sm transition-colors duration-100"
-                        >
-                          +
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {matchesQuery("Spell check", "writing assistance spellcheck browser notes") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Spell check
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Browser spell checker
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={spellCheck}
-                        onClick={() => setSpellCheck(!spellCheck)}
-                        className={`w-8 h-[18px] max-md:w-10 max-md:h-[22px] rounded-full relative transition-colors duration-200 shrink-0 cursor-pointer ${spellCheck ? "bg-[var(--c-brand)]" : "bg-black/15 dark:bg-white/15"}`}
-                      >
-                        <div
-                          className={`absolute top-[2px] left-[2px] w-3.5 h-3.5 max-md:w-[18px] max-md:h-[18px] rounded-full bg-white transition-transform duration-200 ${spellCheck ? "translate-x-3.5 max-md:translate-x-[18px]" : ""}`}
-                        />
-                      </button>
-                    </div>
-                  )}
-
-                  {matchesQuery("Cookie preferences", "privacy cookies analytics tracking") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Cookie preferences
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Manage optional analytics and tracking cookies
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettingsSearchQuery("");
-                          setSettingsTab("privacy");
-                          setShowCookiePanel(true);
-                        }}
-                        className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
-                      >
-                        Manage
-                      </button>
-                    </div>
-                  )}
-
-                  {matchesQuery("Local storage", "privacy data cache clear quota") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Local storage
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          {storageUsage} used
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowClearDataModal(true)}
-                        className="text-[12px] text-red-500 hover:text-red-600 font-medium px-3 py-1 rounded-[6px] border border-red-200 dark:border-red-900/40 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors duration-100 shrink-0 cursor-pointer"
-                      >
-                        Clear local data
-                      </button>
-                    </div>
-                  )}
-
-                  {matchesQuery(
-                    "KagZ AI",
-                    "ai personality tone persona custom instructions prompt memory",
-                  ) && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          KagZ AI Settings
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          Customize AI personality (
-                          {aiPersona.replace("_", " ")}), instructions, and
-                          memory limits
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettingsSearchQuery("");
-                          setSettingsTab("ai");
-                        }}
-                        className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
-                      >
-                        Configure
-                      </button>
-                    </div>
-                  )}
-
-                  {matchesQuery("Account", "profile email sign in member log out logout") && (
-                    <div className="flex items-center justify-between py-3 border-b border-[var(--c-border-hairline)]">
-                      <div className="flex flex-col pr-4">
-                        <span className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                          Account & Profile
-                        </span>
-                        <span className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                          {displayName} ({user?.email || "Personal account"})
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettingsSearchQuery("");
-                          setSettingsTab("preferences");
-                        }}
-                        className="px-3 h-7 flex items-center text-[12px] font-medium text-[var(--c-brand)] bg-[var(--c-brand-subtle)] hover:bg-[var(--c-brand)]/20 rounded-[6px] transition-colors duration-100 cursor-pointer shrink-0"
-                      >
-                        Open
-                      </button>
-                    </div>
-                  )}
-
-                  {!hasAnySearchMatch && (
-                    <div className="py-10 text-center">
-                      <p className="text-[13.5px] text-[var(--c-text-secondary)]">
-                        No settings found for &ldquo;{settingsSearchQuery}&rdquo;.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setSettingsSearchQuery("")}
-                        className="mt-2 text-[13px] font-medium text-[var(--c-brand)] hover:underline cursor-pointer"
-                      >
-                        Clear search
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+              )}
             </div>
           </div>
         </div>
-
 
         <div onClick={(e) => e.stopPropagation()}>
           <ActionModal

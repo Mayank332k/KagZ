@@ -39,7 +39,7 @@ const NodeIcon = ({ type, className = "", size = 15 }) => {
 // ── Cascading Multi-Column Popover ───────────────────────────────────────────
 const CascadingMenu = ({
   treeData = [],
-  anchorEl,
+  anchorRef,
   onSelect,
   onClose,
   selectedLocation,
@@ -98,6 +98,7 @@ const CascadingMenu = ({
   const [pos, setPos] = useState({ top: 0, left: 0 });
 
   const updatePosition = useCallback(() => {
+    const anchorEl = anchorRef?.current;
     if (!anchorEl) return;
     const rect = anchorEl.getBoundingClientRect();
     const colWidth = 215;
@@ -114,7 +115,7 @@ const CascadingMenu = ({
     }
 
     setPos({ top, left });
-  }, [anchorEl, columnCount]);
+  }, [anchorRef, columnCount]);
 
   useEffect(() => {
     updatePosition();
@@ -132,7 +133,7 @@ const CascadingMenu = ({
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target) &&
-        !anchorEl?.contains(e.target)
+        !anchorRef?.current?.contains(e.target)
       ) {
         onClose();
       }
@@ -148,7 +149,7 @@ const CascadingMenu = ({
       document.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [anchorEl, onClose]);
+  }, [anchorRef, onClose]);
 
   const isNodeSelected = (node) => {
     if (!selectedLocation) return false;
@@ -558,10 +559,10 @@ const LocationDropdown = ({
           )}
         </button>
 
-        {!locked && open && triggerRef.current && (
+        {!locked && open && (
           <CascadingMenu
             treeData={treeData}
-            anchorEl={triggerRef.current}
+            anchorRef={triggerRef}
             onSelect={handleSelect}
             onClose={handleClose}
             selectedLocation={selectedLocation}
@@ -595,10 +596,10 @@ const LocationDropdown = ({
         </span>
       </button>
 
-      {open && triggerRef.current && (
+      {open && (
         <CascadingMenu
           treeData={treeData}
-          anchorEl={triggerRef.current}
+          anchorRef={triggerRef}
           onSelect={handleSelect}
           onClose={handleClose}
           selectedLocation={selectedLocation}

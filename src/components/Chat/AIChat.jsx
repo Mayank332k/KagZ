@@ -46,6 +46,9 @@ import HighThinkingIcon from "../UI/HighThinkingIcon";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
+import GmailPermissionCard from "./GmailPermissionCard";
+import { AssistantSuggestedConnectors } from "../Connectors/SuggestedConnectorCard";
+import { useComposioConnections } from "../../hooks/useComposioConnections";
 import WorkingProcessAccordion, { FaviconIcon } from "./WorkingProcessAccordion";
 import { parseThoughtAndContent } from "../../utils/thoughtParser";
 import ToolMentionMenu, { AVAILABLE_TOOLS } from "./ToolMentionMenu";
@@ -286,7 +289,7 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
         role="dialog"
         aria-modal="true"
         aria-label="Used in this session"
-        className="absolute top-[44px] sm:top-[46px] bottom-0 left-0 right-0 z-[160] flex flex-col justify-end pointer-events-auto bg-black/40 dark:bg-black/60 backdrop-blur-[2px]"
+        className="absolute top-[44px] sm:top-[46px] bottom-0 left-0 right-0 z-[160] flex flex-col justify-end pointer-events-auto bg-black/50 dark:bg-black/70"
       >
         <motion.div
           initial={{ y: "100%" }}
@@ -878,6 +881,9 @@ const ChatMessageItem = React.memo(
     isStreaming,
     isChoiceResolved = false,
     resolvedAnswer = null,
+    composio = null,
+    onConnectorError = null,
+    onUseConnector = null,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
     const isFooterReady = useStreamFooterReady(isLatestStreaming);
@@ -970,7 +976,7 @@ const ChatMessageItem = React.memo(
           style={{ transformOrigin: "bottom right" }}
           className="flex flex-col items-end group/msg will-change-transform"
         >
-          <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[12px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
+          <div className="bg-[rgba(30,64,175,0.3)] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[12px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
             {msg.pageContext?.title && (
               <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
                 <PageIcon
@@ -1055,6 +1061,14 @@ const ChatMessageItem = React.memo(
             </div>
           )}
 
+          <AssistantSuggestedConnectors
+            content={finalContent}
+            isStreaming={isLatestStreaming}
+            composio={composio}
+            onError={onConnectorError}
+            onUse={onUseConnector}
+          />
+
           {/* Inline Resolved Choice */}
           {isChoiceResolved && (
             <div
@@ -1116,6 +1130,9 @@ const RightPanelMessageItem = React.memo(
     isStreaming,
     isChoiceResolved = false,
     resolvedAnswer = null,
+    composio = null,
+    onConnectorError = null,
+    onUseConnector = null,
   }) => {
     const isLatestStreaming = isStreaming && isLatest;
     const isFooterReady = useStreamFooterReady(isLatestStreaming);
@@ -1293,6 +1310,14 @@ const RightPanelMessageItem = React.memo(
             )}
           </div>
 
+          <AssistantSuggestedConnectors
+            content={finalContent}
+            isStreaming={isLatestStreaming}
+            composio={composio}
+            onError={onConnectorError}
+            onUse={onUseConnector}
+          />
+
           {/* Inline Resolved Choice */}
           {isChoiceResolved && (
             <div
@@ -1381,6 +1406,7 @@ function parseInteractiveChoice(content) {
           return {
             question: data.question || data.prompt,
             options: normalizedOptions,
+            approval: data.approval || null,
           };
         }
       }
@@ -1768,7 +1794,7 @@ const ChatComposer = React.memo(({
       activeChoicePrompt?.question &&
       /delete/i.test(activeChoicePrompt.question) &&
       !/^delete/i.test(chosenAnswer) &&
-      !/^(yes|no|cancel|skip)/i.test(chosenAnswer)
+      !/^(yes|no|cancel|skip|approve)/i.test(chosenAnswer)
     ) {
       payload = `Delete task: ${chosenAnswer}`;
     }
@@ -1979,6 +2005,7 @@ const ChatComposer = React.memo(({
     // Interactive Question Navigation (1-9, Arrows, and Enter)
     if (
       activeChoicePrompt &&
+      activeChoicePrompt.approval?.kind !== "gmail_permission" &&
       Array.isArray(activeChoicePrompt.options) &&
       activeChoicePrompt.options.length > 0
     ) {
@@ -2299,7 +2326,7 @@ const ChatComposer = React.memo(({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="flex items-center justify-between mb-2 px-3.5 py-2 rounded-[16px] bg-[var(--sources-card-bg)] border border-[var(--border)] shadow-[0_4px_16px_rgba(0,0,0,0.06)] text-[13.5px] backdrop-blur-md"
+            className="flex items-center justify-between mb-2 px-3.5 py-2 rounded-[16px] bg-[var(--sources-card-bg)] border border-[var(--border)] shadow-[0_4px_16px_rgba(0,0,0,0.06)] text-[13.5px]"
           >
             <div className="flex items-center gap-2 min-w-0 pr-2">
               <span className="material-symbols-outlined text-[16px] leading-none select-none text-red-500 shrink-0">
@@ -2336,19 +2363,29 @@ const ChatComposer = React.memo(({
         )}
       </AnimatePresence>
 
-      {/* Active Interactive Choice Card docked directly above composer with exact width */}
+      {/* Active Interactive Choice Card / Gmail Permission Card docked directly above composer */}
       <AnimatePresence>
         {activeChoicePrompt && (
           <div className="mb-2 w-full">
-            <InteractiveChoiceCard
-              question={activeChoicePrompt.question}
-              options={activeChoicePrompt.options}
-              selectedIndex={choiceSelectedIndex}
-              onSelectedIndexChange={setChoiceSelectedIndex}
-              onSelect={handleSelectChoice}
-              onSkip={handleSkipChoice}
-              onDismiss={handleSkipChoice}
-            />
+            {activeChoicePrompt.approval?.kind === "gmail_permission" ? (
+              <GmailPermissionCard
+                key={activeChoicePrompt.id}
+                approval={activeChoicePrompt.approval}
+                question={activeChoicePrompt.question}
+                onApprove={() => handleSelectChoice("Approve")}
+                onCancel={() => handleSelectChoice("Cancel")}
+              />
+            ) : (
+              <InteractiveChoiceCard
+                question={activeChoicePrompt.question}
+                options={activeChoicePrompt.options}
+                selectedIndex={choiceSelectedIndex}
+                onSelectedIndexChange={setChoiceSelectedIndex}
+                onSelect={handleSelectChoice}
+                onSkip={handleSkipChoice}
+                onDismiss={handleSkipChoice}
+              />
+            )}
           </div>
         )}
       </AnimatePresence>
@@ -2582,7 +2619,7 @@ const ChatComposer = React.memo(({
                       {textareaEl}
                     </div>
 
-                    <div className="flex items-center shrink-0 self-center">
+                    <div className="flex items-center shrink-0 self-end">
                       {sendOrStopBtn}
                     </div>
                   </div>
@@ -2963,6 +3000,19 @@ const AIChat = ({ isRightPanel = false }) => {
   const chatScrollRef = useRef(null);
   const titleDropdownRef = useRef(null);
   const navigate = useNavigate();
+  const { showToast } = useToast();
+  const composio = useComposioConnections({ enabled: true });
+  const handleConnectorError = useCallback(
+    (message) => showToast(message, "error"),
+    [showToast],
+  );
+  const handleUseConnector = useCallback(
+    (_toolkit, name) => {
+      if (isStreaming) return;
+      sendMessage(`I've connected ${name}. Please go ahead with my previous request.`);
+    },
+    [isStreaming, sendMessage],
+  );
 
   const [isTitleMenuOpen, setIsTitleMenuOpen] = useState(false);
   const [recentSessions, setRecentSessions] = useState([]);
@@ -3249,7 +3299,7 @@ const AIChat = ({ isRightPanel = false }) => {
       <SourcesSheetContext.Provider value={sourcesSheetValue}>
         <div className="flex flex-col h-full bg-white dark:bg-[var(--color-dark-bg)] border-l border-black/[0.06] dark:border-white/[0.07] overflow-hidden relative shadow-sm">
           {/* Right Panel Header */}
-          <div className="h-[44px] sm:h-[46px] w-full px-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
+          <div className="h-[44px] sm:h-[46px] w-full px-3 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
             {/* Left: Back/Close + Title */}
             <div className="flex items-center gap-1.5 min-w-0">
               <button
@@ -3395,6 +3445,9 @@ const AIChat = ({ isRightPanel = false }) => {
                       dismissedChoiceId={dismissedChoiceId}
                       choiceSelectedIndex={choiceSelectedIndex}
                       onSelectedIndexChange={setChoiceSelectedIndex}
+                      composio={composio}
+                      onConnectorError={handleConnectorError}
+                      onUseConnector={handleUseConnector}
                     />
                   );
                 })}
@@ -3412,6 +3465,9 @@ const AIChat = ({ isRightPanel = false }) => {
                     dismissedChoiceId={dismissedChoiceId}
                     choiceSelectedIndex={choiceSelectedIndex}
                     onSelectedIndexChange={setChoiceSelectedIndex}
+                    composio={composio}
+                    onConnectorError={handleConnectorError}
+                    onUseConnector={handleUseConnector}
                   />
                 )}
               </>
@@ -3419,7 +3475,7 @@ const AIChat = ({ isRightPanel = false }) => {
           </div>
 
           {/* Input Composer */}
-          <div className="p-4 bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-10 relative">
+          <div className="p-4 bg-white dark:bg-[var(--color-dark-bg)] z-10 relative">
             <AnimatePresence>
               {showScrollButton && (
                 <motion.button
@@ -3471,7 +3527,7 @@ const AIChat = ({ isRightPanel = false }) => {
     <SourcesSheetContext.Provider value={sourcesSheetValue}>
       <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
         {/* Top Navbar carrying icons - spans across top */}
-        <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-40 shrink-0">
+        <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
           {/* Left: Sidebar Toggle + Chat Title Dropdown */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             {(!isMobileSidebarOpen || isSidebarCollapsed) && (
@@ -3743,6 +3799,9 @@ const AIChat = ({ isRightPanel = false }) => {
                           dismissedChoiceId={dismissedChoiceId}
                           choiceSelectedIndex={choiceSelectedIndex}
                           onSelectedIndexChange={setChoiceSelectedIndex}
+                          composio={composio}
+                          onConnectorError={handleConnectorError}
+                          onUseConnector={handleUseConnector}
                         />
                       );
                     })}
@@ -3760,6 +3819,9 @@ const AIChat = ({ isRightPanel = false }) => {
                         dismissedChoiceId={dismissedChoiceId}
                         choiceSelectedIndex={choiceSelectedIndex}
                         onSelectedIndexChange={setChoiceSelectedIndex}
+                        composio={composio}
+                        onConnectorError={handleConnectorError}
+                        onUseConnector={handleUseConnector}
                       />
                     )}
                   </div>

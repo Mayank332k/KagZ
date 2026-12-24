@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { chatAPI, invalidateCache } from '../services/api';
 import { useToast } from './ToastContext';
 import { createStreamPacer } from '../utils/streamPacer';
+import { isComposioTool, getComposioLabel, getComposioPlatform } from '../utils/thoughtParser';
 
 import { ChatContext, ChatStreamContext } from './ChatContextDefinition';
 import { normalizeChatModel } from '../constants/chatModels';
@@ -49,9 +50,12 @@ export const ChatProvider = ({ children }) => {
   const streamingMessageRef = useRef(null);
   const isResponseWritingRef = useRef(false);
   const sessionIdRef = useRef(sessionId);
-  sessionIdRef.current = sessionId;
   const isStreamingRef = useRef(false);
-  isStreamingRef.current = isStreaming;
+
+  useEffect(() => {
+    sessionIdRef.current = sessionId;
+    isStreamingRef.current = isStreaming;
+  }, [sessionId, isStreaming]);
 
   const updateStreamingMessage = (updater) => {
     const current = streamingMessageRef.current;
@@ -236,6 +240,7 @@ export const ChatProvider = ({ children }) => {
     let completedSuccessfully = false;
     let streamError = false;
     let memoryStartedAt = null;
+    let usedManagePages = false;
 
     try {
       while (attempt <= MAX_RECONNECT_ATTEMPTS && !signal.aborted) {
@@ -297,29 +302,50 @@ export const ChatProvider = ({ children }) => {
                 };
               });
             } else if (event.type === 'tool_start') {
+              if (event.tool === 'manage_pages') {
+                usedManagePages = true;
+              }
               updateStreamingMessage((prev) => {
                 if (!prev) return prev;
                 const prevSteps = Array.isArray(prev.workingSteps) ? [...prev.workingSteps] : [];
+                const isComposio = isComposioTool(event.tool);
                 
                 // Single dedicated entry per tool call with human event narration
                 const eventText = typeof event.event === 'string' ? event.event.trim() : '';
                 const msgText = typeof event.message === 'string' ? event.message.trim() : '';
+                const queryText = typeof event.query === 'string' ? event.query : '';
                 const isMonologue = /^(?:the\s+user|i\s+need\s+to|let\s+me|things\s+in\s+one\s+turn)\b/i.test(eventText);
                 const cleanEvent = (!isMonologue && eventText) ? eventText : '';
-                const runningText = cleanEvent || msgText || `Running ${event.tool}...`;
+                const composioLabel = isComposio
+                  ? getComposioLabel(event.tool, `${eventText} ${msgText} ${queryText}`)
+                  : '';
+                const composioPlatform = isComposio
+                  ? getComposioPlatform(event.tool, `${eventText} ${msgText} ${queryText}`)
+                  : null;
+                const runningText = isComposio
+                  ? composioLabel
+                  : (cleanEvent || msgText || `Running ${event.tool}...`);
 
-                const execText = (event.query && event.tool === 'search_workspace')
-                  ? `Searching notes for "${event.query}"...`
-                  : (event.query && event.tool === 'web_search')
-                    ? `Searching for "${event.query}"`
-                    : (msgText || `Running ${event.tool}...`);
+                const execText = isComposio
+                  ? composioLabel
+                  : (queryText && event.tool === 'search_workspace')
+                    ? `Searching notes for "${queryText}"...`
+                    : (queryText && event.tool === 'web_search')
+                      ? `Searching for "${queryText}"`
+                      : (msgText || `Running ${event.tool}...`);
+
+                const resolvedStateType = isComposio
+                  ? 'composio'
+                  : event.tool === 'user_memory'
+                    ? (event.action === 'save' ? 'memory' : 'remembering')
+                    : (event.tool || event.stateType || 'action');
 
                 const subSteps = [];
-                if (execText && execText !== cleanEvent) {
+                if (!isComposio && execText && execText !== cleanEvent) {
                   subSteps.push({
                     text: execText,
                     tool: event.tool,
-                    query: event.query,
+                    query: queryText || undefined,
                     action: event.action,
                     stateType: event.tool === 'user_memory' ? 'memory' : event.tool,
                   });
@@ -328,19 +354,18 @@ export const ChatProvider = ({ children }) => {
                 const newStep = {
                   id: `tool-${event.tool}-${Date.now()}-${prevSteps.length}`,
                   type: 'tool_call',
-                  event: cleanEvent || runningText,
+                  event: isComposio ? composioLabel : (cleanEvent || runningText),
                   tool: event.tool,
+                  platform: composioPlatform,
                   text: runningText,
                   runningLabel: runningText,
                   execMessage: execText,
                   subSteps,
-                  query: event.query,
+                  query: queryText || undefined,
                   action: event.action,
                   domain: event.domain,
                   url: event.url,
-                  stateType: event.tool === 'user_memory'
-                    ? (event.action === 'save' ? 'memory' : 'remembering')
-                    : (event.tool || event.stateType || 'action'),
+                  stateType: resolvedStateType,
                   status: 'running',
                   isLive: true,
                   timestamp: Date.now(),
@@ -349,7 +374,7 @@ export const ChatProvider = ({ children }) => {
                 return {
                   ...prev,
                   status: runningText,
-                  stateType: event.tool || prev.stateType,
+                  stateType: resolvedStateType || prev.stateType,
                   workingSteps: [...prevSteps, newStep],
                 };
               });
@@ -357,11 +382,14 @@ export const ChatProvider = ({ children }) => {
               updateStreamingMessage((prev) => {
                 if (!prev) return prev;
                 const prevSteps = Array.isArray(prev.workingSteps) ? [...prev.workingSteps] : [];
+                const isComposio = isComposioTool(event.tool);
                 const completionEvent = typeof event.event === 'string' ? event.event.trim() : '';
 
                 const updatedSteps = prevSteps.map((s) => {
                   if (s.tool === event.tool && s.isLive) {
-                    const resolvedText = completionEvent || s.runningLabel || s.text;
+                    const resolvedText = isComposio
+                      ? getComposioLabel(event.tool, completionEvent || s.runningLabel)
+                      : (completionEvent || s.runningLabel || s.text);
                     return {
                       ...s,
                       text: resolvedText,
@@ -382,19 +410,29 @@ export const ChatProvider = ({ children }) => {
                 };
               });
             } else if (event.type === 'state') {
-              const isMemory = event.stateType === 'remembering' || event.stateType === 'memory' || (typeof event.data === 'string' && /remember|yaad/i.test(event.data));
+              if (event.stateType === 'manage_pages' || event.stateType === 'page_management') {
+                usedManagePages = true;
+              }
+              const rawStateText =
+                typeof event.data === 'string'
+                  ? event.data
+                  : (event.data?.message || event.data?.text || '');
+              const isMemory = event.stateType === 'remembering' || event.stateType === 'memory' || /remember|yaad/i.test(rawStateText);
               if (isMemory) {
                 memoryStartedAt = Date.now();
               }
               updateStreamingMessage((prev) => {
                 if (!prev) return prev;
-                const nextStateType = (prev.stateType === 'deep_research' && (!event.stateType || event.stateType === 'thinking'))
-                  ? 'deep_research'
-                  : (event.stateType || prev.stateType || 'thinking');
+                const isComposioState = isComposioTool(event.stateType) || isComposioTool(rawStateText);
+                const nextStateType = isComposioState
+                  ? 'composio'
+                  : (prev.stateType === 'deep_research' && (!event.stateType || event.stateType === 'thinking'))
+                    ? 'deep_research'
+                    : (event.stateType || prev.stateType || 'thinking');
 
                 return {
                   ...prev,
-                  status: event.data,
+                  status: isComposioState ? getComposioLabel(event.stateType, rawStateText) : rawStateText,
                   stateType: nextStateType,
                 };
               });
@@ -619,6 +657,10 @@ export const ChatProvider = ({ children }) => {
       setIsStreaming(false);
       setIsResponseWriting(false);
       isResponseWritingRef.current = false;
+
+      if (usedManagePages && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('workspaces:refresh'));
+      }
 
       const finalMsg = streamingMessageRef.current;
       setStreamingMessage(null);

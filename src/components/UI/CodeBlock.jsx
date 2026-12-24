@@ -104,8 +104,8 @@ const CodeBlock = React.memo(({ language, value }) => {
             margin: 0,
             padding: "14px 18px",
             backgroundColor: "transparent",
-            fontSize: "13.5px",
-            lineHeight: "1.6",
+            fontSize: "15px",
+            lineHeight: "1.5",
             fontWeight: "400",
           }}
         >

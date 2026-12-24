@@ -26,6 +26,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 
 import { pagesAPI, chatAPI } from "../../services/api";
+import { isAgentWorkspace } from "../../utils/workspace";
 import ActionModal from "../UI/ActionModal";
 import ActionListbox from "../UI/ActionListbox";
 import LocationDropdown from "../UI/LocationDropdown";
@@ -154,7 +155,14 @@ const NoteEditor = () => {
   const [saveStatus, setSaveStatus] = useState("idle"); // 'idle' | 'saving' | 'saved' | 'error'
   const [showActionMenu, setShowActionMenu] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const canDeletePage = Boolean(pageId) && pageId !== "new" && !isNewPage;
+  const isReadOnlyAgentPage = Boolean(
+    pageLocationIds.workspaceId &&
+      workspaceTree.some(
+        (ws) => ws.id === pageLocationIds.workspaceId && isAgentWorkspace(ws),
+      ),
+  );
+  const canDeletePage =
+    Boolean(pageId) && pageId !== "new" && !isNewPage && !isReadOnlyAgentPage;
     const [globalSpellCheck, setGlobalSpellCheck] = useState(
     () => localStorage.getItem("noema-spellcheck") === "true",
   );
@@ -689,12 +697,13 @@ const NoteEditor = () => {
       loadWorkspaceData()
         .then((data) => {
           const tree = data?.workspaceTree || [];
-          if (tree.length > 0) {
-            setSelectedLocation((prev) => prev || tree[0]);
-            setSelectedPath((prev) => (prev.length > 0 ? prev : [tree[0].name]));
+          const defaultWs = tree.find((ws) => !isAgentWorkspace(ws)) || tree[0];
+          if (defaultWs) {
+            setSelectedLocation((prev) => prev || defaultWs);
+            setSelectedPath((prev) => (prev.length > 0 ? prev : [defaultWs.name]));
             setPageLocationIds((prev) => ({
               ...prev,
-              workspaceId: prev.workspaceId || tree[0].id,
+              workspaceId: prev.workspaceId || defaultWs.id,
             }));
           }
         })
@@ -787,15 +796,16 @@ const NoteEditor = () => {
   // Save to API
   const savePage = useCallback(
     async (updates) => {
-      if (!pageId && !isNewPage) return;
+      if ((!pageId && !isNewPage) || isReadOnlyAgentPage) return;
       isSavingRef.current = true;
 
+      const firstEditableWs = workspaceTree?.find((ws) => !isAgentWorkspace(ws))?.id || null;
       const defaultWorkspaceId =
         updates.workspaceId ||
         (selectedLocation?.type === "workspace" ? (selectedLocation.id || selectedLocation._id) : null) ||
         (selectedLocation?.type === "folder" ? selectedLocation.workspaceId : null) ||
         pageLocationIds.workspaceId ||
-        (workspaceTree?.[0]?.id || null);
+        firstEditableWs;
 
       const hasNewPageLocation =
         pageId === "new" || isNewPage
@@ -994,7 +1004,36 @@ const NoteEditor = () => {
   };
 
   // State handlers (NO autosave)
-  const handleTitleChange = (e) => setTitle(e.target.value);
+  const handleTitleChange = (e) => {
+    if (isReadOnlyAgentPage) return;
+    setTitle(e.target.value);
+  };
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!isReadOnlyAgentPage);
+  }, [editor, isReadOnlyAgentPage]);
+
+  useEffect(() => {
+    if (!isReadOnlyAgentPage || !pageId || pageId === "new") return undefined;
+    const handleRefresh = async () => {
+      try {
+        const res = await pagesAPI.getById(pageId);
+        const page = res?.data?.page;
+        if (page) {
+          setTitle(page.title || "Untitled");
+          setContent(page.content || "");
+          if (editor) {
+            editor.commands.setContent(page.content || "", false);
+          }
+        }
+      } catch {
+        // Ignore transient refresh errors
+      }
+    };
+    window.addEventListener("workspaces:refresh", handleRefresh);
+    return () => window.removeEventListener("workspaces:refresh", handleRefresh);
+  }, [isReadOnlyAgentPage, pageId, editor]);
   
   
   const handleSelectionToolbarAction = async (promptType) => {
@@ -1120,8 +1159,8 @@ const NoteEditor = () => {
 
   // Delete page — triggered by custom modal confirm
   const handleDeleteConfirmed = async () => {
-    // Guard against deleting a page that was never saved (new page / no id).
-    if (!canDeletePage) {
+    // Guard against deleting a page that was never saved (new page / no id) or read-only agent page.
+    if (!canDeletePage || isReadOnlyAgentPage) {
       setShowDeleteModal(false);
       return;
     }
@@ -1856,14 +1895,14 @@ const NoteEditor = () => {
                           id: "improve_page",
                           label: "Improve Writing",
                           icon: "auto_fix_high",
-                          disabled: !hasContent,
+                          disabled: !hasContent || isReadOnlyAgentPage,
                           onClick: () => handlePageAIAction("improve_writing")
                         },
                         {
                           id: "proofread_page",
                           label: "Proofread Page",
                           icon: "spellcheck",
-                          disabled: !hasContent,
+                          disabled: !hasContent || isReadOnlyAgentPage,
                           onClick: () => handlePageAIAction("grammar")
                         },
                         {
@@ -1936,10 +1975,24 @@ const NoteEditor = () => {
         className="flex-1 overflow-y-auto px-4 sm:px-10 py-6 sm:py-10 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
       >
         <div className="max-w-[720px] mx-auto h-full flex flex-col relative" ref={containerRef}>
+          {isReadOnlyAgentPage && (
+            <div className="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.03] dark:bg-white/[0.04] text-[13px] text-[#5c5a56] dark:text-[#b5b2ac] select-none">
+              <span className="material-symbols-outlined text-[16px] shrink-0 text-[#77736d] dark:text-[#a19e99]">
+                lock
+              </span>
+              <span>
+                <strong className="font-medium text-[#2c2c2b] dark:text-[#e8e7e4]">
+                  Agent Memory (Read-only)
+                </strong>{" "}
+                — Managed by your AI agent. Ask the assistant in chat to create, update, or remove notes here.
+              </span>
+            </div>
+          )}
           <input
             type="text"
             aria-label="Page title"
             value={title}
+            readOnly={isReadOnlyAgentPage}
             onChange={handleTitleChange}
             onKeyDown={(e) => {
               if (e.key === "Enter") {

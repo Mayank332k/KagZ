@@ -1,5 +1,3 @@
-import React from 'react';
-
 const WORD = 'CONNECTING';
 const FLIP_COUNT = 5; // last 5 characters: C T I N G
 const FLIP_START = WORD.length - FLIP_COUNT;

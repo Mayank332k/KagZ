@@ -1,5 +1,3 @@
-import React from "react";
-
 const HighThinkingIcon = ({ size = 18, strokeWidth = 1.75, className = "" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

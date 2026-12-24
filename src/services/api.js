@@ -31,18 +31,29 @@ axiosRetry(api, {
   },
 });
 
-let isRefreshing = false;
-let failedQueue = [];
+let refreshPromise = null;
 
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
+const refreshAuthSession = async () => {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post('/auth/refresh')
+      .then(() => {
+        refreshPromise = null;
+      })
+      .catch((refreshError) => {
+        refreshPromise = null;
+        const status = refreshError?.response?.status;
+        // Only expire the session when the server explicitly rejects the refresh token (401/403).
+        // Transient network/5xx errors should not log the user out.
+        if (status === 401 || status === 403) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('auth:session-expired'));
+          }
+        }
+        throw refreshError;
+      });
+  }
+  return refreshPromise;
 };
 
 api.interceptors.response.use(
@@ -63,31 +74,9 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then(() => api(originalRequest))
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        // Refresh token is carried by the httpOnly cookie; response sets a fresh cookie.
-        await api.post('/auth/refresh');
-        processQueue(null);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('auth:session-expired'));
-        }
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      await refreshAuthSession();
+      return api(originalRequest);
     }
 
     const message = error.response?.data?.message || error.message;
@@ -148,6 +137,11 @@ export const invalidateCache = (...prefixes) => {
 const invalidateAll = () => {
   cache.clear();
   inFlight.clear();
+  try {
+    localStorage.removeItem('noema_composio_connections_v1');
+  } catch {
+    // Ignore storage errors
+  }
 };
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
@@ -284,28 +278,8 @@ const fetchWithRefresh = async (url, options = {}) => {
   let response = await fetch(url, options);
 
   if (response.status === 401) {
-    if (!isRefreshing) {
-      isRefreshing = true;
-      try {
-        // Refresh token lives in an httpOnly cookie; nothing to read/send from JS.
-        await api.post('/auth/refresh');
-        processQueue(null);
-        response = await fetch(url, options);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('auth:session-expired'));
-        }
-        throw refreshError;
-      } finally {
-        isRefreshing = false;
-      }
-    } else {
-      await new Promise((resolve, reject) => {
-        failedQueue.push({ resolve, reject });
-      });
-      response = await fetch(url, options);
-    }
+    await refreshAuthSession();
+    response = await fetch(url, options);
   }
   return response;
 };
@@ -569,4 +543,24 @@ export const tasksAPI = {
       return res;
     });
   },
+};
+
+// ── Composio Connectors API ────────────────────────────────────────────────
+export const composioAPI = {
+  getConnections: (force = false) => {
+    if (force) invalidateCache('composio:connections');
+    return cachedGet('composio:connections', () => api.get('/composio/connections'));
+  },
+  connect: (toolkit, callbackUrl) =>
+    api
+      .post('/composio/connect', callbackUrl ? { toolkit, callbackUrl } : { toolkit })
+      .then((res) => {
+        invalidateCache('composio:connections');
+        return res;
+      }),
+  disconnect: (connectionId) =>
+    api.delete(`/composio/connections/${connectionId}`).then((res) => {
+      invalidateCache('composio:connections');
+      return res;
+    }),
 };

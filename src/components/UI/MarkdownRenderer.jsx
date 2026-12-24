@@ -1,4 +1,6 @@
 import React, {
+  Suspense,
+  lazy,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,11 +12,12 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
-import CodeBlock from "./CodeBlock";
 import ThinkingDotMatrix from "../Chat/ThinkingDotMatrix";
 import { healStreamingMarkdown } from "../../utils/markdownHealer";
 import "katex/dist/katex.min.css";
 import "./MarkdownRenderer.css";
+
+const CodeBlock = lazy(() => import("./CodeBlock"));
 
 const languageAliases = {
   js: "javascript",
@@ -392,11 +395,17 @@ const MarkdownComponents = {
     if (codeEl) {
       const { className, children: codeChildren } = codeEl.props;
       const language = getCodeLanguage(className);
+      const codeValue = String(codeChildren).replace(/\n$/, "");
       return (
-        <CodeBlock
-          language={language || "code"}
-          value={String(codeChildren).replace(/\n$/, "")}
-        />
+        <Suspense
+          fallback={
+            <pre className="codeBlockContainer rounded-[10px] p-3 overflow-x-auto text-[13px] font-mono">
+              <code>{codeValue}</code>
+            </pre>
+          }
+        >
+          <CodeBlock language={language || "code"} value={codeValue} />
+        </Suspense>
       );
     }
     return <pre>{children}</pre>;
@@ -513,7 +522,6 @@ const SKIP_STREAM_WRAP_TAGS = new Set([
   "button",
 ]);
 
-const CONTAINER_ONLY_TAGS = new Set(["table", "thead", "tbody", "tfoot", "tr"]);
 const SKIP_STREAM_WRAP_CLASSES = [
   "katex",
   "katex-display",
@@ -549,97 +557,34 @@ function shouldSkipStreamWrap(node) {
   return false;
 }
 
-function wrapStreamingWordsInHast(node, state, blockContainer = null) {
+function findLastBlockInHast(node, state, activeBlock = null) {
   if (!node || !Array.isArray(node.children)) return;
-  const nextBlock =
-    node.type === "element" && INLINE_CURSOR_CONTAINERS.has(node.tagName)
-      ? node
-      : blockContainer;
+  const tag = node.tagName ? node.tagName.toLowerCase() : "";
+  if (tag === "pre" || tag === "code" || shouldSkipStreamWrap(node)) return;
 
-  if (node.type === "element" && shouldSkipStreamWrap(node)) {
-    if (nextBlock && node.tagName !== "pre") {
-      state.lastBlock = nextBlock;
-    }
-    return;
-  }
-
-  const skipDirectTextWrap =
-    node.type === "element" && CONTAINER_ONLY_TAGS.has(node.tagName);
-  const nextChildren = [];
+  const isBlock = INLINE_CURSOR_CONTAINERS.has(tag);
+  const nextBlock = isBlock ? node : activeBlock;
 
   for (let i = 0; i < node.children.length; i++) {
     const child = node.children[i];
     if (child.type === "text") {
-      if (skipDirectTextWrap || !child.value || !/\S/.test(child.value)) {
-        nextChildren.push(child);
-        continue;
-      }
-      const parts = child.value.split(/(\s+)/);
-      for (let j = 0; j < parts.length; j++) {
-        const part = parts[j];
-        if (!part) continue;
-        if (/^\s+$/.test(part)) {
-          nextChildren.push({ type: "text", value: part });
-        } else {
-          const wordIdx = state.index++;
-          const spanNode = {
-            type: "element",
-            tagName: "span",
-            properties: {
-              className: ["stream-word-in"],
-            },
-            children: [{ type: "text", value: part }],
-          };
-          if (wordIdx >= state.prevCount) {
-            state.newNodes.push(spanNode);
-          }
-          if (nextBlock) {
-            state.lastBlock = nextBlock;
-          }
-          nextChildren.push(spanNode);
-        }
+      if (child.value && /\S/.test(child.value) && nextBlock) {
+        state.lastBlock = nextBlock;
       }
     } else {
-      wrapStreamingWordsInHast(child, state, nextBlock);
-      nextChildren.push(child);
+      findLastBlockInHast(child, state, nextBlock);
     }
   }
-
-  node.children = nextChildren;
 }
 
-function createStreamingWordRevealPlugin(
-  prevWordCountRef,
-  getShowCursor = false,
-) {
+function createStreamingWordRevealPlugin(showCursor = false) {
   return function rehypeStreamingWordReveal() {
     return (tree) => {
-      const showCursor =
-        typeof getShowCursor === "function"
-          ? getShowCursor()
-          : Boolean(getShowCursor);
-      const state = {
-        index: 0,
-        prevCount: prevWordCountRef.current,
-        newNodes: [],
-        lastBlock: null,
-      };
-      wrapStreamingWordsInHast(tree, state);
-      const batchCount = state.newNodes.length;
-      if (batchCount > 1) {
-        const maxWindow = Math.min(60, batchCount * 10);
-        for (let i = 1; i < batchCount; i++) {
-          const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
-          if (delayMs > 0) {
-            state.newNodes[i].properties["data-delay"] = String(delayMs);
-          }
-        }
-      }
-      if (
-        showCursor &&
-        state.lastBlock &&
-        Array.isArray(state.lastBlock.children)
-      ) {
+      if (!showCursor) return;
+
+      const state = { lastBlock: null };
+      findLastBlockInHast(tree, state);
+      if (state.lastBlock && Array.isArray(state.lastBlock.children)) {
         state.lastBlock.children.push({
           type: "element",
           tagName: "span",
@@ -651,7 +596,6 @@ function createStreamingWordRevealPlugin(
           children: [],
         });
       }
-      prevWordCountRef.current = state.index;
     };
   };
 }
@@ -730,21 +674,14 @@ function splitStreamingBlocks(text) {
 
 const MarkdownBlock = React.memo(
   ({ content, isStreaming, showCursor = false }) => {
-    const prevWordCountRef = useRef(0);
-    const showCursorRef = useRef(showCursor);
-    showCursorRef.current = showCursor;
-
     const streamingPlugins = useMemo(
       () => [
         rehypeRaw,
         rehypeSanitizeMarkdown,
         rehypeKatex,
-        createStreamingWordRevealPlugin(
-          prevWordCountRef,
-          () => showCursorRef.current,
-        ),
+        createStreamingWordRevealPlugin(showCursor),
       ],
-      [],
+      [showCursor],
     );
 
     return (
