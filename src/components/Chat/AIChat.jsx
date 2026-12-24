@@ -2384,7 +2384,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   handleToggleAttachPage();
                 }}
-                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   attachedPage
                     ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2409,7 +2409,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   setIsThinking(!isThinking);
                 }}
-                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2632,7 +2632,7 @@ const ChatComposer = React.memo(({
                 </div>
 
                 {/* Footer Controls below composer (context + thinking moved here like PC active composer) */}
-                <div className="relative flex items-center justify-between mt-2 px-2">
+                <div className={`relative flex items-center justify-between px-2 ${isRightPanel ? "mt-1.5" : "-mt-0.5"}`}>
                   <div className="flex items-center gap-1">
                     {attachBtn}
                     <ContextUsageRing
@@ -2647,8 +2647,8 @@ const ChatComposer = React.memo(({
                 </div>
 
                 {/* Centered Disclaimer below box */}
-                <div className="flex items-center justify-center mt-1.5 pointer-events-none">
-                  <span className="text-[11.5px] text-[#7A7875] select-none text-center hidden sm:block">
+                <div className="hidden sm:flex items-center justify-center mt-1.5 pointer-events-none">
+                  <span className="text-[11.5px] text-[#7A7875] select-none text-center">
                     KagZ is AI and can make mistakes.
                   </span>
                 </div>
@@ -3388,7 +3388,7 @@ const AIChat = ({ isRightPanel = false }) => {
           </div>
 
           {/* Input Composer */}
-          <div className="px-4 pt-4 pb-0 translate-y-1 bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-10 relative">
+          <div className="p-4 bg-white/80 dark:bg-[var(--color-dark-bg)]/80 backdrop-blur-md z-10 relative">
             <AnimatePresence>
               {showScrollButton && (
                 <motion.button
