@@ -305,7 +305,7 @@
 .message-bubble-user {
   max-width: 75%;
   padding: 8px 16px;
-  border-radius: 20px;
+  border-radius: 12px;
   background-color: var(--user-bubble-bg);
   color: var(--user-bubble-text);
   font-size: 15px;
@@ -388,7 +388,7 @@
   }
 
   .message-list {
-    padding: 0 4px;
+    padding: 0 8px;
     gap: 12px;
   }
 

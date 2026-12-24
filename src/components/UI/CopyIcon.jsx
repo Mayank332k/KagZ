@@ -1,7 +1,7 @@
-const CopyIcon = ({ size = 16, className = '', strokeWidth = 1.6, ...props }) => (
+const CopyIcon = ({ size = 16, className = '', strokeWidth = 3.3, ...props }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
+    viewBox="25 10.5 32 32"
     fill="none"
     stroke="currentColor"
     strokeWidth={strokeWidth}
@@ -13,8 +13,8 @@ const CopyIcon = ({ size = 16, className = '', strokeWidth = 1.6, ...props }) =>
     aria-hidden="true"
     {...props}
   >
-    <rect x="9" y="9" width="12" height="12" rx="3" />
-    <path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a3 3 0 0 0-3 3v6.5A2.5 2.5 0 0 0 5.5 15" />
+    <rect x="27.65" y="12.65" width="19.7" height="19.7" rx="3.5" />
+    <path d="M47.35 19.65h3a4 4 0 0 1 4 4v12.7a4 4 0 0 1-4 4h-11.7a4 4 0 0 1-4-4v-4" />
   </svg>
 );
 

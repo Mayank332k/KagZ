@@ -3,10 +3,10 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { EditorContext } from "../../context/EditorContext";
 import { useAuth } from "../../hooks/useAuth";
-import { SquarePen } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import ChatBubbleIcon from "../UI/ChatBubbleIcon";
 import NewChatIcon from "../UI/NewChatIcon";
+import PlusIcon from "../UI/PlusIcon";
 import ChevronRightIcon from "../UI/ChevronRightIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import PageIcon from "../UI/PageIcon";
@@ -1415,12 +1415,10 @@ const Sidebar = () => {
                       );
                       setActiveMenu(null);
                     }}
-                    className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeAddMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
+                    className={`w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white shrink-0 ${activeAddMenu === node.id ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity`}
                     title="Add..."
                   >
-                    <span className="material-symbols-outlined text-[14px] leading-none select-none">
-                      add_2
-                    </span>
+                    <PlusIcon size={12.5} className="select-none" />
                   </button>
                   <button
                     onClick={(e) => handleMenuClick(e, node.id)}
@@ -1556,7 +1554,7 @@ const Sidebar = () => {
               title="New"
               aria-label="New"
             >
-              <SquarePen className="w-4 h-4" strokeWidth={1.8} />
+              <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
             </button>
 
             {isNewMenuOpen && (
@@ -1715,10 +1713,8 @@ const Sidebar = () => {
                 onClick={handleCreateRootPage}
                 className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
               >
-                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-gray-400 dark:text-gray-500 group-hover:text-black dark:group-hover:text-white transition-colors">
-                  <span className="material-symbols-outlined text-[15px] leading-none select-none">
-                    add_2
-                  </span>
+                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#77736d] dark:text-[#b8b5af] group-hover:text-black dark:group-hover:text-white transition-colors">
+                  <PlusIcon size={13} className="select-none" />
                 </div>
                 <span>New Page</span>
               </button>
@@ -1799,7 +1795,7 @@ const Sidebar = () => {
               />
             </div>
             <button
-              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 opacity-0 group-hover:opacity-100"
+              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white opacity-0 group-hover:opacity-100"
               title="Create new workspace"
               onClick={(e) => {
                 e.stopPropagation();
@@ -1810,9 +1806,7 @@ const Sidebar = () => {
                 setShowNewWorkspaceModal(true);
               }}
             >
-              <span className="material-symbols-outlined text-[14px] leading-none select-none">
-                add_2
-              </span>
+              <PlusIcon size={12.5} className="select-none" />
             </button>
           </div>
           <div

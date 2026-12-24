@@ -38,7 +38,7 @@ const CodeBlock = React.memo(({ language, value }) => {
 
   const codeStyle = isDark ? oneDark : oneLight;
   const headerTextColor = isDark ? "rgba(255, 255, 255, 0.85)" : "rgba(26, 26, 26, 0.8)";
-  const copyBtnColor = isDark ? "#ffffff" : "#1a1a1a";
+  const copyBtnColor = isDark ? "#c9c6c0" : "#4a4742";
 
   return (
     <div className={`codeBlockContainer ${isLight ? "codeBlockLight" : ""}`}>
@@ -83,7 +83,7 @@ const CodeBlock = React.memo(({ language, value }) => {
               <polyline points="20 6 9 17 4 12" />
             </svg>
           ) : (
-            <CopyIcon size={17} style={{ opacity: 0.85 }} />
+            <CopyIcon size={15} style={{ opacity: 0.85 }} />
           )}
         </button>
       </div>

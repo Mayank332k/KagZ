@@ -20,7 +20,7 @@
 :root[data-font-system="kagz"] [data-role="assistant"] .markdown-content,
 :root:not([data-font-system]) [data-role="assistant"] .markdown-content {
   font-family: var(--font-serif);
-  font-weight: 300;
+  font-weight: 280;
   font-size: 15px;
   line-height: 21px;
   font-optical-sizing: auto;
@@ -49,7 +49,7 @@
 :root:not([data-font-system]) [data-role="assistant"] .markdown-content li,
 :root[data-font-system="kagz"] [data-role="assistant"] .markdown-content a,
 :root:not([data-font-system]) [data-role="assistant"] .markdown-content a {
-  font-weight: 300;
+  font-weight: 280;
 }
 
 :root[data-font-system="kagz"] .markdown-content strong,
@@ -447,7 +447,7 @@ code {
   .markdown-content
   .questionText {
   font-family: var(--font-serif);
-  font-weight: 300;
+  font-weight: 280;
 }
 
 .markdown-content details,
@@ -459,7 +459,7 @@ code {
 /* Streaming-only per-word opacity ramp (pure CSS, zero layout shift, disabled once stream ends) */
 .stream-word-in {
   display: inline;
-  animation: streamWordReveal 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: streamWordReveal 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 @keyframes streamWordReveal {

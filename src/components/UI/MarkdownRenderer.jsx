@@ -1,4 +1,10 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
@@ -269,11 +275,7 @@ const MarkdownComponents = {
       {children}
     </td>
   ),
-  strong: ({ children }) => (
-    <strong className="font-[400]">
-      {children}
-    </strong>
-  ),
+  strong: ({ children }) => <strong className="font-[400]">{children}</strong>,
   em: ({ children }) => (
     <em className="italic text-gray-800 dark:text-gray-200">{children}</em>
   ),
@@ -420,44 +422,50 @@ const MarkdownComponents = {
 // Raw HTML is allowed for things like <details>, <kbd>, <span>, but active content
 // and event handlers must be removed (LLM/note content is untrusted).
 const STRIP_TAGS = new Set([
-  'script',
-  'iframe',
-  'frame',
-  'frameset',
-  'object',
-  'embed',
-  'applet',
-  'style',
-  'link',
-  'meta',
-  'base',
-  'form',
-  'input',
-  'button',
-  'textarea',
-  'select',
-  'option',
-  'template',
-  'noscript',
-  'svg',
-  'math',
-  'audio',
-  'video',
-  'source',
-  'track',
-  'canvas',
-  'portal',
+  "script",
+  "iframe",
+  "frame",
+  "frameset",
+  "object",
+  "embed",
+  "applet",
+  "style",
+  "link",
+  "meta",
+  "base",
+  "form",
+  "input",
+  "button",
+  "textarea",
+  "select",
+  "option",
+  "template",
+  "noscript",
+  "svg",
+  "math",
+  "audio",
+  "video",
+  "source",
+  "track",
+  "canvas",
+  "portal",
 ]);
 
-const STRIP_PROPS = new Set(['srcdoc', 'style', 'action', 'formaction', 'ping']);
+const STRIP_PROPS = new Set([
+  "srcdoc",
+  "style",
+  "action",
+  "formaction",
+  "ping",
+]);
 
 function sanitizeHastNode(node) {
   if (!node) return;
   if (Array.isArray(node.children)) {
     node.children = node.children.filter((child) => {
       if (
-        child?.type === 'element' &&
-        STRIP_TAGS.has(String(child.tagName || '').toLowerCase())
+        child?.type === "element" &&
+        STRIP_TAGS.has(String(child.tagName || "").toLowerCase())
       ) {
         return false;
       }
@@ -465,10 +473,14 @@ function sanitizeHastNode(node) {
       return true;
     });
   }
-  if (node.type === 'element' && node.properties) {
+  if (node.type === "element" && node.properties) {
     for (const key of Object.keys(node.properties)) {
       const lower = key.toLowerCase();
-      if (/^on[a-z]/.test(lower) || STRIP_PROPS.has(lower) || lower === 'srcdoctype') {
+      if (
+        /^on[a-z]/.test(lower) ||
+        STRIP_PROPS.has(lower) ||
+        lower === "srcdoctype"
+      ) {
         delete node.properties[key];
       }
     }
@@ -592,11 +604,16 @@ function wrapStreamingWordsInHast(node, state, blockContainer = null) {
   node.children = nextChildren;
 }
 
-function createStreamingWordRevealPlugin(prevWordCountRef, getShowCursor = false) {
+function createStreamingWordRevealPlugin(
+  prevWordCountRef,
+  getShowCursor = false,
+) {
   return function rehypeStreamingWordReveal() {
     return (tree) => {
       const showCursor =
-        typeof getShowCursor === "function" ? getShowCursor() : Boolean(getShowCursor);
+        typeof getShowCursor === "function"
+          ? getShowCursor()
+          : Boolean(getShowCursor);
       const state = {
         index: 0,
         prevCount: prevWordCountRef.current,
@@ -606,7 +623,7 @@ function createStreamingWordRevealPlugin(prevWordCountRef, getShowCursor = false
       wrapStreamingWordsInHast(tree, state);
       const batchCount = state.newNodes.length;
       if (batchCount > 1) {
-        const maxWindow = Math.min(45, batchCount * 9);
+        const maxWindow = Math.min(60, batchCount * 10);
         for (let i = 1; i < batchCount; i++) {
           const delayMs = Math.round((i / (batchCount - 1)) * maxWindow);
           if (delayMs > 0) {
@@ -614,7 +631,11 @@ function createStreamingWordRevealPlugin(prevWordCountRef, getShowCursor = false
           }
         }
       }
-      if (showCursor && state.lastBlock && Array.isArray(state.lastBlock.children)) {
+      if (
+        showCursor &&
+        state.lastBlock &&
+        Array.isArray(state.lastBlock.children)
+      ) {
         state.lastBlock.children.push({
           type: "element",
           tagName: "span",
@@ -703,31 +724,36 @@ function splitStreamingBlocks(text) {
   return blocks.length > 0 ? blocks : [text];
 }
 
-const MarkdownBlock = React.memo(({ content, isStreaming, showCursor = false }) => {
-  const prevWordCountRef = useRef(0);
-  const showCursorRef = useRef(showCursor);
-  showCursorRef.current = showCursor;
+const MarkdownBlock = React.memo(
+  ({ content, isStreaming, showCursor = false }) => {
+    const prevWordCountRef = useRef(0);
+    const showCursorRef = useRef(showCursor);
+    showCursorRef.current = showCursor;
 
-  const streamingPlugins = useMemo(
-    () => [
-      rehypeRaw,
-      rehypeSanitizeMarkdown,
-      rehypeKatex,
-      createStreamingWordRevealPlugin(prevWordCountRef, () => showCursorRef.current),
-    ],
-    [],
-  );
+    const streamingPlugins = useMemo(
+      () => [
+        rehypeRaw,
+        rehypeSanitizeMarkdown,
+        rehypeKatex,
+        createStreamingWordRevealPlugin(
+          prevWordCountRef,
+          () => showCursorRef.current,
+        ),
+      ],
+      [],
+    );
 
-  return (
-    <ReactMarkdown
-      remarkPlugins={remarkPluginsList}
-      rehypePlugins={isStreaming ? streamingPlugins : rehypePluginsList}
-      components={MarkdownComponents}
-    >
-      {content}
-    </ReactMarkdown>
-  );
-});
+    return (
+      <ReactMarkdown
+        remarkPlugins={remarkPluginsList}
+        rehypePlugins={isStreaming ? streamingPlugins : rehypePluginsList}
+        components={MarkdownComponents}
+      >
+        {content}
+      </ReactMarkdown>
+    );
+  },
+);
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
   const containerRef = useRef(null);
@@ -780,7 +806,9 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     const cursorEl = cursorRef.current;
     if (!isStreaming || !containerEl || !cursorEl) return;
 
-    const anchorEl = containerEl.querySelector('[data-stream-cursor-anchor="true"]');
+    const anchorEl = containerEl.querySelector(
+      '[data-stream-cursor-anchor="true"]',
+    );
     if (!anchorEl) {
       cursorEl.style.opacity = "0";
       return;
@@ -802,7 +830,11 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
   }, [isStreaming, processedContent]);
 
   const cursorOverlay = isStreaming ? (
-    <span ref={cursorRef} className="stream-cursor-glide inline-flex items-center" aria-hidden="true">
+    <span
+      ref={cursorRef}
+      className="stream-cursor-glide inline-flex items-center"
+      aria-hidden="true"
+    >
       <ThinkingDotMatrix size={16} className="text-[#111827] dark:text-white" />
     </span>
   ) : null;

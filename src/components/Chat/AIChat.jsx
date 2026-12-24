@@ -8,14 +8,13 @@ import React, {
   useCallback,
 } from "react";
 import { createPortal } from "react-dom";
-import { Plus, Brain } from "lucide-react";
+import { Brain } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Edit03Icon,
   Cancel01Icon,
   Brain03Icon,
   ExpandIcon,
-  Add01Icon,
   BookOpen02Icon,
   QuillWrite01Icon,
   Attachment01Icon,
@@ -36,6 +35,7 @@ import MarkdownRenderer from "../UI/MarkdownRenderer";
 import CopyIcon from "../UI/CopyIcon";
 import NewChatIcon from "../UI/NewChatIcon";
 import KagzIcon from "../UI/KagzIcon";
+import PlusIcon from "../UI/PlusIcon";
 import SourcesIcon from "../UI/SourcesIcon";
 import ChevronRightIcon from "../UI/ChevronRightIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
@@ -523,15 +523,15 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
 
   return (
     <motion.div
-      initial={isLatest ? { opacity: 0, y: -3 } : false}
+      initial={isLatest ? { opacity: 0, y: -4 } : false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ type: "spring", stiffness: 320, damping: 28, mass: 0.8 }}
       className={`flex items-center gap-1.5 mt-2 select-none transition-opacity duration-200 ${isLatest ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover/msg:opacity-100"}`}
     >
       {/* Copy */}
       <button
         onClick={handleCopy}
-        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-[#b4b4bc] hover:text-black dark:hover:text-white transition-colors cursor-pointer"
+        className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-[#55524d] dark:text-[#c9c6c0] hover:text-black dark:hover:text-white transition-colors cursor-pointer"
         title={copied ? "Copied!" : "Copy"}
         aria-label="Copy"
       >
@@ -540,7 +540,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
             check
           </span>
         ) : (
-          <CopyIcon size={15} className="select-none" />
+          <CopyIcon size={13.5} className="select-none" />
         )}
       </button>
 
@@ -554,13 +554,11 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
               handleCreateNewPage();
             }
           }}
-          className={`w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-[#b4b4bc] hover:text-black dark:hover:text-white transition-colors cursor-pointer ${showAddMenu ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : ""}`}
+          className={`w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-[#55524d] dark:text-[#c9c6c0] hover:text-black dark:hover:text-white transition-colors cursor-pointer ${showAddMenu ? "bg-black/10 dark:bg-white/10 text-black dark:text-white" : ""}`}
           title={isPageOpen ? "Add options" : "Create new page with this note"}
           aria-label="Add to page"
         >
-          <span className="material-symbols-outlined text-[16px] leading-none select-none">
-            add
-          </span>
+          <PlusIcon size={14} className="select-none" />
         </button>
 
         <AnimatePresence>
@@ -627,7 +625,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
             const formattedSources = sources.map(formatSource);
             openSources(formattedSources);
           }}
-          className="w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-black dark:text-[#b4b4bc] hover:text-black dark:hover:text-white transition-colors cursor-pointer"
+          className="w-6.5 h-6.5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-[#55524d] dark:text-[#c9c6c0] hover:text-black dark:hover:text-white transition-colors cursor-pointer"
           title={`View ${sources.length} sources`}
           aria-label="View sources"
         >
@@ -685,7 +683,7 @@ const UserMessageActions = ({ content, timestamp }) => {
       <button
         type="button"
         onClick={() => setQuery(content)}
-        className="p-1 rounded-[5px] text-gray-400 hover:text-gray-700 dark:text-neutral-500 dark:hover:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center"
+        className="p-1 rounded-[5px] text-[#77736d] hover:text-[#2c2a27] dark:text-[#b8b5af] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center"
         title="Edit message"
         aria-label="Edit message"
       >
@@ -694,7 +692,7 @@ const UserMessageActions = ({ content, timestamp }) => {
       <button
         type="button"
         onClick={handleCopy}
-        className="p-1 rounded-[5px] text-gray-400 hover:text-gray-700 dark:text-neutral-500 dark:hover:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center"
+        className="p-1 rounded-[5px] text-[#77736d] hover:text-[#2c2a27] dark:text-[#b8b5af] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer flex items-center justify-center"
         title={copied ? "Copied!" : "Copy"}
         aria-label="Copy message"
       >
@@ -703,7 +701,7 @@ const UserMessageActions = ({ content, timestamp }) => {
             check
           </span>
         ) : (
-          <CopyIcon size={14.5} className="select-none" />
+          <CopyIcon size={13} className="select-none" />
         )}
       </button>
     </div>
@@ -863,7 +861,7 @@ function useStreamFooterReady(isActiveStreaming) {
     }
     if (wasStreamingRef.current) {
       wasStreamingRef.current = false;
-      const timer = setTimeout(() => setSettledAfterStream(true), 180);
+      const timer = setTimeout(() => setSettledAfterStream(true), 220);
       return () => clearTimeout(timer);
     }
     return undefined;
@@ -964,7 +962,7 @@ const ChatMessageItem = React.memo(
           transition={{ duration: 0.2, ease: "easeOut" }}
           className="flex flex-col items-end group/msg"
         >
-          <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[20px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
+          <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[12px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
             {msg.pageContext?.title && (
               <div className="inline-flex items-center gap-1.5 mb-1 px-2.5 py-0.5 rounded-[6px] bg-black/5 dark:bg-white/10 text-[12px] font-medium text-gray-600 dark:text-gray-300 select-none">
                 <PageIcon
@@ -1640,30 +1638,30 @@ const ChatComposer = React.memo(({
     }
   }, [query, draftKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = textareaRef?.current;
     if (!el) return;
-    const rafId = requestAnimationFrame(() => {
-      if (messages.length > 0) {
-        const baseH =
-          !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768
-            ? "32px"
-            : typeof window !== "undefined" && window.innerWidth < 768
-              ? "38px"
-              : "26px";
-        el.style.height = baseH;
-        if (query.trim() !== "") {
-          el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
-        }
-      } else {
-        el.style.height = "auto";
-        if (query.trim() !== "") {
-          el.style.height = `${Math.min(el.scrollHeight, 250)}px`;
-        }
-      }
-    });
-    return () => cancelAnimationFrame(rafId);
-  }, [query, messages.length, textareaRef]);
+    const isReplyMode = messages.length > 0;
+    const maxHeight = isReplyMode ? 180 : 240;
+
+    if (!query) {
+      const baseH = isReplyMode
+        ? !isRightPanel && typeof window !== "undefined" && window.innerWidth >= 768
+          ? "32px"
+          : typeof window !== "undefined" && window.innerWidth < 768
+            ? "26px"
+            : "26px"
+        : "30px";
+      el.style.height = baseH;
+      el.style.overflowY = "hidden";
+      return;
+    }
+
+    el.style.height = "auto";
+    const measured = el.scrollHeight;
+    el.style.height = `${Math.min(measured, maxHeight)}px`;
+    el.style.overflowY = measured > maxHeight ? "auto" : "hidden";
+  }, [query, messages.length, isRightPanel, textareaRef]);
   const { activePage } = useContext(EditorContext);
   const { showToast } = useToast();
   const [attachedPage, setAttachedPage] = useState(null);
@@ -2061,7 +2059,7 @@ const ChatComposer = React.memo(({
         }}
         className={
           isMinimal
-            ? `flex items-center gap-1 text-[13px] transition-colors cursor-pointer select-none py-1 px-1.5 rounded-[7px] border-0 text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] ${
+            ? `flex items-center gap-1 text-[13px] transition-colors cursor-pointer select-none py-1 px-2 rounded-[7px] border-0 text-[#7d7a75] hover:text-[#3d3b37] dark:text-[#96938d] dark:hover:text-[#d8d5ce] ${
                 isDropdownOpen
                   ? "bg-black/[0.05] dark:bg-white/[0.08] text-[#3d3b37] dark:text-[#d8d5ce]"
                   : "bg-transparent hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
@@ -2386,7 +2384,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   handleToggleAttachPage();
                 }}
-                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   attachedPage
                     ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2400,7 +2398,7 @@ const ChatComposer = React.memo(({
                 }
                 aria-label="Add current page context"
               >
-                <Plus size={17} strokeWidth={1.75} className="shrink-0" />
+                <PlusIcon size={15} className="shrink-0" />
               </button>
             );
 
@@ -2411,7 +2409,7 @@ const ChatComposer = React.memo(({
                   e.stopPropagation();
                   setIsThinking(!isThinking);
                 }}
-                className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                className={`w-8 h-8 md:w-7 md:h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/10"
                     : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
@@ -2487,11 +2485,11 @@ const ChatComposer = React.memo(({
                   isPcPill
                     ? "py-[4.5px] min-h-[32px]"
                     : isMobileViewport
-                      ? "py-[7.5px] min-h-[38px]"
+                      ? "py-0 min-h-[26px]"
                       : "py-0 min-h-[26px]"
                 }`}
                 style={{
-                  height: isPcPill ? "32px" : isMobileViewport ? "38px" : "26px",
+                  height: isPcPill ? "32px" : isMobileViewport ? "26px" : "26px",
                 }}
               />
             );
@@ -2548,16 +2546,12 @@ const ChatComposer = React.memo(({
               </button>
             );
 
-            if (isPcPill || isMobileViewport) {
+            if (isPcPill) {
               return (
                 <>
-                  {/* PC Active Chat / Mobile Compact Composer */}
+                  {/* PC Active Chat Compact Composer */}
                   <div
-                    className={`KagZ-composer-box relative flex items-end gap-2 w-full border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text ${
-                      isMobileViewport
-                        ? "pl-4 pr-2.5 py-2 rounded-[16px]"
-                        : "pl-3.5 pr-[11.3px] py-[7px] rounded-[14px]"
-                    }`}
+                    className="KagZ-composer-box relative flex items-end gap-2 w-full pl-3.5 pr-[11.3px] py-[7px] rounded-[14px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
                     onClick={() => textareaRef?.current?.focus()}
                   >
                     <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
@@ -2579,28 +2573,24 @@ const ChatComposer = React.memo(({
                       {textareaEl}
                     </div>
 
-                    <div className="flex items-center shrink-0 self-end mb-px">
+                    <div className="flex items-center shrink-0 self-center">
                       {sendOrStopBtn}
                     </div>
                   </div>
 
-                  {/* Footer Controls below Composer */}
-                  <div
-                    className={`relative flex items-center justify-between px-3 ${
-                      isMobileViewport ? "mt-1.5" : "mt-1.5"
-                    }`}
-                  >
-                    <div className="flex items-center gap-0.5">
+                  {/* Footer Controls below PC Composer */}
+                  <div className="relative flex items-center justify-between mt-1.5 px-3">
+                    <div className="flex items-center gap-1">
                       {attachBtn}
                       <ContextUsageRing
                         contextStatus={contextStatus}
                         className="w-7 h-7"
                       />
                     </div>
-                    <span className="hidden sm:inline absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
+                    <span className="absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
                       KagZ is AI and can make mistakes.
                     </span>
-                    <div className="flex items-center gap-0.5">
+                    <div className="flex items-center gap-1">
                       {thinkingBtn}
                       {renderModelDropdown(true)}
                     </div>
@@ -2613,7 +2603,7 @@ const ChatComposer = React.memo(({
               <>
                 {/* Mobile / Right Panel Composer Box */}
                 <div
-                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-[10px] pb-2 md:pt-2.5 md:pb-1.5 rounded-[22.5px] md:rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-2.5 pb-1.5 md:pt-2.5 md:pb-1.5 rounded-[14px] md:rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
                   onClick={() => textareaRef?.current?.focus()}
                 >
                   <div className="flex items-start flex-wrap w-full gap-x-1.5">
@@ -2635,21 +2625,24 @@ const ChatComposer = React.memo(({
                     {textareaEl}
                   </div>
 
-                  {/* Bottom Controls inside composer box */}
-                  <div className="flex items-center justify-between mt-3 md:mt-1 relative">
-                    <div className="flex items-center gap-1 -ml-1 z-10">
-                      {attachBtn}
-                      {thinkingBtn}
-                      <ContextUsageRing
-                        contextStatus={contextStatus}
-                        className="w-8 h-8 md:w-7 md:h-7"
-                      />
-                    </div>
+                  {/* Send button stays inside the composer */}
+                  <div className="flex items-center justify-end mt-1.5 -mr-1.5 md:-mr-2 relative">
+                    {sendOrStopBtn}
+                  </div>
+                </div>
 
-                    <div className="z-10 flex items-center gap-2 -mr-1.5 md:mr-0 md:gap-3 justify-end">
-                      {renderModelDropdown(true)}
-                      {sendOrStopBtn}
-                    </div>
+                {/* Footer Controls below composer (context + thinking moved here like PC active composer) */}
+                <div className="relative flex items-center justify-between mt-1.5 px-2">
+                  <div className="flex items-center gap-1">
+                    {attachBtn}
+                    <ContextUsageRing
+                      contextStatus={contextStatus}
+                      className="w-7 h-7"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {thinkingBtn}
+                    {renderModelDropdown(true)}
                   </div>
                 </div>
 
@@ -2667,7 +2660,7 @@ const ChatComposer = React.memo(({
         /* Regular Composer (New Chat / Empty messages state) */
         <form
           onSubmit={onFormSubmit}
-          className="KagZ-composer-box flex flex-col border rounded-[22.5px] md:rounded-[15px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2 md:pt-3 md:pb-2.5 mx-auto"
+          className="KagZ-composer-box flex flex-col border rounded-[14px] md:rounded-[15px] shadow-[0_2px_12px_rgb(0,0,0,0.04)] focus-within:shadow-[0_4px_24px_rgba(0,0,0,0.08)] transition-all duration-200 px-4 pt-3 pb-2 md:pt-3 md:pb-2.5 mx-auto"
         >
           {/* Top Context Pills (Page Context) */}
           {attachedPage && (
@@ -2799,8 +2792,8 @@ const ChatComposer = React.memo(({
                 }
                 rows={1}
                 autoFocus
-                className="w-full bg-transparent resize-none outline-none border-0 m-0 text-[15px] leading-[22px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-1 py-1 custom-scrollbar min-h-[31.5px]"
-                style={{ maxHeight: "250px" }}
+                className="w-full bg-transparent resize-none outline-none border-0 m-0 text-[15px] leading-[22px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-1 py-1 custom-scrollbar overflow-y-hidden"
+                style={{ minHeight: "30px", maxHeight: "240px" }}
               />
             </div>
           </div>
@@ -2814,7 +2807,7 @@ const ChatComposer = React.memo(({
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer select-none border-0 ${
                   attachedPage
                     ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10 dark:bg-[#007AFF]/15 hover:bg-[#007AFF]/20"
-                    : "text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                    : "text-[#77736d] dark:text-[#c9c6c0] hover:text-[#2c2a27] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
                 title={
                   attachedPage
@@ -2825,12 +2818,7 @@ const ChatComposer = React.memo(({
                 }
                 aria-label="Add current page context"
               >
-                <HugeiconsIcon
-                  icon={Add01Icon}
-                  size={18.5}
-                  strokeWidth={1.8}
-                  className="shrink-0"
-                />
+                <PlusIcon size={16} className="shrink-0" />
               </button>
 
               <button
@@ -2839,7 +2827,7 @@ const ChatComposer = React.memo(({
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer select-none border-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-red-500/10"
-                    : "text-gray-400 dark:text-neutral-400 hover:text-gray-800 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                    : "text-[#77736d] dark:text-[#c9c6c0] hover:text-[#2c2a27] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
                 title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
                 aria-label="Toggle Thinking"
@@ -2947,6 +2935,17 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const [isTitleMenuOpen, setIsTitleMenuOpen] = useState(false);
   const [recentSessions, setRecentSessions] = useState([]);
+  const [isMobileViewport, setIsMobileViewport] = useState(
+    () => typeof window !== "undefined" && window.innerWidth < 640,
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const onChange = (e) => setIsMobileViewport(e.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
 
   const activeChatTitle = useMemo(() => {
     if (messages && messages.length > 0) {
@@ -3325,7 +3324,7 @@ const AIChat = ({ isRightPanel = false }) => {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       transition={{ duration: 0.5, ease: "easeInOut" }}
-                      className="text-base font-semibold text-gray-700 dark:text-gray-200 absolute w-full text-center"
+                      className="text-base font-semibold text-gray-700 dark:text-[#ece6da] absolute w-full text-center"
                     >
                       {greetings[greetingIndex]}
                     </motion.p>
@@ -3629,41 +3628,45 @@ const AIChat = ({ isRightPanel = false }) => {
                           fontFamily:
                             '"Kag_Z Serif", "Times New Roman", Georgia, serif',
                         }}
-                        className="text-[26px] sm:text-[36px] leading-[1.2] font-normal text-[#1a1918] dark:text-[#f2f1ed] tracking-[-0.02em] text-center w-full px-2"
+                        className="text-[26px] sm:text-[36px] leading-[1.2] font-normal text-[#1a1918] dark:text-[#ece6da] tracking-[-0.02em] text-center w-full px-2"
                       >
                         {greetings[greetingIndex]}
                       </motion.h1>
                     </AnimatePresence>
                   </div>
 
-                  {/* Centered Composer - Desktop Only */}
-                  <div className="w-full max-w-[870px] mb-8 relative z-20 px-2 sm:px-4 hidden sm:block">
-                    <ChatComposer
-                      textareaRef={textareaRef}
-                      handleSend={handleSend}
-                      isStreaming={isStreaming}
-                      dismissedChoiceId={dismissedChoiceId}
-                      setDismissedChoiceId={setDismissedChoiceId}
-                      isRightPanel={isRightPanel}
-                      onComposerFocus={handleComposerFocus}
-                    />
-                  </div>
+                  {/* Centered Composer - Desktop Only (single mounted instance so textareaRef never collides) */}
+                  {!isMobileViewport && (
+                    <div className="w-full max-w-[870px] mb-8 relative z-20 px-2 sm:px-4">
+                      <ChatComposer
+                        textareaRef={textareaRef}
+                        handleSend={handleSend}
+                        isStreaming={isStreaming}
+                        dismissedChoiceId={dismissedChoiceId}
+                        setDismissedChoiceId={setDismissedChoiceId}
+                        isRightPanel={isRightPanel}
+                        onComposerFocus={handleComposerFocus}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Bottom Composer on Mobile in Normal Reply Position */}
-                <div className="chat-footer sm:hidden">
-                  <div className="w-full max-w-[870px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
-                    <ChatComposer
-                      textareaRef={textareaRef}
-                      handleSend={handleSend}
-                      isStreaming={isStreaming}
-                      dismissedChoiceId={dismissedChoiceId}
-                      setDismissedChoiceId={setDismissedChoiceId}
-                      isRightPanel={isRightPanel}
-                      onComposerFocus={handleComposerFocus}
-                    />
+                {isMobileViewport && (
+                  <div className="chat-footer">
+                    <div className="w-full max-w-[870px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                      <ChatComposer
+                        textareaRef={textareaRef}
+                        handleSend={handleSend}
+                        isStreaming={isStreaming}
+                        dismissedChoiceId={dismissedChoiceId}
+                        setDismissedChoiceId={setDismissedChoiceId}
+                        isRightPanel={isRightPanel}
+                        onComposerFocus={handleComposerFocus}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </>
             ) : (
               <>

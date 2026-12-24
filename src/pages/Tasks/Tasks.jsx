@@ -8,6 +8,7 @@ import KanbanBoard from "../../components/Tasks/KanbanBoard";
 import ActionModal from "../../components/UI/ActionModal";
 import TaskEditModal from "../../components/Tasks/TaskEditModal";
 import { HugeiconsIcon } from "@hugeicons/react";
+import PlusIcon from "../../components/UI/PlusIcon";
 import { Delete02Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 
 const CACHE_KEY_BOARDS = "noema_kanban_boards";
@@ -367,9 +368,9 @@ const Tasks = () => {
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ duration: 0.15 }}
                 onClick={() => setIsCreatingBoard(true)}
-                className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full text-[#7d7a75] hover:text-black dark:text-[#ada9a3] dark:hover:text-[#f0efed] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors ml-1 cursor-pointer"
+                className="flex items-center justify-center shrink-0 w-7 h-7 rounded-full text-[#77736d] hover:text-black dark:text-[#c9c6c0] dark:hover:text-white hover:bg-black/[0.031] dark:hover:bg-white/[0.055] transition-colors ml-1 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[16px] leading-none select-none">add_2</span>
+                <PlusIcon size={14} className="shrink-0 select-none" />
               </motion.button>
             )}
           </AnimatePresence>

@@ -521,11 +521,11 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                     <button
                       type="button"
                       onClick={() => handleCopyLink(activeItem)}
-                      className="w-6 h-6 flex items-center justify-center rounded-[4px] text-[#8E8B86] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                      className="w-6 h-6 flex items-center justify-center rounded-[4px] text-[#77736d] hover:text-[#181817] dark:text-[#b8b5af] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
                       title="Copy link"
                       aria-label="Copy link"
                     >
-                      <CopyIcon size={13.5} className="select-none" />
+                      <CopyIcon size={12} className="select-none" />
                     </button>
                   )}
 
