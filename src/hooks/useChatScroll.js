@@ -26,7 +26,54 @@ export function useChatScroll({
   const isTransitioningRef = useRef(false);
   const transitionTimeoutRef = useRef(null);
   const scrollRafIdRef = useRef(null);
+  const scrollAnimationRafRef = useRef(null);
   const scrollEventRafRef = useRef(null);
+
+  const animateScrollTo = useCallback((container, targetTop) => {
+    if (!container) return;
+    if (scrollAnimationRafRef.current) {
+      cancelAnimationFrame(scrollAnimationRafRef.current);
+      scrollAnimationRafRef.current = null;
+    }
+
+    let position = container.scrollTop;
+    const delta = targetTop - position;
+    if (Math.abs(delta) < 0.5) {
+      container.scrollTop = targetTop;
+      return;
+    }
+
+    // Fast, subtle critically-damped spring (slight settle, no rubbery bounce)
+    const stiffness = 210;
+    const damping = 26;
+    const mass = 1;
+    let velocity = 0;
+    let lastTime = performance.now();
+    let startTime = lastTime;
+
+    const step = (now) => {
+      const dt = Math.min(0.032, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const displacement = position - targetTop;
+      const force = -stiffness * displacement - damping * velocity;
+      velocity += (force / mass) * dt;
+      position += velocity * dt;
+
+      const settled =
+        Math.abs(targetTop - position) < 0.5 && Math.abs(velocity) < 6;
+      if (settled || now - startTime > 520) {
+        container.scrollTop = targetTop;
+        scrollAnimationRafRef.current = null;
+        return;
+      }
+
+      container.scrollTop = position;
+      scrollAnimationRafRef.current = requestAnimationFrame(step);
+    };
+
+    scrollAnimationRafRef.current = requestAnimationFrame(step);
+  }, []);
 
   const handleScroll = useCallback(
     (e) => {
@@ -72,16 +119,20 @@ export function useChatScroll({
     if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
     transitionTimeoutRef.current = setTimeout(() => {
       isTransitioningRef.current = false;
-    }, 600);
+    }, 360);
 
     const container = chatScrollRef.current;
-    if (container) {
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior,
-      });
+    if (!container) return;
+    if (behavior === 'auto') {
+      if (scrollAnimationRafRef.current) {
+        cancelAnimationFrame(scrollAnimationRafRef.current);
+        scrollAnimationRafRef.current = null;
+      }
+      container.scrollTop = container.scrollHeight;
+    } else {
+      animateScrollTo(container, container.scrollHeight);
     }
-  }, [chatScrollRef]);
+  }, [chatScrollRef, animateScrollTo]);
 
   const scrollToNewTurn = useCallback(() => {
     const container = chatScrollRef.current;
@@ -92,11 +143,11 @@ export function useChatScroll({
     if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
     transitionTimeoutRef.current = setTimeout(() => {
       isTransitioningRef.current = false;
-    }, 550);
+    }, 360);
 
     const turnNodes = container.querySelectorAll('[data-role="user"], [data-choice-resolved="true"]');
     if (turnNodes.length <= 1) {
-      container.scrollTo({ top: 0, behavior: 'smooth' });
+      animateScrollTo(container, 0);
       return;
     }
 
@@ -110,12 +161,9 @@ export function useChatScroll({
       const topOffset = isRightPanel ? 18 : (isMobile ? 18 : 28);
       const targetScroll = Math.max(0, Math.round(relativeTop - topOffset));
 
-      container.scrollTo({
-        top: targetScroll,
-        behavior: 'smooth',
-      });
+      animateScrollTo(container, targetScroll);
     }
-  }, [chatScrollRef, isRightPanel]);
+  }, [chatScrollRef, isRightPanel, animateScrollTo]);
 
   const easeScrollToBottom = useCallback(() => {
     const container = chatScrollRef.current;
@@ -135,7 +183,7 @@ export function useChatScroll({
         if (delta > 0) container.scrollTop = maxScroll;
         return;
       }
-      container.scrollTop += Math.max(1, delta * 0.22);
+      container.scrollTop += Math.max(1, delta * 0.38);
       scrollRafIdRef.current = requestAnimationFrame(stepScroll);
     };
 
@@ -185,6 +233,10 @@ export function useChatScroll({
     return () => {
       if (scrollRafIdRef.current) {
         cancelAnimationFrame(scrollRafIdRef.current);
+      }
+      if (scrollAnimationRafRef.current) {
+        cancelAnimationFrame(scrollAnimationRafRef.current);
+        scrollAnimationRafRef.current = null;
       }
       if (scrollEventRafRef.current) {
         cancelAnimationFrame(scrollEventRafRef.current);

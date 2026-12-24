@@ -953,14 +953,22 @@ const ChatMessageItem = React.memo(
 
       const { tool, cleanContent } = parseUserToolMessage(msg.content);
 
+      const isNewlySent = !msg._id && !msg.id && !msg.createdAt;
       return (
         <motion.div
           data-role="user"
           data-msg-index={idx}
-          initial={{ opacity: 0, y: 0 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="flex flex-col items-end group/msg"
+          initial={isNewlySent ? { opacity: 0, x: -28, y: 44, scale: 0.92 } : false}
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          transition={{
+            type: "spring",
+            stiffness: 200,
+            damping: 22,
+            mass: 1.05,
+            opacity: { duration: 0.18, ease: "easeOut" },
+          }}
+          style={{ transformOrigin: "bottom right" }}
+          className="flex flex-col items-end group/msg will-change-transform"
         >
           <div className="bg-gray-100 dark:bg-[#202020] text-gray-800 dark:text-gray-200 text-[13.5px] px-4 py-2 rounded-[12px] max-w-[85%] leading-normal shadow-sm [&_p]:mb-0">
             {msg.pageContext?.title && (
@@ -1183,18 +1191,19 @@ const RightPanelMessageItem = React.memo(
 
       const { tool, cleanContent } = parseUserToolMessage(msg.content);
 
+      const isNewlySent = isLatest || (!msg._id && !msg.id && !msg.createdAt);
       return (
         <motion.div
           data-role="user"
           data-msg-index={idx}
-          initial={isLatest ? { opacity: 0, y: 28, scaleX: 0.94, scaleY: 0.88 } : false}
-          animate={{ opacity: 1, y: 0, scaleX: 1, scaleY: 1 }}
+          initial={isNewlySent ? { opacity: 0, x: -28, y: 44, scale: 0.92 } : false}
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
           transition={{
             type: "spring",
-            stiffness: 360,
-            damping: 20,
-            mass: 0.78,
-            opacity: { duration: 0.16, ease: "easeOut" },
+            stiffness: 200,
+            damping: 22,
+            mass: 1.05,
+            opacity: { duration: 0.18, ease: "easeOut" },
           }}
           style={{ transformOrigin: "bottom right" }}
           className="message-row user group/msg flex flex-col items-end will-change-transform"
@@ -2033,7 +2042,7 @@ const ChatComposer = React.memo(({
       }
     }
 
-    if (e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey && !isMobileViewport) {
       e.preventDefault();
       onFormSubmit(e);
     } else if (handleKeyDown) {
@@ -2469,7 +2478,7 @@ const ChatComposer = React.memo(({
                 }}
                 onKeyDown={onKeyDown}
                 onFocus={onComposerFocus}
-                enterKeyHint="send"
+                enterKeyHint={isMobileViewport ? "enter" : "send"}
                 placeholder={
                   activeChoicePrompt
                     ? "Or reply directly..."
@@ -2625,26 +2634,48 @@ const ChatComposer = React.memo(({
                     {textareaEl}
                   </div>
 
-                  {/* Send button stays inside the composer */}
-                  <div className="flex items-center justify-end mt-1.5 -mr-1.5 md:-mr-2 relative">
-                    {sendOrStopBtn}
-                  </div>
+                  {isRightPanel ? (
+                    <>
+                      {/* Send button stays inside the composer */}
+                      <div className="flex items-center justify-end mt-1.5 -mr-1.5 md:-mr-2 relative">
+                        {sendOrStopBtn}
+                      </div>
+                    </>
+                  ) : (
+                    /* Mobile: all controls stay inside the composer */
+                    <div className="flex items-center justify-between mt-1.5 -mx-1.5 relative">
+                      <div className="flex items-center gap-1">
+                        {attachBtn}
+                        <ContextUsageRing
+                          contextStatus={contextStatus}
+                          className="w-7 h-7"
+                        />
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {thinkingBtn}
+                        {renderModelDropdown(true)}
+                        {sendOrStopBtn}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Footer Controls below composer (context + thinking moved here like PC active composer) */}
-                <div className={`relative flex items-center justify-between px-2 ${isRightPanel ? "mt-1.5" : "-mt-0.5"}`}>
-                  <div className="flex items-center gap-1">
-                    {attachBtn}
-                    <ContextUsageRing
-                      contextStatus={contextStatus}
-                      className="w-7 h-7"
-                    />
+                {/* Footer Controls below composer (right panel only; mobile keeps them inside) */}
+                {isRightPanel && (
+                  <div className="relative flex items-center justify-between px-2 mt-1.5">
+                    <div className="flex items-center gap-1">
+                      {attachBtn}
+                      <ContextUsageRing
+                        contextStatus={contextStatus}
+                        className="w-7 h-7"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {thinkingBtn}
+                      {renderModelDropdown(true)}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {thinkingBtn}
-                    {renderModelDropdown(true)}
-                  </div>
-                </div>
+                )}
 
                 {/* Centered Disclaimer below box */}
                 <div className="hidden sm:flex items-center justify-center mt-1.5 pointer-events-none">
@@ -2778,7 +2809,7 @@ const ChatComposer = React.memo(({
                 }}
                 onKeyDown={onKeyDown}
                 onFocus={onComposerFocus}
-                enterKeyHint="send"
+                enterKeyHint={isMobileViewport ? "enter" : "send"}
                 placeholder={
                   activeChoicePrompt
                     ? "Or reply directly..."

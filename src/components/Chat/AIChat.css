@@ -393,12 +393,11 @@
   }
 
   .chat-footer {
-    padding: 16px 8px 0;
-    transform: translateY(2px);
+    padding: 16px 8px 8px;
   }
 
   body.keyboard-open .chat-footer {
-    padding-bottom: 0;
+    padding-bottom: 8px;
   }
 
   /* 16px prevents iOS Safari from zooming the page when the field is focused. */

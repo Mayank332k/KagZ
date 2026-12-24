@@ -254,8 +254,8 @@ const MarkdownComponents = {
     <li className={`leading-[1.65] ${className || ""}`}>{children}</li>
   ),
   table: ({ children }) => (
-    <div className="w-full overflow-x-auto my-3.5">
-      <table className="w-full text-left border-separate border-spacing-x-3 border-spacing-y-0 text-[14px]">
+    <div className="w-full overflow-x-auto my-3.5 custom-scrollbar">
+      <table className="w-full text-left border-collapse text-[14.5px]">
         {children}
       </table>
     </div>
@@ -264,14 +264,18 @@ const MarkdownComponents = {
   tbody: ({ children }) => (
     <tbody className="[&_tr:last-child_td]:border-b-0">{children}</tbody>
   ),
-  tr: ({ children }) => <tr className="transition-colors">{children}</tr>,
+  tr: ({ children }) => (
+    <tr className="transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.025]">
+      {children}
+    </tr>
+  ),
   th: ({ children }) => (
-    <th className="py-2.5 px-0 font-normal text-gray-500 dark:text-[#a1a1aa] border-b border-gray-200 dark:border-[#2a2a2a] whitespace-nowrap">
+    <th className="py-2.5 px-3 first:pl-0 last:pr-0 font-bold text-gray-900 dark:text-[#f3f2ee] border-b border-[#d4d4d8] dark:border-[#3a3a3d] whitespace-nowrap">
       {children}
     </th>
   ),
   td: ({ children }) => (
-    <td className="py-3 px-0 text-gray-700 dark:text-[#d4d4d8] first:font-medium first:text-gray-900 dark:first:text-white border-b border-gray-200 dark:border-[#2a2a2a] align-middle tabular-nums whitespace-nowrap">
+    <td className="py-2.5 px-3 first:pl-0 last:pr-0 text-gray-700 dark:text-[#dedcd6] border-b border-[#e4e4e7] dark:border-[#2e2e30] align-middle tabular-nums whitespace-nowrap">
       {children}
     </td>
   ),
