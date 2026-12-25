@@ -288,6 +288,22 @@
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
 }
 
+@media (max-width: 767px) {
+  .KagZ-composer-box {
+    background-color: #f8f8f7;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+  }
+
+  .KagZ-composer-box:focus-within {
+    border-color: rgba(0, 0, 0, 0.18);
+  }
+
+  :where(.dark, .dark *) .KagZ-composer-box {
+    background-color: #222222 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  }
+}
+
 /* --- Chat Messages --- */
 .message-row {
   display: flex;

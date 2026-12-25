@@ -1,12 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useRef,
-  useContext,
-  useCallback,
-  Suspense,
-  startTransition,
-} from "react";
+import { useState, useEffect, useRef, useContext, useCallback, Suspense, startTransition } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { ChatContext } from "../../context/ChatContextDefinition";
 import { EditorContext } from "../../context/EditorContext";
@@ -145,7 +137,8 @@ const Sidebar = () => {
   const [expandedFavoriteFolders, setExpandedFavoriteFolders] = useState({});
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
 
-  const { sectionStates, loadSection, updateSectionData } = useSectionLoader();
+  const { sectionStates, loadSection, updateSectionData } =
+    useSectionLoader();
 
   const searchInputRef = useRef(null);
   const [isSearchActive, setIsSearchActive] = useState(false);
@@ -313,11 +306,11 @@ const Sidebar = () => {
       );
       document.documentElement.style.setProperty(
         "--font-serif",
-        "Georgia, serif",
+        'Georgia, serif',
       );
       document.documentElement.style.setProperty(
         "--font-mono",
-        "ui-monospace, monospace",
+        'ui-monospace, monospace',
       );
     } else {
       // KagZ Font System (default)
@@ -396,7 +389,9 @@ const Sidebar = () => {
       id: "home",
       label: "Home",
       path: "/dashboard/page/new",
-      icon: () => <HomeIcon size={18} className="leading-none select-none" />,
+      icon: () => (
+        <HomeIcon size={18} className="leading-none select-none" />
+      ),
     },
     {
       id: "chat",
@@ -724,9 +719,7 @@ const Sidebar = () => {
         typeof window === "undefined" ||
         rect.right + 8 + menuWidth <= window.innerWidth - 12;
       const preferredLeft = fitsRight ? rect.right + 8 : rect.right - menuWidth;
-      setMenuPos(
-        clampMenuPosition(rect.top, preferredLeft, menuWidth, menuHeight),
-      );
+      setMenuPos(clampMenuPosition(rect.top, preferredLeft, menuWidth, menuHeight));
       setActiveMenu(id);
     }
   };
@@ -1062,9 +1055,7 @@ const Sidebar = () => {
                     isFavorite: newFavStatus,
                   });
                 } else if (node.type === "folder") {
-                  await foldersAPI.update(node.id, {
-                    isFavorite: newFavStatus,
-                  });
+                  await foldersAPI.update(node.id, { isFavorite: newFavStatus });
                 } else if (node.type === "page") {
                   await pagesAPI.update(node.id, { isFavorite: newFavStatus });
                 }
@@ -1094,57 +1085,56 @@ const Sidebar = () => {
           />
         )}
 
-        {!isSystemNode &&
-          (node.type === "workspace" || node.type === "folder") && (
-            <>
-              <button
-                type="button"
-                role="option"
-                className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
-                onClick={() => {
-                  setActiveMenu(null);
-                  setModalState({
-                    isOpen: true,
-                    action: "ADD_PAGE",
-                    nodeId: node.id,
-                    initialValue: "",
-                  });
-                }}
-              >
-                <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
-                  <span className="material-symbols-outlined text-[16px] leading-none select-none">
-                    note_add
-                  </span>
-                </div>
-                <span>New Page</span>
-              </button>
-              <button
-                type="button"
-                role="option"
-                className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
-                onClick={() => {
-                  setActiveMenu(null);
-                  setModalState({
-                    isOpen: true,
-                    action: "ADD_FOLDER",
-                    nodeId: node.id,
-                    initialValue: "",
-                  });
-                }}
-              >
-                <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
-                  <span className="material-symbols-outlined text-[16px] leading-none select-none">
-                    folder
-                  </span>
-                </div>
-                <span>New Folder</span>
-              </button>
-              <div
-                className="h-px bg-[#f0efed] dark:bg-[#2c2c2b] my-1"
-                role="separator"
-              />
-            </>
-          )}
+        {!isSystemNode && (node.type === "workspace" || node.type === "folder") && (
+          <>
+            <button
+              type="button"
+              role="option"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              onClick={() => {
+                setActiveMenu(null);
+                setModalState({
+                  isOpen: true,
+                  action: "ADD_PAGE",
+                  nodeId: node.id,
+                  initialValue: "",
+                });
+              }}
+            >
+              <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
+                <span className="material-symbols-outlined text-[16px] leading-none select-none">
+                  note_add
+                </span>
+              </div>
+              <span>New Page</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              className="menu-card-item w-full hover:bg-black/[0.031] dark:hover:bg-white/[0.055] flex items-center text-[#181817] dark:text-[#f7f6f4] text-[15px] leading-[18px] font-normal transition-colors cursor-pointer"
+              onClick={() => {
+                setActiveMenu(null);
+                setModalState({
+                  isOpen: true,
+                  action: "ADD_FOLDER",
+                  nodeId: node.id,
+                  initialValue: "",
+                });
+              }}
+            >
+              <div className="w-5 h-5 flex items-center justify-center mr-2 text-[#7d7a75] dark:text-[#a19e99] shrink-0">
+                <span className="material-symbols-outlined text-[16px] leading-none select-none">
+                  folder
+                </span>
+              </div>
+              <span>New Folder</span>
+            </button>
+            <div
+              className="h-px bg-[#f0efed] dark:bg-[#2c2c2b] my-1"
+              role="separator"
+            />
+          </>
+        )}
 
         {!isSystemNode && (
           <>
@@ -1306,11 +1296,7 @@ const Sidebar = () => {
           >
             {isCreatingWorkspace ? (
               <>
-                <HugeiconsIcon
-                  icon={Loading03Icon}
-                  size={14}
-                  className="animate-spin shrink-0"
-                />
+                <HugeiconsIcon icon={Loading03Icon} size={14} className="animate-spin shrink-0" />
                 <span>Creating...</span>
               </>
             ) : (
@@ -1374,9 +1360,7 @@ const Sidebar = () => {
               className={({ isActive }) =>
                 isAgentNode
                   ? `group/row relative flex items-center w-full h-[30px] pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 text-[#a3a09b] dark:text-[#77746f] hover:text-[#a3a09b] dark:hover:text-[#77746f] ${
-                      isActive
-                        ? "bg-black/[0.02] dark:bg-white/[0.03]"
-                        : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+                      isActive ? "bg-black/[0.02] dark:bg-white/[0.03]" : "hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
                     }`
                   : `group/row relative flex items-center w-full h-[30px] pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
                       isActive
@@ -1387,13 +1371,8 @@ const Sidebar = () => {
               style={{ paddingLeft }}
             >
               <div className="flex items-center gap-2 overflow-hidden w-full">
-                <div
-                  className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-[#6e6b66] dark:text-[#9A958E]"}`}
-                >
-                  <PageIcon
-                    size={18}
-                    className="shrink-0 text-current select-none"
-                  />
+                <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-[#6e6b66] dark:text-[#9A958E]"}`}>
+                  <PageIcon size={18} className="shrink-0 text-current select-none" />
                 </div>
                 <span className="truncate leading-[18px]">{node.name}</span>
               </div>
@@ -1428,9 +1407,7 @@ const Sidebar = () => {
                 onClick={() => onToggle(node.id)}
               >
                 <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
-                  <div
-                    className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-gray-500 dark:text-[#9e9b95]"}`}
-                  >
+                  <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-gray-500 dark:text-[#9e9b95]"}`}>
                     {node.type === "workspace" ? (
                       isAgentWorkspace(node) ? (
                         <KagzIcon
@@ -1444,15 +1421,11 @@ const Sidebar = () => {
                         />
                       )
                     ) : isExpanded ? (
-                      <span
-                        className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-600 dark:text-gray-300"}`}
-                      >
+                      <span className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-600 dark:text-gray-300"}`}>
                         folder_open
                       </span>
                     ) : (
-                      <span
-                        className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-500 dark:text-gray-400"}`}
-                      >
+                      <span className={`material-symbols-outlined text-[15px] leading-none select-none ${isAgentNode ? "text-current" : "text-gray-500 dark:text-gray-400"}`}>
                         folder
                       </span>
                     )}
@@ -1473,12 +1446,7 @@ const Sidebar = () => {
                         e.stopPropagation();
                         const rect = e.currentTarget.getBoundingClientRect();
                         setAddMenuPos(
-                          clampMenuPosition(
-                            rect.bottom + 5,
-                            rect.left - 50,
-                            180,
-                            96,
-                          ),
+                          clampMenuPosition(rect.bottom + 5, rect.left - 50, 180, 96),
                         );
                         setActiveAddMenu(
                           activeAddMenu === node.id ? null : node.id,
@@ -1563,10 +1531,8 @@ const Sidebar = () => {
       {/* Mobile Backdrop Overlay */}
       <div
         aria-hidden={!isMobileSidebarOpen}
-        className={`fixed inset-0 bg-black/45 z-[99] md:hidden transition-opacity duration-[260ms] ease-out ${
-          isMobileSidebarOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
+        className={`fixed inset-0 bg-black/45 backdrop-blur-[2px] z-[99] md:hidden transition-opacity duration-[260ms] ease-out ${
+          isMobileSidebarOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
         onClick={() => setIsMobileSidebarOpen(false)}
       />
@@ -1582,12 +1548,7 @@ const Sidebar = () => {
               ? "fixed inset-y-0 left-0 z-[95] w-full max-w-none -translate-x-full pointer-events-none md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto shadow-lg"
               : "fixed inset-y-0 left-0 z-[100] w-full max-w-none -translate-x-full pointer-events-none md:relative md:inset-auto md:z-40 md:w-auto md:max-w-none md:translate-x-0 md:pointer-events-auto"
         }`}
-        style={{
-          width:
-            typeof window !== "undefined" && window.innerWidth < 768
-              ? undefined
-              : sidebarWidth,
-        }}
+        style={{ width: typeof window !== 'undefined' && window.innerWidth < 768 ? undefined : sidebarWidth }}
       >
         {/* Resizer Handle (Desktop only) */}
         <div
@@ -1616,629 +1577,626 @@ const Sidebar = () => {
               title="Close sidebar"
               aria-label="Close sidebar"
             >
-              <SidebarToggleIcon
-                isOpen={true}
-                size={20}
-                className="shrink-0 select-none"
-              />
+              <SidebarToggleIcon isOpen={true} size={20} className="shrink-0 select-none" />
             </button>
-            <div className="flex items-center gap-0.5 relative">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsNewMenuOpen((prev) => !prev);
-                }}
-                className={`w-7 h-7 flex items-center justify-center rounded transition-colors cursor-pointer ${
-                  isNewMenuOpen
-                    ? "bg-black/10 dark:bg-white/15 text-black dark:text-white"
-                    : "hover:bg-black/5 dark:hover:bg-white/10 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white"
-                }`}
-                title="New"
-                aria-label="New"
-              >
-                <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
-              </button>
-
-              {isNewMenuOpen && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-[#1e1e1e] border border-black/[0.08] dark:border-[#333333] shadow-xl rounded-[12px] p-1.5 z-50 flex flex-col font-sans animate-in fade-in zoom-in-95 duration-100"
-                >
-                  <button
-                    onClick={() => {
-                      setIsNewMenuOpen(false);
-                      handleCreateRootPage();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
-                  >
-                    <PageIcon
-                      size={18}
-                      className="text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none"
-                    />
-                    <span>Page</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setIsNewMenuOpen(false);
-                      handleStartNewChat();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
-                  >
-                    <ChatBubbleIcon className="w-[18px] h-[18px] text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none" />
-                    <span>Chat</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Search or Ask Bar */}
-          <button
-            onClick={() => setIsSearchActive(true)}
-            className="w-full h-8 flex items-center justify-between rounded-[8px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] transition-[background,border] duration-20 ease-in text-left group cursor-pointer"
-            style={{ paddingLeft: "8px", paddingRight: "6px" }}
-          >
-            <span className="text-[15px] leading-[18px] text-[#555450] dark:text-[#aba8a2] group-hover:text-[#181817] dark:group-hover:text-[#f7f6f4] font-normal select-none">
-              Search or ask
-            </span>
-            <kbd className="text-[12px] font-sans font-medium text-[#555450] dark:text-[#aba8a2] bg-transparent border border-[var(--c-border)] rounded px-1.5 py-0.5 leading-none select-none">
-              ⌘K
-            </kbd>
-          </button>
-
-          {/* Animated Quick Actions Bar (3 pills: Home, Chat, Tasks) */}
-          <div
-            style={{ contain: "layout style" }}
-            className="flex items-center justify-start gap-1.5 pb-1"
-          >
-            {topNavItems.map((item) => {
-              const renderPill = (isActive) => (
-                <div
-                  style={{ width: isActive ? 106 : 46 }}
-                  className={`flex items-center h-[30px] rounded-full overflow-hidden transform-gpu transition-[width,background-color,color] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isActive
-                      ? "bg-black/[0.07] dark:bg-white/[0.12] text-[#181817] dark:text-[#f7f6f4] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-                      : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
-                  }`}
-                >
-                  <div className="w-[46px] h-[30px] shrink-0 flex items-center justify-center">
-                    <item.icon />
-                  </div>
-                  <span
-                    className={`text-[13.5px] font-medium whitespace-nowrap leading-none select-none pr-3 -ml-1.5 transition-opacity ease-out ${
-                      isActive
-                        ? "opacity-100 duration-[320ms] delay-75 pointer-events-auto"
-                        : "opacity-0 duration-150 pointer-events-none"
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-              );
-
-              if (item.id === "chat") {
-                const isChatActive =
-                  isRightChatOpen || location.pathname === "/dashboard/chat";
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      const isMobileScreen =
-                        typeof window !== "undefined" &&
-                        window.innerWidth < 768;
-                      if (isMobileScreen) {
-                        if (setIsMobileSidebarOpen)
-                          setIsMobileSidebarOpen(false);
-                        navigate("/dashboard/chat");
-                      } else {
-                        if (!isRightChatOpen && chatStartupMode === "fresh") {
-                          clearChat();
-                        }
-                        setIsRightChatOpen((prev) => !prev);
-                      }
-                    }}
-                    className="block shrink-0 cursor-pointer outline-none"
-                  >
-                    {renderPill(isChatActive)}
-                  </button>
-                );
-              }
-
-              return (
-                <NavLink
-                  key={item.id}
-                  to={item.path}
-                  className="block shrink-0 outline-none"
-                >
-                  {({ isActive: routerIsActive }) => {
-                    const isActive =
-                      item.id === "home" ? isHomeActive() : routerIsActive;
-                    return renderPill(isActive && !isSearchActive);
-                  }}
-                </NavLink>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Tree Navigation */}
-        <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar px-2 py-2 min-h-0">
-          {/* Recent Section */}
-          <div className="flex flex-col mb-2 shrink-0">
-            <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
-              <div
-                onClick={() => toggleFolder("recent-section")}
-                className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
-              >
-                <span className="text-[12px] leading-[16px] font-normal select-none">
-                  Recents
-                </span>
-                <ChevronRightIcon
-                  size={11}
-                  className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
-                />
-              </div>
-            </div>
-            <div
-              className={`grid transition-all duration-300 ease-in-out ${debouncedSearchQuery || expandedFolders["recent-section"] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-            >
-              <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-0.5">
-                <button
-                  onClick={handleCreateRootPage}
-                  className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
-                >
-                  <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#77736d] dark:text-[#b8b5af] group-hover:text-black dark:group-hover:text-white transition-colors">
-                    <PlusIcon size={13} className="select-none" />
-                  </div>
-                  <span>New Page</span>
-                </button>
-
-                <div className="w-full flex flex-col max-h-[124px] overflow-y-auto custom-scrollbar overscroll-contain">
-                  {sectionStates["recent-section"]?.isLoading ? (
-                    <>
-                      <SidebarSkeletonItem />
-                      <SidebarSkeletonItem />
-                      <SidebarSkeletonItem />
-                    </>
-                  ) : sectionStates["recent-section"]?.isError ? (
-                    <SectionErrorState
-                      message="Failed to load recents"
-                      onRetry={() => loadRecentSection(true)}
-                    />
-                  ) : (
-                    filterTree(mockRecent, debouncedSearchQuery).map(
-                      (recent) => (
-                        <div
-                          key={recent.id}
-                          className={`group w-full relative ${activeMenu === recent.id ? "z-50" : "z-auto"}`}
-                        >
-                          <NavLink
-                            to={recent.path}
-                            className={({ isActive }) =>
-                              `group/row relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
-                                isActive
-                                  ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
-                                  : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
-                              }`
-                            }
-                          >
-                            <div className="flex items-center gap-2 overflow-hidden w-full">
-                              <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
-                                <PageIcon
-                                  size={18}
-                                  className="shrink-0 text-current select-none"
-                                />
-                              </div>
-                              <span className="truncate leading-[18px]">
-                                {recent.name}
-                              </span>
-                            </div>
-                          </NavLink>
-                          <button
-                            onClick={(e) => handleMenuClick(e, recent.id)}
-                            className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
-                            aria-label={`More options for ${recent.name}`}
-                          >
-                            <span className="material-symbols-rounded text-[20px] leading-none select-none">
-                              more_horiz
-                            </span>
-                          </button>
-                        </div>
-                      ),
-                    )
-                  )}
-                  {sectionStates["recent-section"]?.isSuccess &&
-                    mockRecent.length === 0 && (
-                      <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
-                        No recent pages
-                      </div>
-                    )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Workspaces Section */}
-          <div className="flex flex-col mb-2 shrink-0">
-            <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
-              <div
-                className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
-                onClick={() => toggleFolder("workspaces-section")}
-              >
-                <span className="text-[12px] leading-[16px] font-normal select-none">
-                  Workspaces
-                </span>
-                <ChevronRightIcon
-                  size={11}
-                  className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
-                />
-              </div>
-              <button
-                className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white opacity-0 group-hover:opacity-100"
-                title="Create new workspace"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setNewWorkspacePos(
-                    clampMenuPosition(rect.bottom + 8, rect.left, 288, 150),
-                  );
-                  setShowNewWorkspaceModal(true);
-                }}
-              >
-                <PlusIcon size={12.5} className="select-none" />
-              </button>
-            </div>
-            <div
-              className={`grid transition-all duration-300 ease-in-out ${
-                debouncedSearchQuery || expandedFolders["workspaces-section"]
-                  ? "grid-rows-[1fr] opacity-100"
-                  : "grid-rows-[0fr] opacity-0"
-              }`}
-            >
-              <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-1">
-                {sectionStates["workspaces-section"]?.isLoading ? (
-                  <>
-                    <SidebarSkeletonItem />
-                    <SidebarSkeletonItem />
-                    <SidebarSkeletonItem />
-                    <SidebarSkeletonItem />
-                  </>
-                ) : sectionStates["workspaces-section"]?.isError ? (
-                  <SectionErrorState
-                    message="Failed to load workspaces"
-                    onRetry={() => loadWorkspacesSection(true)}
-                  />
-                ) : (
-                  renderTree(filterTree(mockTree, debouncedSearchQuery))
-                )}
-                {sectionStates["workspaces-section"]?.isSuccess &&
-                  mockTree.length === 0 && (
-                    <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
-                      No workspaces yet
-                    </div>
-                  )}
-              </div>
-            </div>
-          </div>
-
-          {/* Favorites Section */}
-          <div className="flex flex-col mb-2 shrink-0">
-            <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
-              <div
-                onClick={() => toggleFolder("favorites-section")}
-                className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
-              >
-                <span className="text-[12px] leading-[16px] font-normal select-none">
-                  Favorites
-                </span>
-                <ChevronRightIcon
-                  size={11}
-                  className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
-                />
-              </div>
-            </div>
-            <div
-              className={`grid transition-all duration-300 ease-in-out ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-            >
-              <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-0.5">
-                {sectionStates["favorites-section"]?.isLoading ? (
-                  <>
-                    <SidebarSkeletonItem />
-                    <SidebarSkeletonItem />
-                  </>
-                ) : sectionStates["favorites-section"]?.isError ? (
-                  <SectionErrorState
-                    message="Failed to load favorites"
-                    onRetry={() => loadFavoritesSection(true)}
-                  />
-                ) : (
-                  renderTree(
-                    filterTree(mockFavorites, debouncedSearchQuery),
-                    0,
-                    expandedFavoriteFolders,
-                    toggleFavoriteFolder,
-                  )
-                )}
-                {sectionStates["favorites-section"]?.isSuccess &&
-                  mockFavorites.length === 0 && (
-                    <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
-                      No favorites yet
-                    </div>
-                  )}
-              </div>
-            </div>
-          </div>
-
-          {/* Chat History Section */}
-          <div
-            className={`flex flex-col mb-2 transition-all ${
-              debouncedSearchQuery || expandedFolders["chat-history-section"]
-                ? "flex-1 min-h-[120px]"
-                : "shrink-0"
-            }`}
-          >
-            <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
-              <div
-                onClick={() => toggleFolder("chat-history-section")}
-                className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
-              >
-                <span className="text-[12px] leading-[16px] font-normal select-none">
-                  Chat History
-                </span>
-                <ChevronRightIcon
-                  size={11}
-                  className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
-                />
-              </div>
-              <button
-                className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#787672] dark:text-[#9A958E] hover:text-[#181817] dark:hover:text-[#EDEDED] opacity-0 group-hover:opacity-100"
-                title="New Chat"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleStartNewChat();
-                }}
-              >
-                <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
-              </button>
-            </div>
-            <div
-              className={`grid transition-all duration-300 ease-in-out ${
-                debouncedSearchQuery || expandedFolders["chat-history-section"]
-                  ? "grid-rows-[1fr] opacity-100 flex-1 min-h-0"
-                  : "grid-rows-[0fr] opacity-0"
-              }`}
-            >
-              <div className="overflow-hidden w-full h-full flex flex-col pt-0.5 pb-1 min-h-0">
-                <button
-                  onClick={handleStartNewChat}
-                  className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
-                >
-                  <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E] group-hover:text-[#181817] dark:group-hover:text-[#EDEDED] transition-colors">
-                    <NewChatIcon className="w-[17px] h-[17px] leading-none select-none" />
-                  </div>
-                  <span>New Chat</span>
-                </button>
-
-                <div className="w-full flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar overscroll-contain">
-                  {sectionStates["chat-history-section"]?.isLoading ? (
-                    <>
-                      <SidebarSkeletonItem />
-                      <SidebarSkeletonItem />
-                      <SidebarSkeletonItem />
-                    </>
-                  ) : sectionStates["chat-history-section"]?.isError ? (
-                    <SectionErrorState
-                      message="Failed to load chat history"
-                      onRetry={() => loadChatHistorySection(true)}
-                    />
-                  ) : (
-                    chatSessions.map((session) => (
-                      <div
-                        key={session.sessionId}
-                        className={`group w-full relative ${activeMenu === session.sessionId ? "z-50" : "z-auto"}`}
-                      >
-                        {(() => {
-                          const isChatActive = sessionId === session.sessionId;
-                          return (
-                            <>
-                              <div
-                                className={`relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer ${
-                                  isChatActive
-                                    ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
-                                    : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
-                                }`}
-                                onClick={() => {
-                                  if (setIsMobileSidebarOpen)
-                                    setIsMobileSidebarOpen(false);
-                                  startTransition(() => {
-                                    loadSession(session.sessionId);
-                                    navigate("/dashboard/chat");
-                                  });
-                                }}
-                              >
-                                <div className="flex items-center gap-2 overflow-hidden w-full">
-                                  <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
-                                    <ChatBubbleIcon className="w-[17px] h-[17px] leading-none text-current select-none" />
-                                  </div>
-                                  <span className="truncate leading-[18px]">
-                                    {session.title || "Untitled Chat"}
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                onClick={(e) =>
-                                  handleMenuClick(e, session.sessionId)
-                                }
-                                className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === session.sessionId ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
-                                aria-label={`More options for ${session.title || "chat"}`}
-                              >
-                                <span className="material-symbols-rounded text-[20px] leading-none select-none">
-                                  more_horiz
-                                </span>
-                              </button>
-                            </>
-                          );
-                        })()}
-                      </div>
-                    ))
-                  )}
-                  {chatSessions.length === 0 && (
-                    <div className="px-8 py-2 text-[13px] text-gray-500 dark:text-gray-400">
-                      No recent chats
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="h-11 px-2.5 flex items-center border-t border-black/[0.06] dark:border-white/[0.07] justify-between shrink-0">
-          <div
-            onClick={(e) => {
-              e.stopPropagation();
-              startTransition(() => {
-                setShowSettingsCard(true);
-              });
-            }}
-            className="flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-black/[0.031] dark:hover:bg-white/[0.055] py-1 px-1.5 rounded-[6px] transition-colors min-w-0"
-          >
-            {user?.avatar ? (
-              <img
-                src={user.avatar}
-                alt="User"
-                className="w-[22px] h-[22px] rounded-[5px] object-cover shrink-0"
-              />
-            ) : (
-              <div className="w-[22px] h-[22px] rounded-[5px] bg-[#2e2e2e] dark:bg-[#2b2b2b] flex items-center justify-center text-gray-200 dark:text-gray-100 font-semibold text-[12px] shrink-0 select-none">
-                {(user?.username || user?.name || "M").charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span className="text-[14.5px] font-medium text-gray-950 dark:text-[#e8e6e1] truncate max-w-[140px]">
-              {user?.username || user?.name || "User"}
-            </span>
-            <span className="material-symbols-outlined text-[15px] leading-none text-gray-400 dark:text-[#888580] shrink-0 select-none">
-              expand_more
-            </span>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 relative">
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                clearPeekCloseTimer();
-                suppressSidebarPeek();
-                setIsCollapsed(true);
+                setIsNewMenuOpen((prev) => !prev);
               }}
-              className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-gray-400 hover:text-gray-700 dark:text-[#7d7a75] dark:hover:text-gray-200 transition-colors shrink-0"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
+              className={`w-7 h-7 flex items-center justify-center rounded transition-colors cursor-pointer ${
+                isNewMenuOpen
+                  ? "bg-black/10 dark:bg-white/15 text-black dark:text-white"
+                  : "hover:bg-black/5 dark:hover:bg-white/10 text-gray-500 hover:text-black dark:text-gray-400 dark:hover:text-white"
+              }`}
+              title="New"
+              aria-label="New"
             >
-              <span className="material-symbols-outlined text-[18px] leading-none select-none">
-                chevron_left
-              </span>
+              <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
             </button>
+
+            {isNewMenuOpen && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-[#1e1e1e] border border-black/[0.08] dark:border-[#333333] shadow-xl rounded-[12px] p-1.5 z-50 flex flex-col font-sans animate-in fade-in zoom-in-95 duration-100"
+              >
+                <button
+                  onClick={() => {
+                    setIsNewMenuOpen(false);
+                    handleCreateRootPage();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
+                >
+                  <PageIcon size={18} className="text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none" />
+                  <span>Page</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setIsNewMenuOpen(false);
+                    handleStartNewChat();
+                  }}
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[14.5px] font-medium text-gray-950 dark:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer text-left"
+                >
+                  <ChatBubbleIcon className="w-[18px] h-[18px] text-[#6e6b66] dark:text-[#9A958E] shrink-0 select-none" />
+                  <span>Chat</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Global floating menu */}
-        {renderMenuDropdown()}
+        {/* Search or Ask Bar */}
+        <button
+          onClick={() => setIsSearchActive(true)}
+          className="w-full h-8 flex items-center justify-between rounded-[8px] border border-[var(--c-border)] bg-transparent hover:bg-[var(--ca-hover)] transition-[background,border] duration-20 ease-in text-left group cursor-pointer"
+          style={{ paddingLeft: "8px", paddingRight: "6px" }}
+        >
+          <span className="text-[15px] leading-[18px] text-[#555450] dark:text-[#aba8a2] group-hover:text-[#181817] dark:group-hover:text-[#f7f6f4] font-normal select-none">
+            Search or ask
+          </span>
+          <kbd className="text-[12px] font-sans font-medium text-[#555450] dark:text-[#aba8a2] bg-transparent border border-[var(--c-border)] rounded px-1.5 py-0.5 leading-none select-none">
+            ⌘K
+          </kbd>
+        </button>
 
-        {/* New Workspace Popover */}
-        {renderNewWorkspacePopover()}
+        {/* Animated Quick Actions Bar (3 pills: Home, Chat, Tasks) */}
+        <div className="flex items-center justify-start gap-1.5 pb-1">
+          {topNavItems.map((item) => {
+            if (item.id === "chat") {
+              const isChatActive =
+                isRightChatOpen || location.pathname === "/dashboard/chat";
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 768;
+                    if (isMobileScreen) {
+                      if (setIsMobileSidebarOpen) setIsMobileSidebarOpen(false);
+                      navigate('/dashboard/chat');
+                    } else {
+                      if (!isRightChatOpen && chatStartupMode === "fresh") {
+                        clearChat();
+                      }
+                      setIsRightChatOpen((prev) => !prev);
+                    }
+                  }}
+                  className="block cursor-pointer outline-none"
+                >
+                  <div
+                    className={`flex items-center h-[29px] rounded-full overflow-hidden transition-[background-color,color,box-shadow] duration-200 ease-out ${
+                      isChatActive
+                        ? "bg-black/[0.07] dark:bg-white/[0.12] text-[#181817] dark:text-[#f7f6f4] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                        : "bg-black/[0.03] dark:bg-white/[0.04] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
+                    }`}
+                  >
+                    <div className="w-[29px] h-[29px] shrink-0 flex items-center justify-center">
+                      <item.icon />
+                    </div>
+                    <span
+                      className={`text-[13.5px] font-medium whitespace-nowrap overflow-hidden leading-none select-none transition-all duration-200 ease-out ${
+                        isChatActive
+                          ? "max-w-[74px] opacity-100 pr-2.5 pl-0.5"
+                          : "max-w-0 opacity-0 pr-0 pl-0 pointer-events-none"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+                </button>
+              );
+            }
 
-        {/* Add Page/Folder Dropdown */}
-        {renderAddMenuDropdown()}
-
-        {/* Settings Card Modal (lazy-loaded on click) */}
-        {showSettingsCard && (
-          <Suspense fallback={null}>
-            <SettingsModal
-              isOpen={showSettingsCard}
-              onClose={() => setShowSettingsCard(false)}
-              isSettingsMobile={isSettingsMobile}
-              fontSize={fontSize}
-              setFontSize={setFontSize}
-              fontFamily={fontFamily}
-              setFontFamily={setFontFamily}
-              extraContrast={extraContrast}
-              setExtraContrast={setExtraContrast}
-              spellCheck={spellCheck}
-              setSpellCheck={setSpellCheck}
-            />
-          </Suspense>
-        )}
-
-        {/* Action Modal (Rename, Delete, Add Folder/Page) */}
-        <ActionModal
-          isOpen={modalState.isOpen}
-          onClose={() => {
-            setModalState({ ...modalState, isOpen: false });
-            setCreatePageLocation(null);
-            setCreatePagePath([]);
-          }}
-          title={
-            modalState.action === "DELETE"
-              ? "Delete Item"
-              : modalState.action === "RENAME"
-                ? "Rename Item"
-                : modalState.action === "ADD_FOLDER"
-                  ? "New Folder"
-                  : "New Page"
-          }
-          type={modalState.action === "DELETE" ? "confirm" : "input"}
-          initialValue={modalState.initialValue}
-          onConfirm={handleModalConfirm}
-          confirmText={
-            modalState.action === "DELETE"
-              ? "Delete"
-              : modalState.action === "RENAME"
-                ? "Rename"
-                : "Create"
-          }
-          cancelText="Cancel"
-          isDanger={modalState.action === "DELETE"}
-          showPageTypeSelector={modalState.action === "ADD_PAGE"}
-          locationSelector={
-            modalState.action === "ADD_PAGE" && !modalState.nodeId ? (
-              <LocationDropdown
-                treeData={mockTree}
-                selectedLocation={createPageLocation}
-                selectedPath={createPagePath}
-                onSelectLocation={(node, path) => {
-                  setCreatePageLocation(node);
-                  setCreatePagePath(path);
+            return (
+              <NavLink
+                key={item.id}
+                to={item.path}
+                className="block outline-none"
+              >
+                {({ isActive: routerIsActive }) => {
+                  const isActive =
+                    item.id === "home" ? isHomeActive() : routerIsActive;
+                  const active = isActive && !isSearchActive;
+                  return (
+                    <div
+                      className={`flex items-center h-[29px] rounded-full overflow-hidden transition-[background-color,color,box-shadow] duration-200 ease-out ${
+                        active
+                          ? "bg-black/[0.07] dark:bg-white/[0.12] text-[#181817] dark:text-[#f7f6f4] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+                          : "bg-black/[0.03] dark:bg-white/[0.04] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
+                      }`}
+                    >
+                      <div className="w-[29px] h-[29px] shrink-0 flex items-center justify-center">
+                        <item.icon />
+                      </div>
+                      <span
+                        className={`text-[13.5px] font-medium whitespace-nowrap overflow-hidden leading-none select-none transition-all duration-200 ease-out ${
+                          active
+                            ? "max-w-[74px] opacity-100 pr-2.5 pl-0.5"
+                            : "max-w-0 opacity-0 pr-0 pl-0 pointer-events-none"
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+                  );
                 }}
-                selectableTypes={["workspace", "folder"]}
+              </NavLink>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tree Navigation */}
+      <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar px-2 py-2 min-h-0">
+        {/* Recent Section */}
+        <div className="flex flex-col mb-2 shrink-0">
+          <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
+            <div
+              onClick={() => toggleFolder("recent-section")}
+              className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
+            >
+              <span className="text-[12px] leading-[16px] font-normal select-none">
+                Recents
+              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["recent-section"] ? "rotate-90" : ""}`}
               />
-            ) : null
-          }
-          confirmDisabled={
-            modalState.action === "ADD_PAGE" &&
-            !modalState.nodeId &&
-            !createPageLocation
-          }
-          placeholder={
-            modalState.action === "ADD_FOLDER"
-              ? "Folder Name"
-              : modalState.action === "ADD_PAGE"
-                ? "Page Name"
-                : "Name"
-          }
-          description={
-            modalState.action === "DELETE"
-              ? "Are you sure you want to delete this item? This action cannot be undone."
-              : ""
-          }
-        />
-        <SearchPalette
-          isOpen={isSearchActive}
-          onClose={() => {
-            setIsSearchActive(false);
+            </div>
+          </div>
+          <div
+            className={`grid transition-all duration-300 ease-in-out ${debouncedSearchQuery || expandedFolders["recent-section"] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+          >
+            <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-0.5">
+              <button
+                onClick={handleCreateRootPage}
+                className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
+              >
+                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#77736d] dark:text-[#b8b5af] group-hover:text-black dark:group-hover:text-white transition-colors">
+                  <PlusIcon size={13} className="select-none" />
+                </div>
+                <span>New Page</span>
+              </button>
+
+              <div className="w-full flex flex-col max-h-[124px] overflow-y-auto custom-scrollbar overscroll-contain">
+                {sectionStates["recent-section"]?.isLoading ? (
+                  <>
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                  </>
+                ) : sectionStates["recent-section"]?.isError ? (
+                  <SectionErrorState
+                    message="Failed to load recents"
+                    onRetry={() => loadRecentSection(true)}
+                  />
+                ) : (
+                  filterTree(mockRecent, debouncedSearchQuery).map((recent) => (
+                    <div
+                      key={recent.id}
+                      className={`group w-full relative ${activeMenu === recent.id ? "z-50" : "z-auto"}`}
+                    >
+                      <NavLink
+                        to={recent.path}
+                        className={({ isActive }) =>
+                          `group/row relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 ${
+                            isActive
+                              ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
+                              : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
+                          }`
+                        }
+                      >
+                        <div className="flex items-center gap-2 overflow-hidden w-full">
+                          <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                            <PageIcon size={18} className="shrink-0 text-current select-none" />
+                          </div>
+                          <span className="truncate leading-[18px]">
+                            {recent.name}
+                          </span>
+                        </div>
+                      </NavLink>
+                      <button
+                        onClick={(e) => handleMenuClick(e, recent.id)}
+                        className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 ${activeMenu === recent.id ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
+                        aria-label={`More options for ${recent.name}`}
+                      >
+                        <span className="material-symbols-rounded text-[20px] leading-none select-none">
+                          more_horiz
+                        </span>
+                      </button>
+                    </div>
+                  ))
+                )}
+                {sectionStates["recent-section"]?.isSuccess &&
+                  mockRecent.length === 0 && (
+                    <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
+                      No recent pages
+                    </div>
+                  )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Workspaces Section */}
+        <div className="flex flex-col mb-2 shrink-0">
+          <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
+            <div
+              className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
+              onClick={() => toggleFolder("workspaces-section")}
+            >
+              <span className="text-[12px] leading-[16px] font-normal select-none">
+                Workspaces
+              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["workspaces-section"] ? "rotate-90" : ""}`}
+              />
+            </div>
+            <button
+              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#77736d] dark:text-[#b8b5af] hover:text-[#2c2a27] dark:hover:text-white opacity-0 group-hover:opacity-100"
+              title="Create new workspace"
+              onClick={(e) => {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setNewWorkspacePos(
+                  clampMenuPosition(rect.bottom + 8, rect.left, 288, 150),
+                );
+                setShowNewWorkspaceModal(true);
+              }}
+            >
+              <PlusIcon size={12.5} className="select-none" />
+            </button>
+          </div>
+          <div
+            className={`grid transition-all duration-300 ease-in-out ${
+              debouncedSearchQuery || expandedFolders["workspaces-section"]
+                ? "grid-rows-[1fr] opacity-100"
+                : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-1">
+              {sectionStates["workspaces-section"]?.isLoading ? (
+                <>
+                  <SidebarSkeletonItem />
+                  <SidebarSkeletonItem />
+                  <SidebarSkeletonItem />
+                  <SidebarSkeletonItem />
+                </>
+              ) : sectionStates["workspaces-section"]?.isError ? (
+                <SectionErrorState
+                  message="Failed to load workspaces"
+                  onRetry={() => loadWorkspacesSection(true)}
+                />
+              ) : (
+                renderTree(filterTree(mockTree, debouncedSearchQuery))
+              )}
+              {sectionStates["workspaces-section"]?.isSuccess &&
+                mockTree.length === 0 && (
+                  <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
+                    No workspaces yet
+                  </div>
+                )}
+            </div>
+          </div>
+        </div>
+
+        {/* Favorites Section */}
+        <div className="flex flex-col mb-2 shrink-0">
+          <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
+            <div
+              onClick={() => toggleFolder("favorites-section")}
+              className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
+            >
+              <span className="text-[12px] leading-[16px] font-normal select-none">
+                Favorites
+              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "rotate-90" : ""}`}
+              />
+            </div>
+          </div>
+          <div
+            className={`grid transition-all duration-300 ease-in-out ${debouncedSearchQuery || expandedFolders["favorites-section"] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+          >
+            <div className="overflow-hidden w-full flex flex-col pt-0.5 pb-0.5">
+              {sectionStates["favorites-section"]?.isLoading ? (
+                <>
+                  <SidebarSkeletonItem />
+                  <SidebarSkeletonItem />
+                </>
+              ) : sectionStates["favorites-section"]?.isError ? (
+                <SectionErrorState
+                  message="Failed to load favorites"
+                  onRetry={() => loadFavoritesSection(true)}
+                />
+              ) : (
+                renderTree(
+                  filterTree(mockFavorites, debouncedSearchQuery),
+                  0,
+                  expandedFavoriteFolders,
+                  toggleFavoriteFolder,
+                )
+              )}
+              {sectionStates["favorites-section"]?.isSuccess &&
+                mockFavorites.length === 0 && (
+                  <div className="px-3 py-2 text-[13px] text-gray-500 dark:text-gray-400">
+                    No favorites yet
+                  </div>
+                )}
+            </div>
+          </div>
+        </div>
+
+        {/* Chat History Section */}
+        <div
+          className={`flex flex-col mb-2 transition-all ${
+            debouncedSearchQuery || expandedFolders["chat-history-section"]
+              ? "flex-1 min-h-[120px]"
+              : "shrink-0"
+          }`}
+        >
+          <div className="group flex items-center justify-between w-full pt-1.5 px-1.5 pb-0.5 shrink-0">
+            <div
+              onClick={() => toggleFolder("chat-history-section")}
+              className="flex items-center gap-1 select-none cursor-pointer px-1 py-0.5 rounded text-[#787672] dark:text-[#888580] hover:text-[#181817] dark:hover:text-[#f7f6f4] transition-colors"
+            >
+              <span className="text-[12px] leading-[16px] font-normal select-none">
+                Chat History
+              </span>
+              <ChevronRightIcon
+                size={11}
+                className={`select-none shrink-0 transition-transform duration-200 text-gray-400 opacity-60 md:opacity-0 md:group-hover:opacity-60 ${debouncedSearchQuery || expandedFolders["chat-history-section"] ? "rotate-90" : ""}`}
+              />
+            </div>
+            <button
+              className="w-5 h-5 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-[#787672] dark:text-[#9A958E] hover:text-[#181817] dark:hover:text-[#EDEDED] opacity-0 group-hover:opacity-100"
+              title="New Chat"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleStartNewChat();
+              }}
+            >
+              <NewChatIcon className="w-[17px] h-[17px] select-none leading-none" />
+            </button>
+          </div>
+          <div
+            className={`grid transition-all duration-300 ease-in-out ${
+              debouncedSearchQuery || expandedFolders["chat-history-section"]
+                ? "grid-rows-[1fr] opacity-100 flex-1 min-h-0"
+                : "grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="overflow-hidden w-full h-full flex flex-col pt-0.5 pb-1 min-h-0">
+              <button
+                onClick={handleStartNewChat}
+                className="group flex items-center gap-2 w-full h-[30px] px-2 mb-[1px] text-[15px] leading-[18px] font-normal text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055] rounded-[6px] transition-all duration-150 bg-transparent border-none outline-none cursor-pointer shrink-0"
+              >
+                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E] group-hover:text-[#181817] dark:group-hover:text-[#EDEDED] transition-colors">
+                  <NewChatIcon className="w-[17px] h-[17px] leading-none select-none" />
+                </div>
+                <span>New Chat</span>
+              </button>
+
+              <div className="w-full flex flex-col flex-1 min-h-0 overflow-y-auto custom-scrollbar overscroll-contain">
+                {sectionStates["chat-history-section"]?.isLoading ? (
+                  <>
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                    <SidebarSkeletonItem />
+                  </>
+                ) : sectionStates["chat-history-section"]?.isError ? (
+                  <SectionErrorState
+                    message="Failed to load chat history"
+                    onRetry={() => loadChatHistorySection(true)}
+                  />
+                ) : (
+                  chatSessions.map((session) => (
+                    <div
+                      key={session.sessionId}
+                      className={`group w-full relative ${activeMenu === session.sessionId ? "z-50" : "z-auto"}`}
+                    >
+                      {(() => {
+                        const isChatActive = sessionId === session.sessionId;
+                        return (
+                          <>
+                            <div
+                              className={`relative flex items-center w-full h-[30px] px-2 pr-8 text-[15px] leading-[18px] rounded-[6px] mb-[1px] transition-all duration-150 cursor-pointer ${
+                                isChatActive
+                                  ? "bg-black/[0.031] dark:bg-white/[0.055] text-[#181817] dark:text-[#f7f6f4] font-medium"
+                                  : "text-[#383734] dark:text-[#c7c5c0] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/[0.031] dark:hover:bg-white/[0.055]"
+                              }`}
+                              onClick={() => {
+                                if (setIsMobileSidebarOpen) setIsMobileSidebarOpen(false);
+                                startTransition(() => {
+                                  loadSession(session.sessionId);
+                                  navigate("/dashboard/chat");
+                                });
+                              }}
+                            >
+                              <div className="flex items-center gap-2 overflow-hidden w-full">
+                                <div className="w-[18px] h-[18px] flex items-center justify-center shrink-0 text-[#6e6b66] dark:text-[#9A958E]">
+                                  <ChatBubbleIcon className="w-[17px] h-[17px] leading-none text-current select-none" />
+                                </div>
+                                <span className="truncate leading-[18px]">
+                                  {session.title || "Untitled Chat"}
+                                </span>
+                              </div>
+                            </div>
+                            <button
+                              onClick={(e) =>
+                                handleMenuClick(e, session.sessionId)
+                              }
+                              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center rounded hover:bg-black/10 dark:hover:bg-white/20 text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 shrink-0 ${activeMenu === session.sessionId ? "opacity-100" : "opacity-100 md:opacity-0 md:group-hover:opacity-100"} transition-opacity`}
+                              aria-label={`More options for ${session.title || "chat"}`}
+                            >
+                              <span className="material-symbols-rounded text-[20px] leading-none select-none">
+                                more_horiz
+                              </span>
+                            </button>
+                          </>
+                        );
+                      })()}
+                    </div>
+                  ))
+                )}
+                {chatSessions.length === 0 && (
+                  <div className="px-8 py-2 text-[13px] text-gray-500 dark:text-gray-400">
+                    No recent chats
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="h-11 px-2.5 flex items-center border-t border-black/[0.06] dark:border-white/[0.07] justify-between shrink-0">
+        <div
+          onClick={(e) => {
+            e.stopPropagation();
+            startTransition(() => {
+              setShowSettingsCard(true);
+            });
           }}
-          recentPages={mockRecent}
-        />
+          className="flex items-center gap-2 overflow-hidden cursor-pointer hover:bg-black/[0.031] dark:hover:bg-white/[0.055] py-1 px-1.5 rounded-[6px] transition-colors min-w-0"
+        >
+          {user?.avatar ? (
+            <img
+              src={user.avatar}
+              alt="User"
+              className="w-[22px] h-[22px] rounded-[5px] object-cover shrink-0"
+            />
+          ) : (
+            <div className="w-[22px] h-[22px] rounded-[5px] bg-[#2e2e2e] dark:bg-[#2b2b2b] flex items-center justify-center text-gray-200 dark:text-gray-100 font-semibold text-[12px] shrink-0 select-none">
+              {(user?.username || user?.name || "M").charAt(0).toUpperCase()}
+            </div>
+          )}
+          <span className="text-[14.5px] font-medium text-gray-950 dark:text-[#e8e6e1] truncate max-w-[140px]">
+            {user?.username || user?.name || "User"}
+          </span>
+          <span className="material-symbols-outlined text-[15px] leading-none text-gray-400 dark:text-[#888580] shrink-0 select-none">
+            expand_more
+          </span>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              clearPeekCloseTimer();
+              suppressSidebarPeek();
+              setIsCollapsed(true);
+            }}
+            className="w-6 h-6 flex items-center justify-center rounded hover:bg-black/5 dark:hover:bg-white/10 text-gray-400 hover:text-gray-700 dark:text-[#7d7a75] dark:hover:text-gray-200 transition-colors shrink-0"
+            title="Collapse sidebar"
+            aria-label="Collapse sidebar"
+          >
+            <span className="material-symbols-outlined text-[18px] leading-none select-none">
+              chevron_left
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Global floating menu */}
+      {renderMenuDropdown()}
+
+      {/* New Workspace Popover */}
+      {renderNewWorkspacePopover()}
+
+      {/* Add Page/Folder Dropdown */}
+      {renderAddMenuDropdown()}
+
+      {/* Settings Card Modal (lazy-loaded on click) */}
+      {showSettingsCard && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={showSettingsCard}
+            onClose={() => setShowSettingsCard(false)}
+            isSettingsMobile={isSettingsMobile}
+            fontSize={fontSize}
+            setFontSize={setFontSize}
+            fontFamily={fontFamily}
+            setFontFamily={setFontFamily}
+            extraContrast={extraContrast}
+            setExtraContrast={setExtraContrast}
+            spellCheck={spellCheck}
+            setSpellCheck={setSpellCheck}
+          />
+        </Suspense>
+      )}
+
+      {/* Action Modal (Rename, Delete, Add Folder/Page) */}
+      <ActionModal
+        isOpen={modalState.isOpen}
+        onClose={() => {
+          setModalState({ ...modalState, isOpen: false });
+          setCreatePageLocation(null);
+          setCreatePagePath([]);
+        }}
+        title={
+          modalState.action === "DELETE"
+            ? "Delete Item"
+            : modalState.action === "RENAME"
+              ? "Rename Item"
+              : modalState.action === "ADD_FOLDER"
+                ? "New Folder"
+                : "New Page"
+        }
+        type={modalState.action === "DELETE" ? "confirm" : "input"}
+        initialValue={modalState.initialValue}
+        onConfirm={handleModalConfirm}
+        confirmText={
+          modalState.action === "DELETE"
+            ? "Delete"
+            : modalState.action === "RENAME"
+              ? "Rename"
+              : "Create"
+        }
+        cancelText="Cancel"
+        isDanger={modalState.action === "DELETE"}
+        showPageTypeSelector={modalState.action === "ADD_PAGE"}
+        locationSelector={
+          modalState.action === "ADD_PAGE" && !modalState.nodeId ? (
+            <LocationDropdown
+              treeData={mockTree}
+              selectedLocation={createPageLocation}
+              selectedPath={createPagePath}
+              onSelectLocation={(node, path) => {
+                setCreatePageLocation(node);
+                setCreatePagePath(path);
+              }}
+              selectableTypes={["workspace", "folder"]}
+            />
+          ) : null
+        }
+        confirmDisabled={
+          modalState.action === "ADD_PAGE" &&
+          !modalState.nodeId &&
+          !createPageLocation
+        }
+        placeholder={
+          modalState.action === "ADD_FOLDER"
+            ? "Folder Name"
+            : modalState.action === "ADD_PAGE"
+              ? "Page Name"
+              : "Name"
+        }
+        description={
+          modalState.action === "DELETE"
+            ? "Are you sure you want to delete this item? This action cannot be undone."
+            : ""
+        }
+      />
+      <SearchPalette
+        isOpen={isSearchActive}
+        onClose={() => {
+          setIsSearchActive(false);
+        }}
+        recentPages={mockRecent}
+      />
       </div>
     </>
   );

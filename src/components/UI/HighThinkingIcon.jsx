@@ -1,20 +1,26 @@
-const HighThinkingIcon = ({ size = 18, strokeWidth = 1.75, className = "" }) => (
+const HighThinkingIcon = ({ size = 18, className = "" }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
+    viewBox="67 58 144 144"
     width={size}
     height={size}
-    viewBox="0 0 24 24"
     fill="none"
-    stroke="currentColor"
-    strokeWidth={strokeWidth}
     strokeLinecap="round"
-    strokeLinejoin="round"
     className={className}
     aria-hidden="true"
   >
-    <path d="M3 17a9 9 0 0 1 18 0" />
-    <circle cx="12" cy="17" r="2" />
-    <path d="M13.64 15.85 L17.3 13.3" />
+    <path
+      d="M98.5 170.5 A57.3 57.3 0 1 1 179.5 170.5"
+      stroke="#323232"
+      strokeWidth="10"
+    />
+    <path
+      d="M98.5 170.5 A57.3 57.3 0 0 1 139 72.7"
+      stroke="#A1BBFE"
+      strokeWidth="10"
+    />
+    <path d="M139 91 V116" stroke="#FFFFFF" strokeWidth="10" />
+    <circle cx="139" cy="130" r="13.5" stroke="#FFFFFF" strokeWidth="9.2" />
   </svg>
 );
 

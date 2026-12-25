@@ -1558,10 +1558,11 @@ const ModelPreviewCard = ({ model, side = "right" }) => {
   );
 };
 
-const CONTEXT_RING_RADIUS = 7;
-const CONTEXT_RING_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_RING_RADIUS;
-
-const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
+const ContextUsageRing = ({
+  contextStatus,
+  className = "w-7 h-7",
+  tooltipPlacement = "top",
+}) => {
   const usedTokens = Number(contextStatus?.usedTokens);
   const budgetTokens = Number(contextStatus?.budgetTokens);
   const hasTokenData =
@@ -1575,19 +1576,11 @@ const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
         : 0;
 
   const percent = Number.isFinite(rawPercent) ? Math.max(0, Math.min(100, rawPercent)) : 0;
-  const dashOffset = CONTEXT_RING_CIRCUMFERENCE * (1 - percent / 100);
-  const level = contextStatus?.level;
   const status = contextStatus?.status || "ready";
   const summarizedCount = Number(contextStatus?.summarizedCount) || 0;
   const isSummarizing = status === "summarizing";
   const isSummarized = status === "summarized";
-
-  const toneClass =
-    level === "full" || percent > 85
-      ? "text-[#FF3B30] dark:text-[#FF453A]"
-      : level === "half" || percent > 50
-        ? "text-[#FF9500] dark:text-[#FFD60A]"
-        : "text-[#007AFF] dark:text-[#0A84FF]";
+  const dialColor = `hsl(${223 + percent * 1.9}, 95%, 68%)`;
 
   const tooltipText = isSummarizing
     ? "Summarizing older chat..."
@@ -1597,6 +1590,11 @@ const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
         ? `Context ${percent}% (${usedTokens}/${budgetTokens})`
         : `Context ${percent}%`;
 
+  const tooltipPosClass =
+    tooltipPlacement === "bottom"
+      ? "top-full right-0 mt-1.5"
+      : "bottom-full left-1/2 -translate-x-1/2 mb-1.5";
+
   return (
     <div
       role="progressbar"
@@ -1604,43 +1602,53 @@ const ContextUsageRing = ({ contextStatus, className = "w-7 h-7" }) => {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}
-      className={`${className} group/ctx relative flex items-center justify-center shrink-0 select-none ${toneClass}`}
+      className={`${className} group/ctx relative flex items-center justify-center shrink-0 select-none`}
     >
       <div
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/ctx:opacity-100 group-hover/ctx:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums"
+        className={`pointer-events-none absolute ${tooltipPosClass} px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/ctx:opacity-100 group-hover/ctx:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums`}
       >
         {tooltipText}
       </div>
       <svg
-        viewBox="0 0 20 20"
-        className={`w-[17px] h-[17px] ${isSummarizing ? "animate-spin" : "-rotate-90"}`}
+        viewBox="67 58 144 144"
+        fill="none"
+        strokeLinecap="round"
+        className={`w-[19px] h-[19px] ${isSummarizing ? "animate-pulse" : ""}`}
         aria-hidden="true"
       >
-        <circle
-          cx="10"
-          cy="10"
-          r={CONTEXT_RING_RADIUS}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          className="text-black/[0.1] dark:text-white/[0.14]"
+        <path
+          d="M98.5 170.5 A57.3 57.3 0 1 1 179.5 170.5"
+          strokeWidth="10"
+          className="stroke-black/[0.12] dark:stroke-[#323232]"
+        />
+        <path
+          d="M98.5 170.5 A57.3 57.3 0 1 1 179.5 170.5"
+          stroke={dialColor}
+          strokeWidth="10"
+          pathLength="100"
+          style={{
+            strokeDasharray: `${percent} 200`,
+            opacity: percent === 0 ? 0 : 1,
+            transition: "stroke-dasharray 300ms ease, stroke 300ms ease, opacity 200ms ease",
+          }}
+        />
+        <path
+          d="M139 91 V116"
+          strokeWidth="10"
+          className="stroke-[#555450] dark:stroke-white"
+          style={{
+            transformOrigin: "139px 130px",
+            transform: `rotate(${percent * 2.7 - 135}deg)`,
+            transition: "transform 300ms ease",
+          }}
         />
         <circle
-          cx="10"
-          cy="10"
-          r={CONTEXT_RING_RADIUS}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeDasharray={CONTEXT_RING_CIRCUMFERENCE}
-          strokeDashoffset={isSummarizing ? CONTEXT_RING_CIRCUMFERENCE * 0.68 : dashOffset}
-          style={{
-            opacity: percent === 0 && !isSummarizing ? 0 : 1,
-            transition:
-              "stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1), color 350ms ease, opacity 250ms ease",
-          }}
+          cx="139"
+          cy="130"
+          r="13.5"
+          strokeWidth="9.2"
+          className="stroke-[#555450] dark:stroke-white"
         />
       </svg>
     </div>
@@ -1952,12 +1960,8 @@ const ChatComposer = React.memo(({
     }
 
     let finalQuery = query.trim();
-    if (activeTool?.id === "research") {
-      finalQuery = `@research ${finalQuery}`;
-    } else if (activeTool?.id === "web") {
-      finalQuery = `@web ${finalQuery}`;
-    } else if (activeTool?.id === "workspace") {
-      finalQuery = `@workspace ${finalQuery}`;
+    if (activeTool?.tag) {
+      finalQuery = `${activeTool.tag} ${finalQuery}`;
     }
 
     handleSend(attachedPage, finalQuery);
@@ -2505,13 +2509,13 @@ const ChatComposer = React.memo(({
                 className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-black/5 dark:hover:bg-white/10"
-                    : "text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/10"
+                    : "text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-black/5 dark:hover:bg-white/10"
                 }`}
                 title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
                 aria-label="Toggle Thinking"
               >
                 {isThinking ? (
-                  <HighThinkingIcon size={17} strokeWidth={1.75} className="shrink-0" />
+                  <HighThinkingIcon size={21} className="shrink-0" />
                 ) : (
                   <Brain size={17} strokeWidth={1.75} className="shrink-0" />
                 )}
@@ -2575,14 +2579,12 @@ const ChatComposer = React.memo(({
                 rows={1}
                 autoFocus
                 className={`flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 custom-scrollbar max-h-[180px] ${
-                  isPcPill
+                  isPcPill || isRightPanel
                     ? "py-[4.5px] min-h-[32px]"
-                    : isMobileViewport
-                      ? "py-0 min-h-[26px]"
-                      : "py-0 min-h-[26px]"
+                    : "py-0 min-h-[26px]"
                 }`}
                 style={{
-                  height: isPcPill ? "32px" : isMobileViewport ? "26px" : "26px",
+                  height: isPcPill || isRightPanel ? "32px" : "26px",
                 }}
               />
             );
@@ -2595,7 +2597,7 @@ const ChatComposer = React.memo(({
                     e.stopPropagation();
                     stopGeneration();
                   }}
-                  className="group/stop relative w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  className="group/stop relative w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                   title="Stop generation"
                 >
                   <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
@@ -2618,7 +2620,7 @@ const ChatComposer = React.memo(({
                     e.stopPropagation();
                     stopGeneration();
                   }}
-                  className="w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                  className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                   title="Stop generation"
                 >
                   <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
@@ -2629,7 +2631,7 @@ const ChatComposer = React.memo(({
                 type="submit"
                 disabled={!query.trim()}
                 onClick={(e) => e.stopPropagation()}
-                className="w-9 h-9 rounded-[10px] md:w-[30px] md:h-[30px] md:rounded-[8px] bg-[#1a1918] text-white hover:bg-[#333230] dark:bg-white dark:text-black dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-full bg-[rgb(53,132,224)] text-white hover:bg-[rgb(43,118,208)] md:w-[30px] md:h-[30px] md:rounded-[8px] md:bg-[#1a1918] md:hover:bg-[#333230] md:dark:bg-white md:dark:text-black md:dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-45 md:disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
                 title="Send message (Enter)"
               >
                 <UpArrowIcon
@@ -2650,14 +2652,24 @@ const ChatComposer = React.memo(({
                     <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
                       {activeTool && (
                         <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px]">
-                          {activeTool.icon && (
+                          {activeTool.toolkit ? (
+                            <ToolkitIcon
+                              toolkit={activeTool.toolkit}
+                              className="w-[15px] h-[15px] shrink-0"
+                            />
+                          ) : typeof activeTool.icon === "function" ? (
+                            <activeTool.icon
+                              size={15}
+                              className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                            />
+                          ) : activeTool.icon ? (
                             <HugeiconsIcon
                               icon={activeTool.icon}
                               size={15}
                               strokeWidth={2}
                               className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
                             />
-                          )}
+                          ) : null}
                           <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
                             {activeTool.label}
                           </span>
@@ -2696,20 +2708,40 @@ const ChatComposer = React.memo(({
               <>
                 {/* Mobile / Right Panel Composer Box */}
                 <div
-                  className="KagZ-composer-box relative flex flex-col w-full px-3.5 pt-2.5 pb-1.5 md:pt-2.5 md:pb-1.5 rounded-[14px] md:rounded-[15px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                  className={`KagZ-composer-box relative flex w-full border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text ${
+                    isRightPanel
+                      ? "items-end gap-2 pl-3.5 pr-[11.3px] py-[7px] rounded-[14px]"
+                      : "flex-col px-4 pt-3 pb-2.5 rounded-[24px]"
+                  }`}
                   onClick={() => textareaRef?.current?.focus()}
                 >
-                  <div className="flex items-start flex-wrap w-full gap-x-1.5">
+                  <div
+                    className={`flex flex-wrap gap-x-1.5 ${
+                      isRightPanel
+                        ? "items-center flex-1 min-w-0"
+                        : "items-start w-full"
+                    }`}
+                  >
                     {activeTool && (
                       <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
-                        {activeTool.icon && (
+                        {activeTool.toolkit ? (
+                          <ToolkitIcon
+                            toolkit={activeTool.toolkit}
+                            className="w-[15px] h-[15px] shrink-0"
+                          />
+                        ) : typeof activeTool.icon === "function" ? (
+                          <activeTool.icon
+                            size={15}
+                            className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                          />
+                        ) : activeTool.icon ? (
                           <HugeiconsIcon
                             icon={activeTool.icon}
                             size={15}
                             strokeWidth={2}
                             className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
                           />
-                        )}
+                        ) : null}
                         <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
                           {activeTool.label}
                         </span>
@@ -2719,24 +2751,17 @@ const ChatComposer = React.memo(({
                   </div>
 
                   {isRightPanel ? (
-                    <>
-                      {/* Send button stays inside the composer */}
-                      <div className="flex items-center justify-end mt-1.5 -mr-1.5 md:-mr-2 relative">
-                        {sendOrStopBtn}
-                      </div>
-                    </>
+                    <div className="flex items-center shrink-0 self-end">
+                      {sendOrStopBtn}
+                    </div>
                   ) : (
                     /* Mobile: all controls stay inside the composer */
-                    <div className="flex items-center justify-between mt-1.5 -mx-1.5 relative">
+                    <div className="flex items-center justify-between mt-2 -mx-1 relative">
                       <div className="flex items-center gap-1">
                         {attachBtn}
-                        <ContextUsageRing
-                          contextStatus={contextStatus}
-                          className="w-7 h-7"
-                        />
-                      </div>
-                      <div className="flex items-center gap-1">
                         {thinkingBtn}
+                      </div>
+                      <div className="flex items-center gap-1.5">
                         {renderModelDropdown(true)}
                         {sendOrStopBtn}
                       </div>
@@ -2942,13 +2967,13 @@ const ChatComposer = React.memo(({
                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer select-none border-0 ${
                   isThinking
                     ? "text-red-500 dark:text-red-400 hover:bg-red-500/10"
-                    : "text-[#77736d] dark:text-[#c9c6c0] hover:text-[#2c2a27] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                    : "text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:bg-black/5 dark:hover:bg-white/5"
                 }`}
                 title={isThinking ? "Thinking Enabled" : "Enable Thinking"}
                 aria-label="Toggle Thinking"
               >
                 {isThinking ? (
-                  <HighThinkingIcon size={18.5} strokeWidth={1.8} className="shrink-0" />
+                  <HighThinkingIcon size={23} className="shrink-0" />
                 ) : (
                   <HugeiconsIcon
                     icon={Brain03Icon}
@@ -2961,7 +2986,7 @@ const ChatComposer = React.memo(({
 
               <ContextUsageRing
                 contextStatus={contextStatus}
-                className="w-8 h-8"
+                className="w-8 h-8 hidden md:flex"
               />
             </div>
 
@@ -3021,38 +3046,6 @@ const ChatComposer = React.memo(({
   );
 });
 
-const NavbarSidebarToggle = React.memo(() => {
-  const {
-    toggleSidebar,
-    isSidebarCollapsed,
-    isMobileSidebarOpen,
-    peekSidebar,
-  } = useContext(EditorContext) || {};
-
-  if (isMobileSidebarOpen && !isSidebarCollapsed) return null;
-
-  return (
-    <button
-      type="button"
-      onClick={toggleSidebar}
-      onMouseEnter={() => {
-        if (isSidebarCollapsed) peekSidebar?.();
-      }}
-      className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
-        !isMobileSidebarOpen ? "flex" : "hidden"
-      } ${isSidebarCollapsed ? "md:flex" : "md:hidden"}`}
-      title="Open sidebar"
-      aria-label="Open sidebar"
-    >
-      <SidebarToggleIcon
-        isOpen={false}
-        size={20}
-        className="shrink-0 select-none text-current"
-      />
-    </button>
-  );
-});
-
 const AIChat = ({ isRightPanel = false }) => {
   const {
     messages,
@@ -3065,8 +3058,15 @@ const AIChat = ({ isRightPanel = false }) => {
     fetchMoreMessages,
     loadSession,
     sessionId,
+    contextStatus,
   } = useContext(ChatContext);
   const streamingMessage = useContext(ChatStreamContext);
+  const {
+    toggleSidebar,
+    isSidebarCollapsed,
+    isMobileSidebarOpen,
+    peekSidebar,
+  } = useContext(EditorContext) || {};
   const { user } = useAuth();
 
   const textareaRef = useRef(null);
@@ -3636,7 +3636,26 @@ const AIChat = ({ isRightPanel = false }) => {
         <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
           {/* Left: Sidebar Toggle + Chat Title Dropdown */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            <NavbarSidebarToggle />
+            {(!isMobileSidebarOpen || isSidebarCollapsed) && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                onMouseEnter={() => {
+                  if (isSidebarCollapsed) peekSidebar?.();
+                }}
+                className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
+                  !isMobileSidebarOpen ? "flex" : "hidden"
+                } ${isSidebarCollapsed ? "md:flex" : "md:hidden"}`}
+                title="Open sidebar"
+                aria-label="Open sidebar"
+              >
+                <SidebarToggleIcon
+                  isOpen={false}
+                  size={20}
+                  className="shrink-0 select-none text-current"
+                />
+              </button>
+            )}
 
             <div className="relative" ref={titleDropdownRef}>
               <button
@@ -3717,8 +3736,13 @@ const AIChat = ({ isRightPanel = false }) => {
             </div>
           </div>
 
-          {/* Right: Sources Toggle + Dock to Sidebar + New Chat */}
+          {/* Right: Context Ring (mobile) + Sources Toggle + Dock to Sidebar + New Chat */}
           <div className="flex items-center gap-1 shrink-0">
+            <ContextUsageRing
+              contextStatus={contextStatus}
+              className="w-7 h-7 md:hidden"
+              tooltipPlacement="bottom"
+            />
             {sessionSources.length > 0 && (
               <button
                 type="button"
