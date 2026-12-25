@@ -37,6 +37,8 @@ import NewChatIcon from "../UI/NewChatIcon";
 import KagzIcon from "../UI/KagzIcon";
 import PlusIcon from "../UI/PlusIcon";
 import SourcesIcon from "../UI/SourcesIcon";
+import ConnectorsIcon from "../UI/ConnectorsIcon";
+import ToolkitIcon from "../Connectors/ToolkitIcon";
 import ChevronRightIcon from "../UI/ChevronRightIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
 import UpArrowIcon from "../UI/UpArrowIcon";
@@ -49,8 +51,13 @@ import InteractiveChoiceCard, {
 import GmailPermissionCard from "./GmailPermissionCard";
 import { AssistantSuggestedConnectors } from "../Connectors/SuggestedConnectorCard";
 import { useComposioConnections } from "../../hooks/useComposioConnections";
+import { COMPOSIO_TOOLKITS } from "../../utils/composio";
 import WorkingProcessAccordion, { FaviconIcon } from "./WorkingProcessAccordion";
-import { parseThoughtAndContent } from "../../utils/thoughtParser";
+import {
+  parseThoughtAndContent,
+  getComposioPlatform,
+  isComposioTool,
+} from "../../utils/thoughtParser";
 import ToolMentionMenu, { AVAILABLE_TOOLS } from "./ToolMentionMenu";
 import { CHAT_MODELS } from "../../constants/chatModels";
 import "./AIChat.css";
@@ -107,6 +114,28 @@ const formatSource = (rawSrc) => {
         url: fallbackUrl,
       };
     }
+  }
+
+  if (src.type === "connector" || src.domain === "connector") {
+    return {
+      domain: "connector",
+      type: "connector",
+      platform: src.platform || null,
+      siteName: src.siteName || "Connector",
+      isWeb: false,
+      title: src.title || "Connector",
+      url: src.url,
+    };
+  }
+
+  if (src.type === "memory" || src.domain === "memory") {
+    return {
+      domain: "memory",
+      type: "memory",
+      siteName: "Memory",
+      isWeb: false,
+      title: src.title || "Memory",
+    };
   }
 
   return {
@@ -193,7 +222,9 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
     } else if (
       item.domain === "memory" ||
       item.type === "memory" ||
-      item.stateType === "memory"
+      item.stateType === "memory" ||
+      item.domain === "connector" ||
+      item.type === "connector"
     ) {
       window.dispatchEvent(
         new CustomEvent("open-settings", { detail: { tab: "ai" } }),
@@ -217,6 +248,22 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
   };
 
   const getItemIcon = (item) => {
+    if (item.domain === "connector" || item.type === "connector") {
+      if (item.platform) {
+        return (
+          <ToolkitIcon
+            toolkit={item.platform}
+            className="w-[18px] h-[18px] shrink-0 select-none"
+          />
+        );
+      }
+      return (
+        <ConnectorsIcon
+          size={18}
+          className="shrink-0 select-none text-current"
+        />
+      );
+    }
     if (item.isUpload || item.type === "upload" || item.type === "attachment") {
       return (
         <HugeiconsIcon
@@ -3150,6 +3197,28 @@ const AIChat = ({ isRightPanel = false }) => {
               title: s.text || s.query,
               domain: s.domain,
             });
+          } else if (s.stateType === "composio" || isComposioTool(s.tool)) {
+            const platform =
+              s.platform ||
+              getComposioPlatform(
+                s.tool,
+                `${s.resolvedLabel || ""} ${s.text || ""} ${s.runningLabel || ""}`,
+              );
+            if (platform && COMPOSIO_TOOLKITS[platform]) {
+              list.push({
+                title: COMPOSIO_TOOLKITS[platform].name,
+                domain: "connector",
+                type: "connector",
+                platform,
+              });
+            } else {
+              list.push({
+                title: "Connectors",
+                domain: "connector",
+                type: "connector",
+                platform: null,
+              });
+            }
           } else if (
             s.stateType === "memory" ||
             s.stateType === "remembering" ||
@@ -3187,10 +3256,21 @@ const AIChat = ({ isRightPanel = false }) => {
     if (streamingMessage) {
       collectAssistantSources(streamingMessage);
     }
+    const hasSpecificConnector = list.some(
+      (s) => s.type === "connector" && Boolean(s.platform),
+    );
     const seen = new Set();
     return list
       .filter((s) => {
-        const key = s.url || s.pageId || s.title;
+        if (s.type === "connector" && !s.platform && hasSpecificConnector) {
+          return false;
+        }
+        const key =
+          s.url ||
+          s.pageId ||
+          (s.type === "connector"
+            ? `connector:${s.platform || "generic"}`
+            : s.title);
         if (!key || seen.has(key)) return false;
         seen.add(key);
         return true;

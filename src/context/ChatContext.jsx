@@ -316,11 +316,26 @@ export const ChatProvider = ({ children }) => {
                 const queryText = typeof event.query === 'string' ? event.query : '';
                 const isMonologue = /^(?:the\s+user|i\s+need\s+to|let\s+me|things\s+in\s+one\s+turn)\b/i.test(eventText);
                 const cleanEvent = (!isMonologue && eventText) ? eventText : '';
+                const composioCtx = isComposio
+                  ? [
+                      eventText,
+                      msgText,
+                      queryText,
+                      event.toolkit,
+                      event.platform,
+                      event.toolSlug,
+                      typeof event.args === 'string' ? event.args : JSON.stringify(event.args || ''),
+                      typeof event.input === 'string' ? event.input : JSON.stringify(event.input || ''),
+                      typeof event.params === 'string' ? event.params : JSON.stringify(event.params || ''),
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  : '';
                 const composioLabel = isComposio
-                  ? getComposioLabel(event.tool, `${eventText} ${msgText} ${queryText}`)
+                  ? getComposioLabel(event.tool, composioCtx)
                   : '';
                 const composioPlatform = isComposio
-                  ? getComposioPlatform(event.tool, `${eventText} ${msgText} ${queryText}`)
+                  ? getComposioPlatform(event.tool, composioCtx)
                   : null;
                 const runningText = isComposio
                   ? composioLabel
@@ -417,22 +432,46 @@ export const ChatProvider = ({ children }) => {
                 typeof event.data === 'string'
                   ? event.data
                   : (event.data?.message || event.data?.text || '');
+              const stateMetaText =
+                typeof event.data === 'object' && event.data
+                  ? [
+                      event.data.toolkit,
+                      event.data.platform,
+                      event.data.tool,
+                      event.data.toolSlug,
+                      event.data.query,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  : '';
+              const fullStateText = `${rawStateText} ${stateMetaText}`.trim();
               const isMemory = event.stateType === 'remembering' || event.stateType === 'memory' || /remember|yaad/i.test(rawStateText);
               if (isMemory) {
                 memoryStartedAt = Date.now();
               }
               updateStreamingMessage((prev) => {
                 if (!prev) return prev;
-                const isComposioState = isComposioTool(event.stateType) || isComposioTool(rawStateText);
+                const isComposioState = isComposioTool(event.stateType) || isComposioTool(fullStateText);
                 const nextStateType = isComposioState
                   ? 'composio'
                   : (prev.stateType === 'deep_research' && (!event.stateType || event.stateType === 'thinking'))
                     ? 'deep_research'
                     : (event.stateType || prev.stateType || 'thinking');
 
+                let nextStatus = rawStateText;
+                if (isComposioState) {
+                  const statePlatform = getComposioPlatform(event.stateType, fullStateText);
+                  const prevHasPlatform = Boolean(getComposioPlatform('', prev.status));
+                  if (!statePlatform && prev.stateType === 'composio' && prevHasPlatform) {
+                    nextStatus = prev.status;
+                  } else {
+                    nextStatus = getComposioLabel(event.stateType, fullStateText);
+                  }
+                }
+
                 return {
                   ...prev,
-                  status: isComposioState ? getComposioLabel(event.stateType, rawStateText) : rawStateText,
+                  status: nextStatus,
                   stateType: nextStateType,
                 };
               });

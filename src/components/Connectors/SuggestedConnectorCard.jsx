@@ -28,9 +28,19 @@ export default function SuggestedConnectorCard({
             <ToolkitIcon toolkit={toolkit} className="w-4 h-4 !text-[#181717]" />
             {connected && (
               <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-[#22c55e] text-white ring-2 ring-[#f4f4f5] dark:ring-[#232323] flex items-center justify-center">
-                <span className="material-symbols-outlined text-[9px] font-bold leading-none">
-                  check
-                </span>
+                <svg
+                  width="9"
+                  height="9"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
               </span>
             )}
           </div>

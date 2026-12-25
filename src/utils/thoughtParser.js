@@ -7,38 +7,18 @@ export function isComposioTool(name) {
   );
 }
 
-const COMPOSIO_META_TOOL_REGEX =
-  /composio[_\s]+(?:search[_\s]+tools?|manage[_\s]+connections?|get[_\s]+tool[_\s]+schemas?|multi[_\s]+execute[_\s]+tool|remote[_\s]+workbench|remote[_\s]+bash[_\s]+tool)|\b(?:finding tools|checking connections|using connectors|preparing tool|running workspace action|search[_\s]+tools?|manage[_\s]+connections?|multi[_\s]+execute[_\s]+tool)\b/i;
-
 /**
  * Resolves the platform ('gmail' | 'github' | 'youtube' | null) from a tool slug or status text.
  */
 export function getComposioPlatform(tool, text = '') {
-  const toolStr = String(tool || '');
-  const textStr = String(text || '');
-  if (COMPOSIO_META_TOOL_REGEX.test(toolStr) || COMPOSIO_META_TOOL_REGEX.test(textStr)) {
-    // Only return a platform if an explicit platform tool slug (gmail_*, github_*, youtube_*) is present
-    const slugCombined = `${toolStr} ${textStr}`;
-    if (/\bgmail_/i.test(slugCombined)) return 'gmail';
-    if (/\bgithub_/i.test(slugCombined)) return 'github';
-    if (/\byoutube_/i.test(slugCombined)) return 'youtube';
-    return null;
-  }
-
-  const combined = `${toolStr} ${textStr}`.toLowerCase();
+  const combined = `${tool || ''} ${text || ''}`.toLowerCase();
   if (/\bgmail\b|\bgmail[_\s]/.test(combined)) return 'gmail';
   if (/\bgithub\b|\bgithub[_\s]/.test(combined)) return 'github';
   if (/\byoutube\b|\byoutube[_\s]/.test(combined)) return 'youtube';
   return null;
 }
 
-const COMPOSIO_LABEL_RULES = [
-  // Meta-tools (match both snake_case tool slugs and space-separated status strings)
-  [/composio[_\s]+search[_\s]+tools?|\bsearch[_\s]+tools?\b/i, 'Finding tools'],
-  [/composio[_\s]+manage[_\s]+connections?|\bmanage[_\s]+connections?\b/i, 'Checking connections'],
-  [/composio[_\s]+get[_\s]+tool[_\s]+schemas?|\bget[_\s]+tool[_\s]+schemas?\b/i, 'Preparing tool'],
-  [/composio[_\s]+remote[_\s]+workbench|composio[_\s]+remote[_\s]+bash[_\s]+tool|\bremote[_\s]+workbench\b/i, 'Running workspace action'],
-
+const COMPOSIO_PLATFORM_LABEL_RULES = [
   // Gmail
   [/gmail[_\s]+(?:fetch[_\s]+emails?|list[_\s]+messages?|list[_\s]+threads?)/i, 'Checking Gmail'],
   [/gmail[_\s]+(?:fetch[_\s]+message[_\s]+by[_\s]+message[_\s]+id|get[_\s]+message|get[_\s]+thread)/i, 'Reading email'],
@@ -65,12 +45,19 @@ const COMPOSIO_LABEL_RULES = [
   [/youtube[_\s]+(?:list[_\s]+playlists?|list[_\s]+playlist[_\s]+items?)/i, 'Checking YouTube playlists'],
 ];
 
+const COMPOSIO_META_LABEL_RULES = [
+  [/composio[_\s]+search[_\s]+tools?|\bsearch[_\s]+tools?\b/i, 'Finding tools'],
+  [/composio[_\s]+manage[_\s]+connections?|\bmanage[_\s]+connections?\b/i, 'Checking connections'],
+  [/composio[_\s]+get[_\s]+tool[_\s]+schemas?|\bget[_\s]+tool[_\s]+schemas?\b/i, 'Preparing tool'],
+  [/composio[_\s]+remote[_\s]+workbench|composio[_\s]+remote[_\s]+bash[_\s]+tool|\bremote[_\s]+workbench\b/i, 'Running workspace action'],
+];
+
 /**
  * Maps complex Composio tool slugs / status strings to user-friendly UI labels.
  */
 export function getComposioLabel(tool, text = '') {
   const combined = `${tool || ''} ${text || ''}`.trim();
-  for (const [pattern, label] of COMPOSIO_LABEL_RULES) {
+  for (const [pattern, label] of COMPOSIO_PLATFORM_LABEL_RULES) {
     if (pattern.test(combined)) return label;
   }
 
@@ -78,6 +65,10 @@ export function getComposioLabel(tool, text = '') {
   if (platform === 'gmail') return 'Using Gmail';
   if (platform === 'github') return 'Using GitHub';
   if (platform === 'youtube') return 'Using YouTube';
+
+  for (const [pattern, label] of COMPOSIO_META_LABEL_RULES) {
+    if (pattern.test(combined)) return label;
+  }
 
   return 'Using connectors';
 }
@@ -183,7 +174,8 @@ export function getCompactActionLabel({ step, fallbackStep, status, stateType } 
     isComposioTool(rawStatus) ||
     rawStatus.includes('using connectors')
   ) {
-    return getComposioLabel(tool, rawStatus);
+    const stepCtx = `${step?.platform || ''} ${step?.runningLabel || ''} ${step?.text || ''} ${step?.event || ''} ${rawStatus}`;
+    return getComposioLabel(tool, stepCtx);
   }
 
   if (sType === 'reconnecting' || /\breconnect/.test(rawStatus)) return 'Reconnecting';
