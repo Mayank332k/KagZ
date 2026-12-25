@@ -574,7 +574,7 @@ const SettingsModal = ({
                     role="tablist"
                     aria-label="Settings sections"
                     style={{ contain: "layout style" }}
-                    className="mt-3 flex items-center overflow-hidden"
+                    className="mt-3 flex items-center overflow-x-auto no-scrollbar"
                   >
                     <div
                       aria-hidden="true"
@@ -582,16 +582,177 @@ const SettingsModal = ({
                         isSearchActive ? "flex-1" : "flex-grow-0"
                       }`}
                     />
+                    {/* Back Arrow Pill (Left, when search is active) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsSearchQuery("");
+                        setIsMobileSearchOpen(false);
+                      }}
+                      aria-label="Back from search"
+                      aria-hidden={!isSearchActive}
+                      tabIndex={isSearchActive ? 0 : -1}
+                      title="Back"
+                      style={{
+                        width: isSearchActive ? 44 : 0,
+                        marginRight: isSearchActive ? 6 : 0,
+                      }}
+                      className={`h-[36px] shrink-0 rounded-full flex items-center justify-center overflow-hidden bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-[width,margin,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer ${
+                        isSearchActive
+                          ? "opacity-100"
+                          : "opacity-0 pointer-events-none"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[17px] leading-none select-none">
+                        arrow_back
+                      </span>
+                    </button>
+
                     {tabs.map((tab) => {
                       const isActive =
                         !isSearchActive && settingsTab === tab.id;
-                      const isHiddenInSearch =
-                        isSearchActive && tab.id !== "preferences";
+                      const isHiddenInSearch = isSearchActive;
+
+                      if (tab.id === "ai") {
+                        const isAiGeneralActive =
+                          isActive && aiSubTab === "general";
+                        const isConnectorsActive =
+                          isActive && aiSubTab === "connectors";
+                        const kagzWidth = isHiddenInSearch
+                          ? 0
+                          : isAiGeneralActive
+                            ? 98
+                            : 38;
+                        const connectorsWidth = isHiddenInSearch
+                          ? 0
+                          : isConnectorsActive
+                            ? 116
+                            : 38;
+
+                        return (
+                          <div
+                            key={tab.id}
+                            style={{
+                              marginRight: isHiddenInSearch ? 0 : 5,
+                            }}
+                            className={`flex items-center shrink-0 transition-[margin,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                              isHiddenInSearch
+                                ? "opacity-0 pointer-events-none"
+                                : "opacity-100"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={isAiGeneralActive}
+                              aria-hidden={isHiddenInSearch}
+                              tabIndex={isHiddenInSearch ? -1 : 0}
+                              aria-label={tab.label}
+                              title={tab.label}
+                              onClick={() => {
+                                startTransition(() => {
+                                  setSettingsTab("ai");
+                                  setAiSubTab("general");
+                                  setSettingsSearchQuery("");
+                                  setIsMobileSearchOpen(false);
+                                });
+                              }}
+                              style={{
+                                width: kagzWidth,
+                                marginRight: isHiddenInSearch ? 0 : 3,
+                                borderRadius: "18px 8px 8px 18px",
+                              }}
+                              className="block shrink-0 cursor-pointer outline-none overflow-hidden transition-[width,margin] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)]"
+                            >
+                              <div
+                                style={{
+                                  borderRadius: "18px 8px 8px 18px",
+                                }}
+                                className={`flex items-center w-full h-[36px] overflow-hidden transition-[background-color,color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                  isAiGeneralActive
+                                    ? "bg-[rgb(53,132,224)] text-white font-medium"
+                                    : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="w-[38px] h-[36px] shrink-0 flex items-center justify-center">
+                                  <img
+                                    src="/kagz.svg"
+                                    alt=""
+                                    className="w-4 h-4 object-contain shrink-0 rounded-[3px] select-none"
+                                  />
+                                </div>
+                                <span
+                                  className={`text-[13px] font-medium whitespace-nowrap leading-none select-none pr-2.5 -ml-1 transition-opacity duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                    isAiGeneralActive
+                                      ? "opacity-100 pointer-events-auto"
+                                      : "opacity-0 pointer-events-none"
+                                  }`}
+                                >
+                                  {tab.label}
+                                </span>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              role="tab"
+                              aria-selected={isConnectorsActive}
+                              aria-hidden={isHiddenInSearch}
+                              tabIndex={isHiddenInSearch ? -1 : 0}
+                              aria-label="Connectors"
+                              title="Connectors"
+                              onClick={() => {
+                                startTransition(() => {
+                                  setSettingsTab("ai");
+                                  setAiSubTab("connectors");
+                                  setSettingsSearchQuery("");
+                                  setIsMobileSearchOpen(false);
+                                });
+                              }}
+                              style={{
+                                width: connectorsWidth,
+                                borderRadius: "8px 18px 18px 8px",
+                              }}
+                              className={`block shrink-0 cursor-pointer outline-none overflow-hidden transition-[width,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                isHiddenInSearch
+                                  ? "opacity-0 pointer-events-none"
+                                  : "opacity-100"
+                              }`}
+                            >
+                              <div
+                                style={{ borderRadius: "8px 18px 18px 8px" }}
+                                className={`flex items-center w-full h-[36px] overflow-hidden transition-[background-color,color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                  isConnectorsActive
+                                    ? "bg-[rgb(53,132,224)] text-white font-medium"
+                                    : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="w-[38px] h-[36px] shrink-0 flex items-center justify-center">
+                                  <ConnectorsIcon
+                                    size={16}
+                                    className="shrink-0 select-none"
+                                  />
+                                </div>
+                                <span
+                                  className={`text-[13px] font-medium whitespace-nowrap leading-none select-none pr-2.5 -ml-1 transition-opacity duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                                    isConnectorsActive
+                                      ? "opacity-100 pointer-events-auto"
+                                      : "opacity-0 pointer-events-none"
+                                  }`}
+                                >
+                                  Connectors
+                                </span>
+                              </div>
+                            </button>
+                          </div>
+                        );
+                      }
+
                       const pillWidth = isHiddenInSearch
                         ? 0
                         : isActive
                           ? 118
-                          : 42;
+                          : 38;
 
                       return (
                         <button
@@ -612,7 +773,7 @@ const SettingsModal = ({
                           }}
                           style={{
                             width: pillWidth,
-                            marginRight: isHiddenInSearch ? 0 : 6,
+                            marginRight: isHiddenInSearch ? 0 : 5,
                           }}
                           className={`block shrink-0 cursor-pointer outline-none overflow-hidden rounded-full transition-[width,margin,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
                             isHiddenInSearch
@@ -621,13 +782,13 @@ const SettingsModal = ({
                           }`}
                         >
                           <div
-                            className={`flex items-center w-full h-[30px] rounded-full overflow-hidden transition-[background-color,color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                            className={`flex items-center w-full h-[36px] rounded-full overflow-hidden transition-[background-color,color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
                               isActive
                                 ? "bg-[rgb(53,132,224)] text-white font-medium"
                                 : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
                             }`}
                           >
-                            <div className="w-[42px] h-[30px] shrink-0 flex items-center justify-center">
+                            <div className="w-[38px] h-[36px] shrink-0 flex items-center justify-center">
                               {tab.isKagz ? (
                                 <img
                                   src="/kagz.svg"
@@ -681,11 +842,10 @@ const SettingsModal = ({
                         }
                       }}
                       style={{
-                        width: isSearchActive ? 210 : 42,
-                        maxWidth: isSearchActive ? "calc(100vw - 140px)" : 42,
-                        marginRight: isSearchActive ? 6 : 0,
+                        width: isSearchActive ? 256 : 38,
+                        maxWidth: isSearchActive ? "calc(100vw - 96px)" : 38,
                       }}
-                      className={`flex items-center h-[30px] shrink-0 rounded-full overflow-hidden transition-[width,max-width,margin,background-color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
+                      className={`flex items-center h-[36px] shrink-0 rounded-full overflow-hidden transition-[width,max-width,background-color] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
                         isSearchActive
                           ? "bg-black/[0.06] dark:bg-white/[0.1] text-[var(--c-text-primary)]"
                           : "bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
@@ -707,8 +867,8 @@ const SettingsModal = ({
                             mobileSearchInputRef.current?.focus();
                           }
                         }}
-                        style={{ width: isSearchActive ? 34 : 42 }}
-                        className="h-[30px] shrink-0 flex items-center justify-center transition-[width] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer outline-none"
+                        style={{ width: isSearchActive ? 36 : 38 }}
+                        className="h-[36px] shrink-0 flex items-center justify-center transition-[width] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer outline-none"
                       >
                         <span className="material-symbols-outlined text-[16px] leading-none select-none">
                           search
@@ -728,29 +888,6 @@ const SettingsModal = ({
                         }`}
                       />
                     </div>
-
-                    {/* Close Search Pill */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSettingsSearchQuery("");
-                        setIsMobileSearchOpen(false);
-                      }}
-                      aria-label="Close search"
-                      aria-hidden={!isSearchActive}
-                      tabIndex={isSearchActive ? 0 : -1}
-                      title="Close search"
-                      style={{ width: isSearchActive ? 42 : 0 }}
-                      className={`h-[30px] shrink-0 rounded-full flex items-center justify-center overflow-hidden bg-black/[0.035] dark:bg-white/[0.05] text-[#605d57] hover:text-[#181817] dark:text-[#a09d96] dark:hover:text-[#f7f6f4] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-[width,opacity] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] cursor-pointer ${
-                        isSearchActive
-                          ? "opacity-100"
-                          : "opacity-0 pointer-events-none"
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[16px] leading-none select-none">
-                        close
-                      </span>
-                    </button>
                     <div
                       aria-hidden="true"
                       className={`shrink-0 transition-[flex-grow] duration-[240ms] ease-[cubic-bezier(0.45,0,0.55,1)] ${
@@ -1376,7 +1513,7 @@ const SettingsModal = ({
                   <div
                     role="tablist"
                     aria-label="KagZ AI sections"
-                    className="pt-4 pb-2 flex items-center gap-1.5"
+                    className="hidden md:flex pt-4 pb-2 items-center gap-1.5"
                   >
                     {[
                       { id: "general", label: "KagZ AI", type: "kagz" },
