@@ -1,4 +1,4 @@
-import { createContext, useState, useCallback, useRef, useEffect } from 'react';
+import { createContext, useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { workspacesAPI, foldersAPI, pagesAPI, invalidateCache } from '../services/api';
 import { isAgentWorkspace } from '../utils/workspace';
 
@@ -212,39 +212,63 @@ export const EditorProvider = ({ children }) => {
     }
   }, []);
 
+  const contextValue = useMemo(
+    () => ({
+      isPageOpen,
+      setIsPageOpen,
+      activePage,
+      setActivePage,
+      appendContent,
+      registerAppendContent,
+      unregisterAppendContent,
+      workspaceTree,
+      setWorkspaceTree,
+      isWorkspacesLoading,
+      recentPages,
+      favoriteItems,
+      loadWorkspaceData,
+      selectedLocation,
+      setSelectedLocation,
+      selectedPath,
+      setSelectedPath,
+      isMobileSidebarOpen,
+      setIsMobileSidebarOpen,
+      isSidebarCollapsed,
+      setIsSidebarCollapsed,
+      isSidebarPeeking,
+      setIsSidebarPeeking,
+      peekSidebar,
+      suppressSidebarPeek,
+      toggleSidebar,
+      refreshSidebarTrigger,
+      triggerSidebarRefresh,
+    }),
+    [
+      isPageOpen,
+      activePage,
+      appendContent,
+      registerAppendContent,
+      unregisterAppendContent,
+      workspaceTree,
+      isWorkspacesLoading,
+      recentPages,
+      favoriteItems,
+      loadWorkspaceData,
+      selectedLocation,
+      selectedPath,
+      isMobileSidebarOpen,
+      isSidebarCollapsed,
+      isSidebarPeeking,
+      peekSidebar,
+      suppressSidebarPeek,
+      toggleSidebar,
+      refreshSidebarTrigger,
+      triggerSidebarRefresh,
+    ],
+  );
+
   return (
-    <EditorContext.Provider
-      value={{
-        isPageOpen,
-        setIsPageOpen,
-        activePage,
-        setActivePage,
-        appendContent,
-        registerAppendContent,
-        unregisterAppendContent,
-        workspaceTree,
-        setWorkspaceTree,
-        isWorkspacesLoading,
-        recentPages,
-        favoriteItems,
-        loadWorkspaceData,
-        selectedLocation,
-        setSelectedLocation,
-        selectedPath,
-        setSelectedPath,
-        isMobileSidebarOpen,
-        setIsMobileSidebarOpen,
-        isSidebarCollapsed,
-        setIsSidebarCollapsed,
-        isSidebarPeeking,
-        setIsSidebarPeeking,
-        peekSidebar,
-        suppressSidebarPeek,
-        toggleSidebar,
-        refreshSidebarTrigger,
-        triggerSidebarRefresh,
-      }}
-    >
+    <EditorContext.Provider value={contextValue}>
       {children}
     </EditorContext.Provider>
   );

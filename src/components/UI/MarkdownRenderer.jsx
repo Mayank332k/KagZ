@@ -241,14 +241,14 @@ const MarkdownComponents = {
   },
   ul: ({ children, className }) => (
     <ul
-      className={`list-disc pl-5 mb-3 text-[15px] space-y-1.5 ${className || ""}`}
+      className={`list-disc pl-5 mb-4 text-[15px] space-y-4 ${className || ""}`}
     >
       {children}
     </ul>
   ),
   ol: ({ children, className }) => (
     <ol
-      className={`list-decimal pl-5 mb-3 text-[15px] space-y-1.5 ${className || ""}`}
+      className={`list-decimal pl-5 mb-4 text-[15px] space-y-4 ${className || ""}`}
     >
       {children}
     </ol>

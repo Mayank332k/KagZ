@@ -3021,6 +3021,38 @@ const ChatComposer = React.memo(({
   );
 });
 
+const NavbarSidebarToggle = React.memo(() => {
+  const {
+    toggleSidebar,
+    isSidebarCollapsed,
+    isMobileSidebarOpen,
+    peekSidebar,
+  } = useContext(EditorContext) || {};
+
+  if (isMobileSidebarOpen && !isSidebarCollapsed) return null;
+
+  return (
+    <button
+      type="button"
+      onClick={toggleSidebar}
+      onMouseEnter={() => {
+        if (isSidebarCollapsed) peekSidebar?.();
+      }}
+      className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
+        !isMobileSidebarOpen ? "flex" : "hidden"
+      } ${isSidebarCollapsed ? "md:flex" : "md:hidden"}`}
+      title="Open sidebar"
+      aria-label="Open sidebar"
+    >
+      <SidebarToggleIcon
+        isOpen={false}
+        size={20}
+        className="shrink-0 select-none text-current"
+      />
+    </button>
+  );
+});
+
 const AIChat = ({ isRightPanel = false }) => {
   const {
     messages,
@@ -3035,12 +3067,6 @@ const AIChat = ({ isRightPanel = false }) => {
     sessionId,
   } = useContext(ChatContext);
   const streamingMessage = useContext(ChatStreamContext);
-  const {
-    toggleSidebar,
-    isSidebarCollapsed,
-    isMobileSidebarOpen,
-    peekSidebar,
-  } = useContext(EditorContext) || {};
   const { user } = useAuth();
 
   const textareaRef = useRef(null);
@@ -3610,26 +3636,7 @@ const AIChat = ({ isRightPanel = false }) => {
         <div className="chat-navbar h-[calc(44px+env(safe-area-inset-top))] sm:h-[46px] pt-[env(safe-area-inset-top)] sm:pt-0 w-full px-3 sm:px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
           {/* Left: Sidebar Toggle + Chat Title Dropdown */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-            {(!isMobileSidebarOpen || isSidebarCollapsed) && (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                onMouseEnter={() => {
-                  if (isSidebarCollapsed) peekSidebar?.();
-                }}
-                className={`w-8 h-8 items-center justify-center rounded-[7px] text-[#555450] hover:text-[#181817] dark:text-[#e5e4e2] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0 ${
-                  !isMobileSidebarOpen ? "flex" : "hidden"
-                } ${isSidebarCollapsed ? "md:flex" : "md:hidden"}`}
-                title="Open sidebar"
-                aria-label="Open sidebar"
-              >
-                <SidebarToggleIcon
-                  isOpen={false}
-                  size={20}
-                  className="shrink-0 select-none text-current"
-                />
-              </button>
-            )}
+            <NavbarSidebarToggle />
 
             <div className="relative" ref={titleDropdownRef}>
               <button
