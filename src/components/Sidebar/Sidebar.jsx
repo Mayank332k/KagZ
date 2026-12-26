@@ -12,6 +12,8 @@ import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import PageIcon from "../UI/PageIcon";
 import HomeIcon from "../UI/HomeIcon";
 import WorkspaceIcon from "../UI/WorkspaceIcon";
+import FeatherIcon from "../UI/FeatherIcon";
+import FeatherWriteIcon from "../UI/FeatherWriteIcon";
 import KagzIcon from "../UI/KagzIcon";
 import {
   Loading03Icon,
@@ -30,7 +32,7 @@ import {
   pagesAPI,
   chatAPI,
 } from "../../services/api";
-import { isAgentWorkspace } from "../../utils/workspace";
+import { isAgentWorkspace, isMemoryWorkspace } from "../../utils/workspace";
 import { useToast } from "../../context/ToastContext";
 import useSectionLoader from "../../hooks/useSectionLoader";
 import SectionErrorState from "../UI/SectionErrorState";
@@ -1342,12 +1344,14 @@ const Sidebar = () => {
     level = 0,
     expansionState = expandedFolders,
     onToggle = toggleFolder,
+    inMemoryWorkspace = false,
   ) => {
     return nodes.map((node) => {
       // Clear visual indentation hierarchy per level
       const paddingLeft = `${10 + level * 14}px`;
       const isExpanded = debouncedSearchQuery ? true : expansionState[node.id];
       const isAgentNode = isAgentWorkspace(node);
+      const isMemoryNode = inMemoryWorkspace || isMemoryWorkspace(node);
 
       if (node.type === "page") {
         return (
@@ -1372,7 +1376,11 @@ const Sidebar = () => {
             >
               <div className="flex items-center gap-2 overflow-hidden w-full">
                 <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-[#6e6b66] dark:text-[#9A958E]"}`}>
-                  <PageIcon size={18} className="shrink-0 text-current select-none" />
+                  {isMemoryNode ? (
+                    <FeatherWriteIcon size={17} className="shrink-0 text-current select-none" />
+                  ) : (
+                    <PageIcon size={18} className="shrink-0 text-current select-none" />
+                  )}
                 </div>
                 <span className="truncate leading-[18px]">{node.name}</span>
               </div>
@@ -1409,7 +1417,12 @@ const Sidebar = () => {
                 <div className="flex items-center gap-2 overflow-hidden min-w-0 flex-1">
                   <div className={`w-[18px] h-[18px] flex items-center justify-center shrink-0 ${isAgentNode ? "text-current" : "text-gray-500 dark:text-[#9e9b95]"}`}>
                     {node.type === "workspace" ? (
-                      isAgentWorkspace(node) ? (
+                      isMemoryWorkspace(node) ? (
+                        <FeatherIcon
+                          size={17}
+                          className="shrink-0 text-current select-none"
+                        />
+                      ) : isAgentWorkspace(node) ? (
                         <KagzIcon
                           size={17}
                           className="shrink-0 text-current select-none"
@@ -1478,7 +1491,9 @@ const Sidebar = () => {
               className={`grid transition-all duration-300 ease-in-out ${isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
             >
               <div className="overflow-hidden w-full flex flex-col">
-                {renderTree(node.children, level + 1, expansionState, onToggle)}
+                <div className="w-full flex flex-col max-h-[155px] overflow-y-auto custom-scrollbar overscroll-contain">
+                  {renderTree(node.children, level + 1, expansionState, onToggle, isMemoryNode)}
+                </div>
               </div>
             </div>
           )}

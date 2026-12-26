@@ -1976,16 +1976,11 @@ const NoteEditor = () => {
       >
         <div className="max-w-[720px] mx-auto h-full flex flex-col relative" ref={containerRef}>
           {isReadOnlyAgentPage && (
-            <div className="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.03] dark:bg-white/[0.04] text-[13px] text-[#5c5a56] dark:text-[#b5b2ac] select-none">
-              <span className="material-symbols-outlined text-[16px] shrink-0 text-[#77736d] dark:text-[#a19e99]">
+            <div className="mb-2.5 flex items-center gap-1.5 text-[12px] text-[#7d7a75] dark:text-[#8e8b86] select-none">
+              <span className="material-symbols-outlined text-[14px] leading-none shrink-0" aria-hidden="true">
                 lock
               </span>
-              <span>
-                <strong className="font-medium text-[#2c2c2b] dark:text-[#e8e7e4]">
-                  Agent Memory (Read-only)
-                </strong>{" "}
-                — Managed by your AI agent. Ask the assistant in chat to create, update, or remove notes here.
-              </span>
+              <span>Read-only · Managed by KagZ</span>
             </div>
           )}
           <input
