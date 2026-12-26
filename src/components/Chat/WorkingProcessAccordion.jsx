@@ -182,14 +182,14 @@ export const SmoothActionLabel = ({
       <span
         ref={measureRef}
         aria-hidden="true"
-        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden max-w-[calc(100%-44px)] ${className}`}
+        className={`absolute left-0 top-0 opacity-0 pointer-events-none whitespace-nowrap overflow-hidden ${className}`}
       >
         {text}
       </span>
-      <span className="relative inline-block align-middle min-w-0 max-w-full">
+      <span className="inline-flex items-center min-w-0 max-w-full">
         <motion.span
           style={{ width: xMV }}
-          className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 max-w-full"
+          className="relative inline-block overflow-hidden whitespace-nowrap align-middle min-w-0 shrink"
         >
           <span
             aria-hidden="true"
@@ -231,12 +231,9 @@ export const SmoothActionLabel = ({
           </span>
         </motion.span>
         {trailing && (
-          <motion.span
-            style={{ x: xMV }}
-            className="absolute left-0 top-1/2 -translate-y-1/2 inline-flex items-center pl-[3px] pointer-events-none will-change-transform"
-          >
+          <span className="inline-flex items-center shrink-0 pl-[3px] pointer-events-none">
             {trailing}
-          </motion.span>
+          </span>
         )}
       </span>
     </>
@@ -1232,13 +1229,7 @@ const WorkingProcessAccordion = ({
                 ? () => setIsExpanded(true)
                 : undefined
             }
-            className={`group/toggle inline-flex items-center gap-2 text-left text-[14px] leading-[1.5] font-normal transition-colors bg-transparent border-0 p-0 ${
-              isWaitingForBackend
-                ? ""
-                : elapsed >= 5 && !hasResponseArrived
-                  ? "pr-[52px]"
-                  : "pr-[20px]"
-            } m-0 outline-none text-[#8e8e93] ${
+            className={`group/toggle inline-flex items-center gap-2 text-left text-[14px] leading-[1.5] font-normal transition-colors bg-transparent border-0 p-0 m-0 outline-none text-[#8e8e93] ${
               !isWaitingForBackend && canExpand
                 ? "cursor-pointer hover:text-[#5a5a5e] dark:hover:text-[#d1d1d6]"
                 : "cursor-default"
@@ -1274,7 +1265,7 @@ const WorkingProcessAccordion = ({
                     <span className="inline-flex items-center shrink-0 whitespace-nowrap text-[#8e8e93] group-hover/toggle:text-[#5a5a5e] dark:group-hover/toggle:text-[#d1d1d6]">
                       {elapsed >= 5 && !hasResponseArrived && (
                         <span className="font-normal text-[14px] leading-[1.5] tracking-[-0.01em] tabular-nums text-current">
-                          {elapsed}s
+                          {formatDuration(elapsed)}
                         </span>
                       )}
                       <ChevronRightIcon

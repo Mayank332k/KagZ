@@ -8,7 +8,7 @@ import React, {
   useCallback,
 } from "react";
 import { createPortal } from "react-dom";
-import { Brain } from "lucide-react";
+import { Brain, CornerDownRight } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Edit03Icon,
@@ -43,6 +43,7 @@ import ChevronRightIcon from "../UI/ChevronRightIcon";
 import DownArrowIcon from "../UI/DownArrowIcon";
 import UpArrowIcon from "../UI/UpArrowIcon";
 import PageIcon from "../UI/PageIcon";
+import QuoteIcon from "../UI/QuoteIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import HighThinkingIcon from "../UI/HighThinkingIcon";
 import InteractiveChoiceCard, {
@@ -1558,100 +1559,125 @@ const ModelPreviewCard = ({ model, side = "right" }) => {
   );
 };
 
-const ContextUsageRing = ({
-  contextStatus,
-  className = "w-7 h-7",
-  tooltipPlacement = "top",
-}) => {
-  const usedTokens = Number(contextStatus?.usedTokens);
-  const budgetTokens = Number(contextStatus?.budgetTokens);
-  const hasTokenData =
-    Number.isFinite(usedTokens) && Number.isFinite(budgetTokens) && budgetTokens > 0;
+const SelectionQuotePill = ({ containerRef, onQuote }) => {
+  const [pillState, setPillState] = useState(null);
+  const pillRef = useRef(null);
 
-  const rawPercent =
-    contextStatus?.usagePercent != null
-      ? Number(contextStatus.usagePercent)
-      : hasTokenData
-        ? Math.round((usedTokens / budgetTokens) * 100)
-        : 0;
+  const getSelectionInMessage = useCallback(() => {
+    if (typeof window === "undefined") return null;
+    const container = containerRef?.current;
+    const sel = window.getSelection();
+    if (!container || !sel || sel.isCollapsed || sel.rangeCount === 0) return null;
 
-  const percent = Number.isFinite(rawPercent) ? Math.max(0, Math.min(100, rawPercent)) : 0;
-  const status = contextStatus?.status || "ready";
-  const summarizedCount = Number(contextStatus?.summarizedCount) || 0;
-  const isSummarizing = status === "summarizing";
-  const isSummarized = status === "summarized";
-  const dialColor = `hsl(${223 + percent * 1.9}, 95%, 68%)`;
+    const text = sel.toString().trim();
+    if (!text) return null;
 
-  const tooltipText = isSummarizing
-    ? "Summarizing older chat..."
-    : isSummarized && summarizedCount > 0
-      ? `Context ${percent}% · Compressed (+${summarizedCount} msgs)`
-      : hasTokenData
-        ? `Context ${percent}% (${usedTokens}/${budgetTokens})`
-        : `Context ${percent}%`;
+    const toElement = (node) => (node?.nodeType === 3 ? node.parentElement : node);
+    const anchorEl = toElement(sel.anchorNode);
+    const focusEl = toElement(sel.focusNode);
+    if (!anchorEl || !focusEl) return null;
+    if (!container.contains(anchorEl) || !container.contains(focusEl)) return null;
 
-  const tooltipPosClass =
-    tooltipPlacement === "bottom"
-      ? "top-full right-0 mt-1.5"
-      : "bottom-full left-1/2 -translate-x-1/2 mb-1.5";
+    const inMessage = (el) => Boolean(el.closest('[data-role="assistant"], [data-role="user"]'));
+    if (!inMessage(anchorEl) || !inMessage(focusEl)) return null;
+    if (anchorEl.closest("textarea, input") || focusEl.closest("textarea, input")) return null;
 
-  return (
-    <div
-      role="progressbar"
-      aria-label={tooltipText}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percent}
-      className={`${className} group/ctx relative flex items-center justify-center shrink-0 select-none`}
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return null;
+
+    const placeBelow = rect.top <= 52;
+    const x = Math.min(Math.max(rect.left + rect.width / 2, 56), window.innerWidth - 56);
+    const y = placeBelow ? rect.bottom + 8 : rect.top - 8;
+    return { text, x, y, placeBelow };
+  }, [containerRef]);
+
+  useEffect(() => {
+    const updateFromSelection = () => {
+      requestAnimationFrame(() => {
+        const next = getSelectionInMessage();
+        if (next) {
+          setPillState({ ...next, fromCopy: false });
+        } else {
+          setPillState((prev) => (prev?.fromCopy ? prev : null));
+        }
+      });
+    };
+
+    const handleSelectionChange = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+        setPillState((prev) => (prev?.fromCopy ? prev : null));
+      }
+    };
+
+    const handleMouseDown = (e) => {
+      if (pillRef.current?.contains(e.target)) return;
+      setPillState((prev) => (prev?.fromCopy ? null : prev));
+    };
+
+    document.addEventListener("mouseup", updateFromSelection);
+    document.addEventListener("touchend", updateFromSelection);
+    document.addEventListener("selectionchange", handleSelectionChange);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      document.removeEventListener("mouseup", updateFromSelection);
+      document.removeEventListener("touchend", updateFromSelection);
+      document.removeEventListener("selectionchange", handleSelectionChange);
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [getSelectionInMessage]);
+
+  useEffect(() => {
+    const container = containerRef?.current;
+    if (!container) return undefined;
+
+    const handleCopy = () => {
+      const next = getSelectionInMessage();
+      if (next) {
+        setPillState({ ...next, fromCopy: true });
+      }
+    };
+    const handleScroll = () => setPillState(null);
+
+    container.addEventListener("copy", handleCopy);
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      container.removeEventListener("copy", handleCopy);
+      container.removeEventListener("scroll", handleScroll);
+    };
+  }, [containerRef, getSelectionInMessage]);
+
+  useEffect(() => {
+    if (!pillState?.fromCopy) return undefined;
+    const timer = setTimeout(() => setPillState(null), 6000);
+    return () => clearTimeout(timer);
+  }, [pillState]);
+
+  if (!pillState || typeof document === "undefined") return null;
+
+  return createPortal(
+    <button
+      ref={pillRef}
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => {
+        onQuote?.(pillState.text);
+        window.getSelection()?.removeAllRanges();
+        setPillState(null);
+      }}
+      style={{
+        left: `${pillState.x}px`,
+        top: `${pillState.y}px`,
+        transform: pillState.placeBelow ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+      }}
+      className="fixed z-[9999] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#3584e0] text-white border border-white/15 shadow-[0_6px_20px_rgba(0,0,0,0.28)] text-[12px] font-medium leading-none cursor-pointer hover:bg-[#2a75cc] hover:scale-[1.03] active:scale-[0.97] transition-all select-none"
+      title="Quote in reply"
+      aria-label="Quote selected text"
     >
-      <div
-        role="tooltip"
-        className={`pointer-events-none absolute ${tooltipPosClass} px-2.5 py-0.5 rounded-full border-0 bg-[#1c1c1e] dark:bg-[#2c2c2e] text-white dark:text-[#f5f5f7] text-[11px] font-medium leading-tight whitespace-nowrap shadow-sm opacity-0 translate-y-0.5 group-hover/ctx:opacity-100 group-hover/ctx:translate-y-0 transition-all duration-150 ease-out z-50 tabular-nums`}
-      >
-        {tooltipText}
-      </div>
-      <svg
-        viewBox="67 58 144 144"
-        fill="none"
-        strokeLinecap="round"
-        className={`w-[19px] h-[19px] ${isSummarizing ? "animate-pulse" : ""}`}
-        aria-hidden="true"
-      >
-        <path
-          d="M98.5 170.5 A57.3 57.3 0 1 1 179.5 170.5"
-          strokeWidth="10"
-          className="stroke-black/[0.12] dark:stroke-[#323232]"
-        />
-        <path
-          d="M98.5 170.5 A57.3 57.3 0 1 1 179.5 170.5"
-          stroke={dialColor}
-          strokeWidth="10"
-          pathLength="100"
-          style={{
-            strokeDasharray: `${percent} 200`,
-            opacity: percent === 0 ? 0 : 1,
-            transition: "stroke-dasharray 300ms ease, stroke 300ms ease, opacity 200ms ease",
-          }}
-        />
-        <path
-          d="M139 91 V116"
-          strokeWidth="10"
-          className="stroke-[#555450] dark:stroke-white"
-          style={{
-            transformOrigin: "139px 130px",
-            transform: `rotate(${percent * 2.7 - 135}deg)`,
-            transition: "transform 300ms ease",
-          }}
-        />
-        <circle
-          cx="139"
-          cy="130"
-          r="13.5"
-          strokeWidth="9.2"
-          className="stroke-[#555450] dark:stroke-white"
-        />
-      </svg>
-    </div>
+      <QuoteIcon size={12} className="shrink-0 opacity-90" />
+      <span>Quote</span>
+    </button>,
+    document.body,
   );
 };
 
@@ -1664,6 +1690,9 @@ const ChatComposer = React.memo(({
   setDismissedChoiceId,
   isRightPanel = false,
   onComposerFocus = null,
+  quotedItems = [],
+  onRemoveQuote = null,
+  onClearQuotes = null,
 }) => {
   const {
     messages = [],
@@ -1678,7 +1707,6 @@ const ChatComposer = React.memo(({
     clearChatError,
     retryLastMessage,
     isResponseWriting,
-    contextStatus,
     sessionId,
   } = useContext(ChatContext);
   const draftKey =
@@ -1963,9 +1991,22 @@ const ChatComposer = React.memo(({
     if (activeTool?.tag) {
       finalQuery = `${activeTool.tag} ${finalQuery}`;
     }
+    if (quotedItems.length > 0) {
+      const formattedQuotes = quotedItems
+        .map((item) =>
+          item.text
+            .trim()
+            .split(/\r?\n/)
+            .map((line) => `> ${line}`)
+            .join("\n"),
+        )
+        .join("\n\n");
+      finalQuery = `${formattedQuotes}\n\n${finalQuery}`;
+    }
 
     handleSend(attachedPage, finalQuery);
     setQuery("");
+    if (onClearQuotes) onClearQuotes();
     try {
       localStorage.removeItem(draftKey);
       localStorage.removeItem("noema-chat-draft:new");
@@ -2641,15 +2682,58 @@ const ChatComposer = React.memo(({
               </button>
             );
 
+            const quotePillEl =
+              quotedItems.length > 0 ? (
+                <div className="mb-2.5 flex items-center flex-wrap gap-1.5 max-w-full">
+                  {quotedItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-2 ${
+                        isPcPill || isRightPanel ? "rounded-[9px]" : "rounded-[19px]"
+                      } bg-black/[0.04] dark:bg-white/[0.06] text-[12.5px] font-normal text-[#2c2c2b] dark:text-[#f0efed] select-none max-w-full`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <CornerDownRight
+                        size={12.5}
+                        strokeWidth={1.8}
+                        className="shrink-0 text-[#7d7a75] dark:text-[#ada9a3]"
+                      />
+                      <span className="max-w-[200px] sm:max-w-[260px] truncate leading-tight">
+                        “{item.text.replace(/\s+/g, " ")}”
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onRemoveQuote?.(item.id)}
+                        className="w-4 h-4 rounded-full flex items-center justify-center text-[#7d7a75] hover:text-[#2c2c2b] dark:text-[#ada9a3] dark:hover:text-[#f0efed] hover:bg-black/10 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                        title="Remove quote"
+                        aria-label="Remove quote"
+                      >
+                        <HugeiconsIcon
+                          icon={Cancel01Icon}
+                          size={10}
+                          className="shrink-0 select-none"
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null;
+
             if (isPcPill) {
               return (
                 <>
                   {/* PC Active Chat Compact Composer */}
                   <div
-                    className="KagZ-composer-box relative flex items-end gap-2 w-full pl-3.5 pr-[11.3px] py-[7px] rounded-[14px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text"
+                    className={`KagZ-composer-box relative flex w-full rounded-[14px] border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text ${
+                      quotePillEl
+                        ? "flex-col px-1.5 pt-[6px] pb-2.5"
+                        : "items-end gap-2 pl-3.5 pr-[11.3px] py-[7px]"
+                    }`}
                     onClick={() => textareaRef?.current?.focus()}
                   >
-                    <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
+                    {quotePillEl}
+                    <div className={`flex items-end gap-2 w-full ${quotePillEl ? "pl-2 pr-[5.3px] min-h-[40px]" : ""}`}>
+                      <div className="flex items-center flex-wrap flex-1 min-w-0 gap-x-1.5">
                       {activeTool && (
                         <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px]">
                           {activeTool.toolkit ? (
@@ -2670,11 +2754,11 @@ const ChatComposer = React.memo(({
                               className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
                             />
                           ) : null}
-                          <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
-                            {activeTool.label}
-                          </span>
-                        </div>
-                      )}
+                        <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
+                          {activeTool.label}
+                        </span>
+                      </div>
+                    )}
                       {textareaEl}
                     </div>
 
@@ -2682,15 +2766,12 @@ const ChatComposer = React.memo(({
                       {sendOrStopBtn}
                     </div>
                   </div>
+                  </div>
 
                   {/* Footer Controls below PC Composer */}
                   <div className="relative flex items-center justify-between mt-1.5 px-3">
                     <div className="flex items-center gap-1">
                       {attachBtn}
-                      <ContextUsageRing
-                        contextStatus={contextStatus}
-                        className="w-7 h-7"
-                      />
                     </div>
                     <span className="absolute left-1/2 -translate-x-1/2 text-[11.5px] text-[#7A7875] select-none pointer-events-none whitespace-nowrap">
                       KagZ is AI and can make mistakes.
@@ -2710,11 +2791,15 @@ const ChatComposer = React.memo(({
                 <div
                   className={`KagZ-composer-box relative flex w-full border focus-within:border-black/[0.14] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-all duration-200 cursor-text ${
                     isRightPanel
-                      ? "items-end gap-2 pl-3.5 pr-[11.3px] py-[7px] rounded-[14px]"
-                      : "flex-col px-4 pt-3 pb-2.5 rounded-[24px]"
+                      ? quotePillEl
+                        ? "flex-col px-1.5 pt-[6px] pb-2.5 rounded-[14px]"
+                        : "items-end gap-2 pl-3.5 pr-[11.3px] py-[7px] rounded-[14px]"
+                      : `flex-col ${quotePillEl ? "px-1.5 pt-[6px] pb-3" : "px-4 pt-3 pb-2.5"} rounded-[24px]`
                   }`}
                   onClick={() => textareaRef?.current?.focus()}
                 >
+                  {quotePillEl}
+                  <div className={isRightPanel ? `flex items-end gap-2 w-full ${quotePillEl ? "pl-2 pr-[5.3px] min-h-[40px]" : ""}` : quotePillEl ? "px-2.5 min-h-[38px]" : "contents"}>
                   <div
                     className={`flex flex-wrap gap-x-1.5 ${
                       isRightPanel
@@ -2767,6 +2852,7 @@ const ChatComposer = React.memo(({
                       </div>
                     </div>
                   )}
+                  </div>
                 </div>
 
                 {/* Footer Controls below composer (right panel only; mobile keeps them inside) */}
@@ -2774,10 +2860,6 @@ const ChatComposer = React.memo(({
                   <div className="relative flex items-center justify-between px-2 mt-1.5">
                     <div className="flex items-center gap-1">
                       {attachBtn}
-                      <ContextUsageRing
-                        contextStatus={contextStatus}
-                        className="w-7 h-7"
-                      />
                     </div>
                     <div className="flex items-center gap-1">
                       {thinkingBtn}
@@ -2983,11 +3065,6 @@ const ChatComposer = React.memo(({
                   />
                 )}
               </button>
-
-              <ContextUsageRing
-                contextStatus={contextStatus}
-                className="w-8 h-8 hidden md:flex"
-              />
             </div>
 
             {/* Right Controls */}
@@ -3058,7 +3135,6 @@ const AIChat = ({ isRightPanel = false }) => {
     fetchMoreMessages,
     loadSession,
     sessionId,
-    contextStatus,
   } = useContext(ChatContext);
   const streamingMessage = useContext(ChatStreamContext);
   const {
@@ -3089,8 +3165,47 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const [isTitleMenuOpen, setIsTitleMenuOpen] = useState(false);
   const [recentSessions, setRecentSessions] = useState([]);
+  const [quotedState, setQuotedState] = useState({ sessionId: null, items: [] });
   const [isMobileViewport, setIsMobileViewport] = useState(
     () => typeof window !== "undefined" && window.innerWidth < 640,
+  );
+
+  const quotedItems =
+    quotedState.sessionId === (sessionId ?? null) ? quotedState.items : [];
+
+  const removeQuotedItem = useCallback((id) => {
+    setQuotedState((prev) => ({
+      ...prev,
+      items: prev.items.filter((item) => item.id !== id),
+    }));
+  }, []);
+
+  const clearQuotedItems = useCallback(() => {
+    setQuotedState({ sessionId: null, items: [] });
+  }, []);
+
+  const handleQuoteText = useCallback(
+    (text) => {
+      const trimmed = text?.trim();
+      if (!trimmed) return;
+      const activeSid = sessionId ?? null;
+      setQuotedState((prev) => {
+        const currentItems = prev.sessionId === activeSid ? prev.items : [];
+        if (currentItems.some((item) => item.text === trimmed)) return prev;
+        return {
+          sessionId: activeSid,
+          items: [
+            ...currentItems,
+            {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              text: trimmed,
+            },
+          ],
+        };
+      });
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+    [sessionId],
   );
 
   useEffect(() => {
@@ -3602,6 +3717,10 @@ const AIChat = ({ isRightPanel = false }) => {
                 </motion.button>
               )}
             </AnimatePresence>
+            <SelectionQuotePill
+              containerRef={chatScrollRef}
+              onQuote={handleQuoteText}
+            />
             <ChatComposer
               textareaRef={textareaRef}
               handleSend={handleSend}
@@ -3610,6 +3729,9 @@ const AIChat = ({ isRightPanel = false }) => {
               setDismissedChoiceId={setDismissedChoiceId}
               isRightPanel={isRightPanel}
               onComposerFocus={handleComposerFocus}
+              quotedItems={quotedItems}
+              onRemoveQuote={removeQuotedItem}
+              onClearQuotes={clearQuotedItems}
             />
           </div>
 
@@ -3736,13 +3858,8 @@ const AIChat = ({ isRightPanel = false }) => {
             </div>
           </div>
 
-          {/* Right: Context Ring (mobile) + Sources Toggle + Dock to Sidebar + New Chat */}
+          {/* Right: Sources Toggle + Dock to Sidebar + New Chat */}
           <div className="flex items-center gap-1 shrink-0">
-            <ContextUsageRing
-              contextStatus={contextStatus}
-              className="w-7 h-7 md:hidden"
-              tooltipPlacement="bottom"
-            />
             {sessionSources.length > 0 && (
               <button
                 type="button"
@@ -3961,6 +4078,10 @@ const AIChat = ({ isRightPanel = false }) => {
                         </motion.button>
                       )}
                     </AnimatePresence>
+                    <SelectionQuotePill
+                      containerRef={chatScrollRef}
+                      onQuote={handleQuoteText}
+                    />
                     <ChatComposer
                       textareaRef={textareaRef}
                       handleSend={handleSend}
@@ -3969,6 +4090,9 @@ const AIChat = ({ isRightPanel = false }) => {
                       setDismissedChoiceId={setDismissedChoiceId}
                       isRightPanel={isRightPanel}
                       onComposerFocus={handleComposerFocus}
+                      quotedItems={quotedItems}
+                      onRemoveQuote={removeQuotedItem}
+                      onClearQuotes={clearQuotedItems}
                     />
                   </div>
                 </div>

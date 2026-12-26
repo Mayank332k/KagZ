@@ -32,12 +32,25 @@ axiosRetry(api, {
 });
 
 let refreshPromise = null;
+let lastRefreshedAt = 0;
 
-const refreshAuthSession = async () => {
+api.interceptors.request.use((config) => {
+  config._startedAt = Date.now();
+  return config;
+});
+
+const refreshAuthSession = async (requestStartedAt = Date.now()) => {
+  if (
+    lastRefreshedAt > 0 &&
+    (requestStartedAt <= lastRefreshedAt || Date.now() - lastRefreshedAt < 3000)
+  ) {
+    return;
+  }
   if (!refreshPromise) {
     refreshPromise = api
       .post('/auth/refresh')
       .then(() => {
+        lastRefreshedAt = Date.now();
         refreshPromise = null;
       })
       .catch((refreshError) => {
@@ -59,6 +72,9 @@ const refreshAuthSession = async () => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return Promise.reject(error);
+    }
     const originalRequest = error.config;
 
     // Intercept 401 Unauthorized errors to attempt silent token refresh
@@ -75,7 +91,7 @@ api.interceptors.response.use(
       }
 
       originalRequest._retry = true;
-      await refreshAuthSession();
+      await refreshAuthSession(originalRequest._startedAt);
       return api(originalRequest);
     }
 
@@ -275,10 +291,11 @@ export const pagesAPI = {
 const BASE_URL = API_BASE_URL;
 
 const fetchWithRefresh = async (url, options = {}) => {
+  const startedAt = Date.now();
   let response = await fetch(url, options);
 
   if (response.status === 401) {
-    await refreshAuthSession();
+    await refreshAuthSession(startedAt);
     response = await fetch(url, options);
   }
   return response;
