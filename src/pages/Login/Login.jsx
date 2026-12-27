@@ -8,7 +8,8 @@ import { Eye, EyeOff, X } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import useAsyncAction from '../../hooks/useAsyncAction';
-import landingImg from '../../assets/img.png';
+import landingAvif from '../../assets/hero.avif';
+import landingWebp from '../../assets/hero.webp';
 
 const RuleRow = ({ error = false, children }) => (
     <div className={`flex items-center gap-2 pb-1.5 ${error ? 'text-[#FF6B6B]' : 'text-[#F0EFEC]/40'}`}>
@@ -417,11 +418,19 @@ const Login = () => {
                     transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
                     className="w-[630px] h-[830px] relative rounded-[20px] overflow-hidden shadow-2xl"
                 >
-                    <img 
-                        src={landingImg} 
-                        alt="KagZ Knowledge Workspace" 
-                        className="w-full h-full object-cover object-bottom scale-[1.15]"
-                    />
+                    <picture className="block w-full h-full">
+                        <source srcSet={landingAvif} type="image/avif" />
+                        <source srcSet={landingWebp} type="image/webp" />
+                        <img
+                            src={landingWebp}
+                            alt="KagZ Knowledge Workspace"
+                            width={960}
+                            height={1200}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover object-bottom scale-[1.15]"
+                        />
+                    </picture>
                 </motion.div>
             </div>
         </div>
