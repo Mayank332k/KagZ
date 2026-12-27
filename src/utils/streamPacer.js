@@ -1,34 +1,43 @@
 /**
- * Even-Speed Stream Pacer
+ * Adaptive Proportional Word-Boundary Stream Pacer
  *
- * Collects incoming SSE bursts into a buffer and releases characters at a steady,
- * delta-time-normalized per-frame pace via requestAnimationFrame so token
- * rendering stays smooth regardless of bursty network/backend delivery.
+ * Collects incoming SSE bursts into a queue and drains a proportional slice
+ * (~22% of backlog, word-aligned) every ~24ms so streaming stays smooth without
+ * ever falling behind, stalling, or hitting drain timeouts on long responses.
  */
 
 export function createStreamPacer({ onFlush, onComplete }) {
   let queue = "";
   let rafId = null;
-  let lastTickTime = 0;
-  let charCarry = 0;
-  let smoothedRate = 90;
+  let lastFlushTime = 0;
   let isDone = false;
   let isAborted = false;
   let resolveDrain = null;
 
-  // Base speed ~90 chars/sec; smoothly interpolates upward only on sustained backlogs.
-  const BASE_CHARS_PER_SEC = 90;
-  const MAX_CHARS_PER_SEC = 420;
+  const FRAME_INTERVAL_MS = 24;
 
-  const takeEvenSlice = (buf, count) => {
+  const extractWordBatch = (buf, targetChars, flushAll) => {
     if (!buf) return "";
-    if (count >= buf.length) return buf;
-    let end = count;
-    // Avoid splitting a UTF-16 surrogate pair (e.g. emoji) mid-stream.
-    const code = buf.charCodeAt(end - 1);
-    if (code >= 0xd800 && code <= 0xdbff && end < buf.length) {
-      end += 1;
+    if (flushAll || buf.length <= targetChars) return buf;
+
+    let end = targetChars;
+    while (end < buf.length && !/\s/.test(buf[end])) {
+      end++;
     }
+    while (end < buf.length && /[ \t]/.test(buf[end])) {
+      end++;
+    }
+
+    // Avoid huge jumps on unbroken tokens (e.g. long URLs)
+    const maxUnbroken = Math.max(targetChars * 2, 32);
+    if (end > maxUnbroken) {
+      end = maxUnbroken;
+      const code = buf.charCodeAt(end - 1);
+      if (code >= 0xd800 && code <= 0xdbff && end < buf.length) {
+        end += 1;
+      }
+    }
+
     return buf.slice(0, end);
   };
 
@@ -36,24 +45,14 @@ export function createStreamPacer({ onFlush, onComplete }) {
     rafId = null;
     if (isAborted) return;
 
-    const dtMs =
-      lastTickTime > 0 ? Math.min(64, Math.max(4, now - lastTickTime)) : 16.67;
-    lastTickTime = now;
+    if (!lastFlushTime || now - lastFlushTime >= FRAME_INTERVAL_MS) {
+      lastFlushTime = now;
 
-    if (queue.length > 0) {
-      const backlogBoost = queue.length > 60 ? (queue.length - 60) * 1.6 : 0;
-      const baseTarget = Math.min(
-        MAX_CHARS_PER_SEC,
-        BASE_CHARS_PER_SEC + backlogBoost,
-      );
-      const targetRate = isDone ? Math.max(baseTarget, 240) : baseTarget;
-      smoothedRate += (targetRate - smoothedRate) * (isDone ? 0.24 : 0.14);
-      charCarry += (smoothedRate * dtMs) / 1000;
-
-      const count = Math.floor(charCarry);
-      if (count >= 1) {
-        charCarry -= count;
-        const chunk = takeEvenSlice(queue, count);
+      if (queue.length > 0) {
+        const targetChars = isDone
+          ? Math.max(12, Math.ceil(queue.length * 0.35))
+          : Math.max(3, Math.ceil(queue.length * 0.1));
+        const chunk = extractWordBatch(queue, targetChars, false);
         if (chunk.length > 0) {
           queue = queue.slice(chunk.length);
           onFlush?.(chunk);
@@ -62,8 +61,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
     }
 
     if (queue.length === 0) {
-      charCarry = 0;
-      smoothedRate = BASE_CHARS_PER_SEC;
       if (isDone) {
         if (resolveDrain) {
           resolveDrain();
@@ -72,7 +69,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
         onComplete?.();
         return;
       }
-      lastTickTime = 0;
+      lastFlushTime = 0;
       return;
     }
 
@@ -94,7 +91,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
         onComplete?.();
         return;
       }
-      if (!lastTickTime) lastTickTime = performance.now();
       rafId = requestAnimationFrame(tick);
     }
   };
@@ -104,6 +100,10 @@ export function createStreamPacer({ onFlush, onComplete }) {
       if (isAborted || !text) return;
       queue += text;
       startLoop();
+    },
+
+    getQueueLength() {
+      return queue.length;
     },
 
     markDone() {
@@ -134,7 +134,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
           resolve();
         };
         resolveDrain = finish;
-        // Fallback if tab is backgrounded / rAF pauses so drain never hangs indefinitely
         timerId = setTimeout(() => {
           if (rafId) {
             cancelAnimationFrame(rafId);
@@ -160,8 +159,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      charCarry = 0;
-      smoothedRate = BASE_CHARS_PER_SEC;
       if (queue.length > 0 && !isAborted) {
         const remaining = queue;
         queue = "";
@@ -179,8 +176,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
     abort() {
       isAborted = true;
       queue = "";
-      charCarry = 0;
-      smoothedRate = BASE_CHARS_PER_SEC;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;

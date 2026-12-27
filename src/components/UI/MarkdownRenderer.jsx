@@ -11,6 +11,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
+import ThinkingDotMatrix from "../Chat/ThinkingDotMatrix";
 import { healStreamingMarkdown } from "../../utils/markdownHealer";
 import "katex/dist/katex.min.css";
 import "./MarkdownRenderer.css";
@@ -735,6 +736,16 @@ const MarkdownBlock = React.memo(
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
   const containerRef = useRef(null);
   const [hasStreamed, setHasStreamed] = useState(isStreaming);
+  const [stalledForContent, setStalledForContent] = useState(null);
+  const isStreamStalled = isStreaming && stalledForContent === content;
+
+  useEffect(() => {
+    if (!isStreaming) return undefined;
+    const timer = setTimeout(() => {
+      setStalledForContent(content);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [isStreaming, content]);
 
   useEffect(() => {
     if (isStreaming) {
@@ -777,6 +788,12 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     [processedContent, hasStreamed],
   );
 
+  const stalledLoader = isStreamStalled ? (
+    <div className="mt-1.5 flex items-center" aria-label="Waiting for response">
+      <ThinkingDotMatrix size={16} className="text-[#8e8e93]" />
+    </div>
+  ) : null;
+
   if (hasStreamed && streamingBlocks && streamingBlocks.length > 0) {
     const lastIdx = streamingBlocks.length - 1;
     return (
@@ -789,6 +806,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
             showCursor={isStreaming && idx === lastIdx}
           />
         ))}
+        {stalledLoader}
       </div>
     );
   }
@@ -801,6 +819,7 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
         isStreaming={hasStreamed}
         showCursor={isStreaming}
       />
+      {stalledLoader}
     </div>
   );
 };
