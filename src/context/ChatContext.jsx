@@ -687,7 +687,7 @@ export const ChatProvider = ({ children }) => {
       if (signal.aborted) {
         pacer.abort();
       } else {
-        pacer.flushImmediately();
+        await pacer.drain();
       }
       if (abortControllerRef.current?.signal === signal) {
         abortControllerRef.current = null;

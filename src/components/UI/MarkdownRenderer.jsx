@@ -2,7 +2,6 @@ import React, {
   Suspense,
   lazy,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,7 +11,6 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeRaw from "rehype-raw";
 import rehypeKatex from "rehype-katex";
-import ThinkingDotMatrix from "../Chat/ThinkingDotMatrix";
 import { healStreamingMarkdown } from "../../utils/markdownHealer";
 import "katex/dist/katex.min.css";
 import "./MarkdownRenderer.css";
@@ -577,6 +575,53 @@ function findLastBlockInHast(node, state, activeBlock = null) {
   }
 }
 
+const TAIL_CHAR_COUNT = 10;
+
+function wrapLastTextNodeTail(node, tailLength = TAIL_CHAR_COUNT) {
+  if (!node || !Array.isArray(node.children)) return false;
+  if (node.type === "element") {
+    const tag = node.tagName;
+    if (tag === "pre" || tag === "code" || tag === "kbd" || tag === "svg") return false;
+    const cls = node.properties?.className;
+    if (Array.isArray(cls) && cls.some((c) => String(c).includes("katex"))) return false;
+  }
+
+  for (let i = node.children.length - 1; i >= 0; i--) {
+    const child = node.children[i];
+    if (child.type === "text" && child.value) {
+      const val = child.value;
+      if (!val.trim()) continue;
+      const chars = Array.from(val);
+      const sliceLen = Math.min(tailLength, chars.length);
+      const splitIdx = chars.length - sliceLen;
+      const head = chars.slice(0, splitIdx).join("");
+      const tailChars = chars.slice(splitIdx);
+      const offset = TAIL_CHAR_COUNT - sliceLen;
+      const replacement = [];
+      if (head) {
+        replacement.push({ type: "text", value: head });
+      }
+      tailChars.forEach((ch, idx) => {
+        const step = offset + idx;
+        replacement.push({
+          type: "element",
+          tagName: "span",
+          properties: {
+            className: [`stream-tail-char`, `stream-tail-${step}`],
+          },
+          children: [{ type: "text", value: ch }],
+        });
+      });
+      node.children.splice(i, 1, ...replacement);
+      return true;
+    }
+    if (child.type === "element" && wrapLastTextNodeTail(child, tailLength)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function createStreamingWordRevealPlugin(showCursor = false) {
   return function rehypeStreamingWordReveal() {
     return (tree) => {
@@ -585,16 +630,7 @@ function createStreamingWordRevealPlugin(showCursor = false) {
       const state = { lastBlock: null };
       findLastBlockInHast(tree, state);
       if (state.lastBlock && Array.isArray(state.lastBlock.children)) {
-        state.lastBlock.children.push({
-          type: "element",
-          tagName: "span",
-          properties: {
-            className: ["stream-cursor-anchor"],
-            "data-stream-cursor-anchor": "true",
-            "aria-hidden": "true",
-          },
-          children: [],
-        });
+        wrapLastTextNodeTail(state.lastBlock, TAIL_CHAR_COUNT);
       }
     };
   };
@@ -698,7 +734,6 @@ const MarkdownBlock = React.memo(
 
 const MarkdownRenderer = ({ content, isStreaming = false }) => {
   const containerRef = useRef(null);
-  const cursorRef = useRef(null);
   const [hasStreamed, setHasStreamed] = useState(isStreaming);
 
   useEffect(() => {
@@ -742,44 +777,6 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
     [processedContent, hasStreamed],
   );
 
-  useLayoutEffect(() => {
-    const containerEl = containerRef.current;
-    const cursorEl = cursorRef.current;
-    if (!isStreaming || !containerEl || !cursorEl) return;
-
-    const anchorEl = containerEl.querySelector(
-      '[data-stream-cursor-anchor="true"]',
-    );
-    if (!anchorEl) {
-      cursorEl.style.opacity = "0";
-      return;
-    }
-
-    const containerRect = containerEl.getBoundingClientRect();
-    const anchorRect = anchorEl.getBoundingClientRect();
-    const targetX = Math.min(
-      Math.max(0, anchorRect.left - containerRect.left),
-      Math.max(0, containerRect.width - 16),
-    );
-    const targetY = Math.max(
-      0,
-      anchorRect.top - containerRect.top + (anchorRect.height - 16) / 2,
-    );
-
-    cursorEl.style.transform = `translate3d(${targetX}px, ${targetY}px, 0)`;
-    cursorEl.style.opacity = "1";
-  }, [isStreaming, processedContent]);
-
-  const cursorOverlay = isStreaming ? (
-    <span
-      ref={cursorRef}
-      className="stream-cursor-glide inline-flex items-center"
-      aria-hidden="true"
-    >
-      <ThinkingDotMatrix size={16} className="text-[#111827] dark:text-white" />
-    </span>
-  ) : null;
-
   if (hasStreamed && streamingBlocks && streamingBlocks.length > 0) {
     const lastIdx = streamingBlocks.length - 1;
     return (
@@ -788,11 +785,10 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
           <MarkdownBlock
             key={idx}
             content={block}
-            isStreaming={idx >= lastIdx - 1 || isStreaming}
+            isStreaming={idx >= lastIdx - 1 && isStreaming}
             showCursor={isStreaming && idx === lastIdx}
           />
         ))}
-        {cursorOverlay}
       </div>
     );
   }
@@ -805,7 +801,6 @@ const MarkdownRenderer = ({ content, isStreaming = false }) => {
         isStreaming={hasStreamed}
         showCursor={isStreaming}
       />
-      {cursorOverlay}
     </div>
   );
 };

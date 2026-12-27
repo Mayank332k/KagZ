@@ -1,45 +1,60 @@
 /**
- * Stream Pacer with 100ms Burst Batching
+ * Even-Speed Stream Pacer
  *
- * Batches incoming stream tokens into 100ms windows (~10 renders/sec) and
- * flushes complete words received in that window for fluid, jitter-free streaming.
+ * Collects incoming SSE bursts into a buffer and releases characters at a steady,
+ * delta-time-normalized per-frame pace via requestAnimationFrame so token
+ * rendering stays smooth regardless of bursty network/backend delivery.
  */
 
 export function createStreamPacer({ onFlush, onComplete }) {
   let queue = "";
   let rafId = null;
-  let lastFlushTime = 0;
-  let hasFlushedOnce = false;
+  let lastTickTime = 0;
+  let charCarry = 0;
+  let smoothedRate = 90;
   let isDone = false;
   let isAborted = false;
   let resolveDrain = null;
 
-  const FLUSH_INTERVAL_MS = 100;
+  // Base speed ~90 chars/sec; smoothly interpolates upward only on sustained backlogs.
+  const BASE_CHARS_PER_SEC = 90;
+  const MAX_CHARS_PER_SEC = 420;
 
-  const extractBatch = (buf, flushAll) => {
+  const takeEvenSlice = (buf, count) => {
     if (!buf) return "";
-    if (flushAll) return buf;
-    const lastSpace = buf.search(/\s[^\s]*$/);
-    if (lastSpace > 0) return buf.slice(0, lastSpace + 1);
-    return buf;
+    if (count >= buf.length) return buf;
+    let end = count;
+    // Avoid splitting a UTF-16 surrogate pair (e.g. emoji) mid-stream.
+    const code = buf.charCodeAt(end - 1);
+    if (code >= 0xd800 && code <= 0xdbff && end < buf.length) {
+      end += 1;
+    }
+    return buf.slice(0, end);
   };
 
   const tick = (now) => {
     rafId = null;
     if (isAborted) return;
 
-    if (!lastFlushTime) lastFlushTime = now;
-    const elapsed = now - lastFlushTime;
+    const dtMs =
+      lastTickTime > 0 ? Math.min(64, Math.max(4, now - lastTickTime)) : 16.67;
+    lastTickTime = now;
 
     if (queue.length > 0) {
-      const shouldFlush = !hasFlushedOnce || isDone || elapsed >= FLUSH_INTERVAL_MS;
+      const backlogBoost = queue.length > 60 ? (queue.length - 60) * 1.6 : 0;
+      const baseTarget = Math.min(
+        MAX_CHARS_PER_SEC,
+        BASE_CHARS_PER_SEC + backlogBoost,
+      );
+      const targetRate = isDone ? Math.max(baseTarget, 240) : baseTarget;
+      smoothedRate += (targetRate - smoothedRate) * (isDone ? 0.24 : 0.14);
+      charCarry += (smoothedRate * dtMs) / 1000;
 
-      if (shouldFlush) {
-        lastFlushTime = now;
-        hasFlushedOnce = true;
-
-        const chunk = extractBatch(queue, isDone);
-        if (chunk && chunk.length > 0) {
+      const count = Math.floor(charCarry);
+      if (count >= 1) {
+        charCarry -= count;
+        const chunk = takeEvenSlice(queue, count);
+        if (chunk.length > 0) {
           queue = queue.slice(chunk.length);
           onFlush?.(chunk);
         }
@@ -47,6 +62,8 @@ export function createStreamPacer({ onFlush, onComplete }) {
     }
 
     if (queue.length === 0) {
+      charCarry = 0;
+      smoothedRate = BASE_CHARS_PER_SEC;
       if (isDone) {
         if (resolveDrain) {
           resolveDrain();
@@ -55,7 +72,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
         onComplete?.();
         return;
       }
-      lastFlushTime = 0;
+      lastTickTime = 0;
       return;
     }
 
@@ -77,7 +94,7 @@ export function createStreamPacer({ onFlush, onComplete }) {
         onComplete?.();
         return;
       }
-      lastFlushTime = 0;
+      if (!lastTickTime) lastTickTime = performance.now();
       rafId = requestAnimationFrame(tick);
     }
   };
@@ -143,6 +160,8 @@ export function createStreamPacer({ onFlush, onComplete }) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
+      charCarry = 0;
+      smoothedRate = BASE_CHARS_PER_SEC;
       if (queue.length > 0 && !isAborted) {
         const remaining = queue;
         queue = "";
@@ -160,6 +179,8 @@ export function createStreamPacer({ onFlush, onComplete }) {
     abort() {
       isAborted = true;
       queue = "";
+      charCarry = 0;
+      smoothedRate = BASE_CHARS_PER_SEC;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
@@ -168,10 +189,6 @@ export function createStreamPacer({ onFlush, onComplete }) {
         resolveDrain();
         resolveDrain = null;
       }
-    },
-
-    getQueueLength() {
-      return queue.length;
     },
   };
 }

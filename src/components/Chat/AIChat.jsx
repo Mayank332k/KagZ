@@ -3514,6 +3514,14 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const sourcesSheetValue = useMemo(() => ({ openSources: setActiveSources }), []);
 
+  const renderedMessages = useMemo(
+    () =>
+      streamingMessage
+        ? [...messages, { ...streamingMessage, __isStreaming: true }]
+        : messages,
+    [messages, streamingMessage],
+  );
+
   // If rendered as a Right Sidebar Panel in Dashboard
   if (isRightPanel) {
     return (
@@ -3635,9 +3643,12 @@ const AIChat = ({ isRightPanel = false }) => {
               </div>
             ) : (
               <>
-                {messages.map((msg, idx) => {
+                {renderedMessages.map((msg, idx) => {
+                  const isActiveStream = Boolean(msg.__isStreaming);
                   const nextMsg =
-                    idx < messages.length - 1 ? messages[idx + 1] : null;
+                    !isActiveStream && idx < renderedMessages.length - 1
+                      ? renderedMessages[idx + 1]
+                      : null;
                   const isChoiceResolved = Boolean(
                     nextMsg &&
                     nextMsg.role === "user" &&
@@ -3649,16 +3660,15 @@ const AIChat = ({ isRightPanel = false }) => {
                   return (
                     <ChatMessageItem
                       key={
+                        msg.clientId ||
                         msg.id ||
                         msg._id ||
                         `${msg.role}-${msg.createdAt || msg.timestamp || idx}`
                       }
                       msg={msg}
                       idx={idx}
-                      isLatest={
-                        idx === messages.length - 1 && !streamingMessage
-                      }
-                      isStreaming={false}
+                      isLatest={idx === renderedMessages.length - 1}
+                      isStreaming={isActiveStream}
                       isChoiceResolved={isChoiceResolved}
                       resolvedAnswer={resolvedAnswer}
                       onSelectChoice={handleSelectChoice}
@@ -3672,25 +3682,6 @@ const AIChat = ({ isRightPanel = false }) => {
                     />
                   );
                 })}
-                {streamingMessage && (
-                  <ChatMessageItem
-                    key="active-streaming-message"
-                    msg={streamingMessage}
-                    idx={messages.length}
-                    isLatest={true}
-                    isStreaming={true}
-                    isChoiceResolved={false}
-                    resolvedAnswer={null}
-                    onSelectChoice={handleSelectChoice}
-                    onSkipChoice={handleSkipChoice}
-                    dismissedChoiceId={dismissedChoiceId}
-                    choiceSelectedIndex={choiceSelectedIndex}
-                    onSelectedIndexChange={setChoiceSelectedIndex}
-                    composio={composio}
-                    onConnectorError={handleConnectorError}
-                    onUseConnector={handleUseConnector}
-                  />
-                )}
               </>
             )}
           </div>
@@ -3995,9 +3986,12 @@ const AIChat = ({ isRightPanel = false }) => {
                     <MessageSkeletonLoader isRightPanel={true} />
                   )}
                   <div className="message-list">
-                    {messages.map((msg, idx) => {
+                    {renderedMessages.map((msg, idx) => {
+                      const isActiveStream = Boolean(msg.__isStreaming);
                       const nextMsg =
-                        idx < messages.length - 1 ? messages[idx + 1] : null;
+                        !isActiveStream && idx < renderedMessages.length - 1
+                          ? renderedMessages[idx + 1]
+                          : null;
                       const isChoiceResolved = Boolean(
                         nextMsg &&
                         nextMsg.role === "user" &&
@@ -4016,10 +4010,8 @@ const AIChat = ({ isRightPanel = false }) => {
                           }
                           msg={msg}
                           idx={idx}
-                          isLatest={
-                            idx === messages.length - 1 && !streamingMessage
-                          }
-                          isStreaming={false}
+                          isLatest={idx === renderedMessages.length - 1}
+                          isStreaming={isActiveStream}
                           isChoiceResolved={isChoiceResolved}
                           resolvedAnswer={resolvedAnswer}
                           onSelectChoice={handleSelectChoice}
@@ -4033,25 +4025,6 @@ const AIChat = ({ isRightPanel = false }) => {
                         />
                       );
                     })}
-                    {streamingMessage && (
-                      <RightPanelMessageItem
-                        key={streamingMessage.clientId || "active-streaming-message"}
-                        msg={streamingMessage}
-                        idx={messages.length}
-                        isLatest={true}
-                        isStreaming={true}
-                        isChoiceResolved={false}
-                        resolvedAnswer={null}
-                        onSelectChoice={handleSelectChoice}
-                        onSkipChoice={handleSkipChoice}
-                        dismissedChoiceId={dismissedChoiceId}
-                        choiceSelectedIndex={choiceSelectedIndex}
-                        onSelectedIndexChange={setChoiceSelectedIndex}
-                        composio={composio}
-                        onConnectorError={handleConnectorError}
-                        onUseConnector={handleUseConnector}
-                      />
-                    )}
                   </div>
                 </div>
 

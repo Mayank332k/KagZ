@@ -289,18 +289,19 @@
 }
 
 @media (max-width: 767px) {
-  .KagZ-composer-box {
-    background-color: #f8f8f7;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+  .KagZ-composer-box,
+  .KagZ-composer-box:focus-within,
+  :where(.dark, .dark *) .KagZ-composer-box {
+    border: none !important;
   }
 
+  .KagZ-composer-box,
   .KagZ-composer-box:focus-within {
-    border-color: rgba(0, 0, 0, 0.18);
+    background-color: #fcfcfb;
   }
 
   :where(.dark, .dark *) .KagZ-composer-box {
-    background-color: #222222 !important;
-    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background-color: #2a2a2a !important;
   }
 }
 
