@@ -15,7 +15,6 @@ import {
   Cancel01Icon,
   Brain03Icon,
   ExpandIcon,
-  BookOpen02Icon,
   QuillWrite01Icon,
   Attachment01Icon,
 } from "@hugeicons/core-free-icons";
@@ -46,6 +45,7 @@ import PageIcon from "../UI/PageIcon";
 import QuoteIcon from "../UI/QuoteIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import HighThinkingIcon from "../UI/HighThinkingIcon";
+import MobileBottomNav from "../UI/MobileBottomNav";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
@@ -687,8 +687,7 @@ const MessageActions = ({ content, timestamp, isLatest, sources }) => {
           title={`View ${sources.length} sources`}
           aria-label="View sources"
         >
-          <HugeiconsIcon
-            icon={BookOpen02Icon}
+          <SourcesIcon
             size={15}
             strokeWidth={1.8}
             className="select-none text-current"
@@ -2825,6 +2824,78 @@ const ChatComposer = React.memo(
                 );
               }
 
+              if (!isPcPill && !isRightPanel) {
+                return (
+                  <div
+                    className={`KagZ-composer-box relative flex w-full border focus-within:border-black/[0.16] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition-all duration-200 cursor-text ${
+                      quotePillEl
+                        ? "flex-col px-2.5 pt-2 pb-1.5 rounded-[24px]"
+                        : "items-end gap-2 pl-2 pr-1.5 py-1.5 rounded-[28px]"
+                    }`}
+                    onClick={() => textareaRef?.current?.focus()}
+                  >
+                    {quotePillEl}
+                    <div className="flex items-end gap-2 w-full">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleAttachPage();
+                        }}
+                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                          attachedPage
+                            ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
+                            : "text-[#55524d] dark:text-[#ece9e3] hover:bg-black/5 dark:hover:bg-white/10"
+                        }`}
+                        title={
+                          attachedPage
+                            ? `Page added: ${attachedPage.title || "Untitled"} (Click to remove)`
+                            : activePage
+                              ? `Add current page: ${activePage.title || "Untitled"}`
+                              : "Add current page"
+                        }
+                        aria-label="Add current page context"
+                      >
+                        <PlusIcon size={20} className="shrink-0" />
+                      </button>
+
+                      <div className="flex items-center flex-wrap gap-x-1.5 flex-1 min-w-0 min-h-[36px] py-[6px]">
+                        {activeTool && (
+                          <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
+                            {activeTool.toolkit ? (
+                              <ToolkitIcon
+                                toolkit={activeTool.toolkit}
+                                className="w-[15px] h-[15px] shrink-0"
+                              />
+                            ) : typeof activeTool.icon === "function" ? (
+                              <activeTool.icon
+                                size={15}
+                                className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                              />
+                            ) : activeTool.icon ? (
+                              <HugeiconsIcon
+                                icon={activeTool.icon}
+                                size={15}
+                                strokeWidth={2}
+                                className="shrink-0 text-[#007AFF] dark:text-[#2f88ff]"
+                              />
+                            ) : null}
+                            <span className="text-[#007AFF] dark:text-[#2f88ff] font-medium">
+                              {activeTool.label}
+                            </span>
+                          </div>
+                        )}
+                        {textareaEl}
+                      </div>
+
+                      <div className="flex items-center shrink-0">
+                        {sendOrStopBtn}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <>
                   {/* Mobile / Right Panel Composer Box */}
@@ -3191,6 +3262,10 @@ const AIChat = ({ isRightPanel = false }) => {
     fetchMoreMessages,
     loadSession,
     sessionId,
+    selectedModel,
+    setSelectedModel,
+    isThinking,
+    setIsThinking,
   } = useContext(ChatContext);
   const streamingMessage = useContext(ChatStreamContext);
   const {
@@ -3872,9 +3947,9 @@ const AIChat = ({ isRightPanel = false }) => {
 
   return (
     <SourcesSheetContext.Provider value={sourcesSheetValue}>
-      <div className="flex flex-col w-full h-full relative bg-[#eae9e6] dark:bg-[#0d0d0d] md:bg-white md:dark:bg-[var(--color-dark-bg)] overflow-hidden">
-        {/* Mobile Top Split-Pill Header */}
-        <div className="md:hidden pt-[calc(24px+env(safe-area-inset-top))] pb-3.5 px-3.5 w-full flex items-center justify-between gap-2 z-40 shrink-0">
+      <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
+        {/* Mobile Top Floating Pills (no black strip) */}
+        <div className="md:hidden pt-[calc(14px+env(safe-area-inset-top))] pb-2 px-3.5 w-full flex items-center justify-between gap-2 z-40 shrink-0 bg-transparent">
           {/* Left Split-Pill: Sidebar Toggle + Chat Title */}
           <div className="inline-flex items-center gap-[3px] min-w-0">
             <button
@@ -3891,56 +3966,24 @@ const AIChat = ({ isRightPanel = false }) => {
               />
             </button>
 
-            <div className="h-[40px] px-3.5 flex items-center rounded-r-[20px] rounded-l-[8px] bg-black/[0.06] dark:bg-[#242424] text-[13.5px] font-medium text-[#2c2c2b] dark:text-[#f0efed] select-none min-w-0 max-w-[165px]">
+            <div className="h-[40px] px-3.5 flex items-center rounded-r-[20px] rounded-l-[8px] bg-black/[0.06] dark:bg-[#242424] text-[13.5px] font-medium text-[#2c2c2b] dark:text-[#f0efed] select-none min-w-0 max-w-[180px]">
               <span className="truncate">{activeChatTitle}</span>
             </div>
           </div>
 
-          {/* Right Split-Pill: Sources + New Chat */}
-          <div className="inline-flex items-center gap-[3px] shrink-0">
-            <button
-              type="button"
-              disabled={sessionSources.length === 0}
-              onClick={() => {
-                if (sessionSources.length === 0) return;
-                setActiveSources((prev) => (prev ? null : sessionSources));
-              }}
-              className={`h-[40px] pl-3.5 pr-3 flex items-center justify-center rounded-l-[18px] rounded-r-[8px] transition-colors ${
-                sessionSources.length === 0
-                  ? "bg-black/[0.04] dark:bg-[#1c1c1c] text-[#2c2c2b]/35 dark:text-[#f0efed]/35 cursor-default"
-                  : activeSources
-                    ? "bg-black/[0.12] dark:bg-[#353538] text-[#181817] dark:text-white cursor-pointer"
-                    : "bg-black/[0.06] dark:bg-[#242424] active:bg-black/[0.1] dark:active:bg-[#2e2e30] text-[#2c2c2b] dark:text-[#f0efed] cursor-pointer"
-              }`}
-              title={
-                sessionSources.length === 0
-                  ? "No sources yet"
-                  : activeSources
-                    ? "Hide sources"
-                    : "View sources used in this session"
-              }
-              aria-label="Toggle sources"
-            >
-              <SourcesIcon
-                size={18}
-                strokeWidth={1.8}
-                className="shrink-0 select-none text-current"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => clearChat()}
-              className="h-[40px] pl-3 pr-3.5 flex items-center justify-center rounded-r-[18px] rounded-l-[8px] bg-black/[0.06] dark:bg-[#242424] active:bg-black/[0.1] dark:active:bg-[#2e2e30] text-[#2c2c2b] dark:text-[#f0efed] transition-colors cursor-pointer"
-              title="New Chat"
-              aria-label="New Chat"
-            >
-              <NewChatIcon
-                size={18}
-                className="shrink-0 select-none text-current"
-              />
-            </button>
-          </div>
+          {/* Right Pill: New Chat */}
+          <button
+            type="button"
+            onClick={() => clearChat()}
+            className="h-[40px] w-[42px] flex items-center justify-center rounded-full bg-black/[0.06] dark:bg-[#242424] active:bg-black/[0.1] dark:active:bg-[#2e2e30] text-[#2c2c2b] dark:text-[#f0efed] transition-colors cursor-pointer shrink-0"
+            title="New Chat"
+            aria-label="New Chat"
+          >
+            <NewChatIcon
+              size={18}
+              className="shrink-0 select-none text-current"
+            />
+          </button>
         </div>
 
         {/* Desktop Top Navbar */}
@@ -4048,15 +4091,8 @@ const AIChat = ({ isRightPanel = false }) => {
         </div>
 
         {/* Content area BELOW top header */}
-        <div className="flex flex-row flex-1 w-full min-h-0 relative overflow-hidden rounded-t-[26px] md:rounded-none bg-white dark:bg-[var(--color-dark-bg)]">
+        <div className="flex flex-row flex-1 w-full min-h-0 relative overflow-hidden bg-white dark:bg-[var(--color-dark-bg)]">
           <div className="chat-container flex-1 min-w-0 flex flex-col h-full relative overflow-hidden">
-            {/* Mobile iOS-style progressive blur + cap blend */}
-            <div className="md:hidden mobile-top-progressive-blend" aria-hidden="true">
-              <div className="mobile-top-blur-layer mobile-top-blur-layer-1" />
-              <div className="mobile-top-blur-layer mobile-top-blur-layer-2" />
-              <div className="mobile-top-blur-layer mobile-top-blur-layer-3" />
-              <div className="mobile-top-blend-tint" />
-            </div>
             {messages.length === 0 && !streamingMessage ? (
               <>
                 <div className="flex-1 flex flex-col items-center justify-center w-full max-w-[870px] mx-auto px-3 sm:px-4 mt-[-4vh] sm:mt-[-5vh] z-10 relative">
@@ -4107,7 +4143,7 @@ const AIChat = ({ isRightPanel = false }) => {
                 {/* Bottom Composer on Mobile in Normal Reply Position */}
                 {isMobileViewport && (
                   <div className="chat-footer">
-                    <div className="w-full max-w-[870px] mx-auto px-2 sm:px-4 relative z-20 pointer-events-auto">
+                    <div className="w-full max-w-[870px] mx-auto px-1 sm:px-4 relative z-20 pointer-events-auto">
                       <ChatComposer
                         textareaRef={textareaRef}
                         handleSend={handleSend}
@@ -4116,6 +4152,29 @@ const AIChat = ({ isRightPanel = false }) => {
                         setDismissedChoiceId={setDismissedChoiceId}
                         isRightPanel={isRightPanel}
                         onComposerFocus={handleComposerFocus}
+                      />
+                      <MobileBottomNav
+                        activeTab={activeSources ? "sources" : "chat"}
+                        hasSources={sessionSources.length > 0}
+                        onHome={() => {
+                          const lastPage = localStorage.getItem(
+                            "noema-last-page-route",
+                          );
+                          navigate(lastPage || "/dashboard/page/new");
+                        }}
+                        onChat={() => {
+                          if (activeSources) setActiveSources(null);
+                        }}
+                        onToggleSources={() => {
+                          if (sessionSources.length === 0) return;
+                          setActiveSources((prev) =>
+                            prev ? null : sessionSources,
+                          );
+                        }}
+                        selectedModel={selectedModel}
+                        onSelectModel={setSelectedModel}
+                        isThinking={isThinking}
+                        onToggleThinking={() => setIsThinking((prev) => !prev)}
                       />
                     </div>
                   </div>
@@ -4214,6 +4273,31 @@ const AIChat = ({ isRightPanel = false }) => {
                       onRemoveQuote={removeQuotedItem}
                       onClearQuotes={clearQuotedItems}
                     />
+                    {isMobileViewport && !isRightPanel && (
+                      <MobileBottomNav
+                        activeTab={activeSources ? "sources" : "chat"}
+                        hasSources={sessionSources.length > 0}
+                        onHome={() => {
+                          const lastPage = localStorage.getItem(
+                            "noema-last-page-route",
+                          );
+                          navigate(lastPage || "/dashboard/page/new");
+                        }}
+                        onChat={() => {
+                          if (activeSources) setActiveSources(null);
+                        }}
+                        onToggleSources={() => {
+                          if (sessionSources.length === 0) return;
+                          setActiveSources((prev) =>
+                            prev ? null : sessionSources,
+                          );
+                        }}
+                        selectedModel={selectedModel}
+                        onSelectModel={setSelectedModel}
+                        isThinking={isThinking}
+                        onToggleThinking={() => setIsThinking((prev) => !prev)}
+                      />
+                    )}
                   </div>
                 </div>
               </>
