@@ -1,11 +1,16 @@
 import path from 'path'
-import { defineConfig } from 'vite'
+import process from 'node:process'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'Config_')
+  const backendTarget = (env.Config_BACKEND_URL || 'https://noema-backend-gj6y.onrender.com').replace(/\/$/, '')
+
+  return {
   envPrefix: 'Config_',
   resolve: {
     alias: {
@@ -118,9 +123,14 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:5001',
+        target: backendTarget,
         changeOrigin: true,
+        // Keep auth cookies first-party on localhost. Strips any Domain
+        // attribute the backend sets so the browser binds the cookie to the
+        // dev origin instead of rejecting it.
+        cookieDomainRewrite: '',
       },
     },
   },
+  }
 })

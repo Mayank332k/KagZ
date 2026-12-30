@@ -39,34 +39,43 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-const refreshAuthSession = async (requestStartedAt = Date.now()) => {
-  if (
-    lastRefreshedAt > 0 &&
-    (requestStartedAt <= lastRefreshedAt || Date.now() - lastRefreshedAt < 3000)
-  ) {
-    return;
+const expireSession = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('auth:session-expired'));
   }
+};
+
+const runRefresh = () => {
   if (!refreshPromise) {
     refreshPromise = api
       .post('/auth/refresh')
       .then(() => {
         lastRefreshedAt = Date.now();
-        refreshPromise = null;
       })
       .catch((refreshError) => {
-        refreshPromise = null;
         const status = refreshError?.response?.status;
         // Only expire the session when the server explicitly rejects the refresh token (401/403).
         // Transient network/5xx errors should not log the user out.
         if (status === 401 || status === 403) {
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('auth:session-expired'));
-          }
+          expireSession();
         }
         throw refreshError;
+      })
+      .finally(() => {
+        refreshPromise = null;
       });
   }
   return refreshPromise;
+};
+
+const refreshAuthSession = async (requestStartedAt = 0) => {
+  // A refresh that completed after this request was sent already rotated the
+  // cookies; retrying the request with them is enough. If a refresh is still
+  // in flight, join it so concurrent 401s never fire parallel refreshes.
+  if (lastRefreshedAt > 0 && requestStartedAt <= lastRefreshedAt && !refreshPromise) {
+    return;
+  }
+  await runRefresh();
 };
 
 api.interceptors.response.use(
@@ -78,7 +87,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Intercept 401 Unauthorized errors to attempt silent token refresh
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest) {
       const url = originalRequest.url || '';
       const isAuthEndpoint =
         url.includes('/auth/login') ||
@@ -87,6 +96,13 @@ api.interceptors.response.use(
         url.includes('/auth/google');
 
       if (isAuthEndpoint) {
+        return Promise.reject(error);
+      }
+
+      // A retried request still getting 401 means the refreshed session is
+      // not valid anymore -> expire it instead of silently failing.
+      if (originalRequest._retry) {
+        expireSession();
         return Promise.reject(error);
       }
 
@@ -297,6 +313,9 @@ const fetchWithRefresh = async (url, options = {}) => {
   if (response.status === 401) {
     await refreshAuthSession(startedAt);
     response = await fetch(url, options);
+    if (response.status === 401) {
+      expireSession();
+    }
   }
   return response;
 };

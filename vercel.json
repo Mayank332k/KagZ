@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://noema-backend-gj6y.onrender.com/api/:path*"
+    },
+    {
       "source": "/((?!assets/|api/|fonts/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }

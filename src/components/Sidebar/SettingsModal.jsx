@@ -585,12 +585,13 @@ const SettingsModal = ({
                     {/* Back Arrow Pill (Left, when search is active) */}
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.currentTarget.blur();
                         setSettingsSearchQuery("");
                         setIsMobileSearchOpen(false);
                       }}
                       aria-label="Back from search"
-                      aria-hidden={!isSearchActive}
+                      inert={!isSearchActive ? true : undefined}
                       tabIndex={isSearchActive ? 0 : -1}
                       title="Back"
                       style={{

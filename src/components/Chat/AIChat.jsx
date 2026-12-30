@@ -2658,7 +2658,7 @@ const ChatComposer = React.memo(
                           : "Ask KagZ"
                   }
                   rows={1}
-                  autoFocus
+                  autoFocus={!isMobileViewport}
                   className={`flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 custom-scrollbar max-h-[180px] ${
                     isPcPill || isRightPanel
                       ? "py-[4.5px] min-h-[32px]"

@@ -378,7 +378,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 sm:p-6 pointer-events-none">
+    <div className="fixed inset-0 z-[99999] flex items-start md:items-center justify-center p-3 pt-[calc(16px+env(safe-area-inset-top,0px))] md:p-6 pointer-events-none">
       {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -389,24 +389,24 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
         className="absolute inset-0 bg-black/40 dark:bg-black/60 backdrop-blur-sm pointer-events-auto cursor-pointer"
       />
 
-      {/* 2-Column Notion-style Dialog Modal */}
+      {/* Compact Floating Modal on Mobile / 2-Column Dialog Modal on Desktop */}
       <motion.div
         initial={{ opacity: 0, scale: 0.98, y: -6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98, y: -4 }}
         transition={springConfig}
-        className="relative w-full max-w-[934px] h-[630px] max-h-[88vh] -translate-y-[15px] rounded-[19px] bg-white dark:bg-[rgb(24,24,24)] text-[#181817] dark:text-[#f7f6f4] border border-black/[0.08] dark:border-white/[0.09] shadow-[0_24px_70px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_70px_rgba(0,0,0,0.7)] flex flex-col overflow-hidden pointer-events-auto select-none font-sans"
+        className="relative w-full max-h-[72dvh] md:max-w-[934px] md:h-[630px] md:max-h-[88vh] md:-translate-y-[15px] rounded-[20px] md:rounded-[19px] bg-white dark:bg-[rgb(24,24,24)] text-[#181817] dark:text-[#f7f6f4] border border-black/[0.08] dark:border-white/[0.09] shadow-[0_24px_70px_rgba(0,0,0,0.18)] dark:shadow-[0_24px_70px_rgba(0,0,0,0.7)] flex flex-col overflow-hidden pointer-events-auto select-none font-sans"
       >
         {/* TOP SEARCH HEADER */}
-        <div className="flex items-center gap-3 px-5 pt-4 pb-2 shrink-0">
+        <div className="flex items-center gap-2.5 md:gap-3 px-4 md:px-5 pt-3.5 md:pt-4 pb-2 shrink-0">
           <HugeiconsIcon icon={Search01Icon} size={18} strokeWidth={2} className="text-[#8E8B86] dark:text-[#7d7a75] shrink-0 select-none" />
           <input
             ref={inputRef}
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search or ask a question in workspace..."
-            className="flex-1 bg-transparent border-0 outline-none text-[15px] text-[#181817] dark:text-[#f7f6f4] placeholder-[#8E8B86] dark:placeholder-[#7d7a75] font-normal tracking-[-0.01em]"
+            placeholder="Search or ask a question..."
+            className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[16px] md:text-[15px] text-[#181817] dark:text-[#f7f6f4] placeholder-[#8E8B86] dark:placeholder-[#7d7a75] font-normal tracking-[-0.01em]"
           />
 
           {searchQuery && (
@@ -416,17 +416,25 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                 setSearchQuery('');
                 inputRef.current?.focus();
               }}
-              className="w-6 h-6 flex items-center justify-center rounded-full text-[#8E8B86] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+              className="w-7 h-7 md:w-6 md:h-6 flex items-center justify-center rounded-full text-[#8E8B86] hover:text-[#181817] dark:hover:text-[#f7f6f4] hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               aria-label="Clear query"
             >
-              <HugeiconsIcon icon={Cancel01Icon} size={13} strokeWidth={2} />
+              <HugeiconsIcon icon={Cancel01Icon} size={14} strokeWidth={2} />
             </button>
           )}
 
           <button
             type="button"
             onClick={onClose}
-            className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.02] dark:bg-white/[0.04] text-[11px] font-mono text-[#8E8B86] dark:text-[#7d7a75] leading-none select-none hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            className="md:hidden text-[14.5px] font-medium text-[#605d57] dark:text-[#a09d96] active:opacity-60 px-1 py-1 shrink-0 cursor-pointer"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[5px] border border-black/[0.08] dark:border-white/[0.1] bg-black/[0.02] dark:bg-white/[0.04] text-[11px] font-mono text-[#8E8B86] dark:text-[#7d7a75] leading-none select-none hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
             title="Close (Esc)"
           >
             Esc
@@ -434,7 +442,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
         </div>
 
         {/* FILTER PILLS BAR */}
-        <div className="flex items-center gap-1.5 px-5 pt-1 pb-3 shrink-0 overflow-x-auto custom-scrollbar">
+        <div className="flex items-center gap-1.5 px-4 md:px-5 pt-1 pb-2.5 md:pb-3 shrink-0 overflow-x-auto custom-scrollbar">
           {FILTER_TABS.map((tab) => {
             const isActive = activeFilter === tab.id;
             return (
@@ -454,12 +462,12 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
           })}
         </div>
 
-        {/* 2-COLUMN SPLIT BODY */}
+        {/* BODY: Full-width List on Mobile / 2-Column Split on Desktop */}
         <div className="flex-1 flex overflow-hidden min-h-0">
           {/* LEFT COLUMN: Results List */}
           <div
             ref={listRef}
-            className="w-[50%] max-w-[460px] min-w-[280px] flex flex-col overflow-y-auto custom-scrollbar p-2"
+            className="w-full md:w-[50%] md:max-w-[460px] md:min-w-[280px] flex flex-col overflow-y-auto custom-scrollbar px-2.5 md:p-2 pb-6"
           >
             {results.length === 0 ? (
               <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-[#8E8B86] dark:text-[#7d7a75]">
@@ -476,9 +484,9 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                       data-index={idx}
                       onClick={() => handleSelectItem(item)}
                       onMouseEnter={() => setSelectedIndex(idx)}
-                      className={`group flex items-center justify-between gap-2.5 px-3 py-2 rounded-[9px] cursor-pointer transition-colors duration-100 ${
+                      className={`group flex items-center justify-between gap-2.5 px-3 py-3 md:py-2 rounded-[10px] md:rounded-[9px] cursor-pointer transition-colors duration-100 active:bg-black/[0.06] dark:active:bg-white/[0.08] ${
                         isSelected
-                          ? 'bg-black/[0.06] dark:bg-white/[0.08] text-[#181817] dark:text-[#f7f6f4]'
+                          ? 'bg-black/[0.05] dark:bg-white/[0.07] text-[#181817] dark:text-[#f7f6f4]'
                           : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04] text-[#2c2c2b] dark:text-[#e0deda]'
                       }`}
                     >
@@ -488,7 +496,7 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
                         </div>
 
                         <div className="flex items-baseline gap-1.5 min-w-0 truncate">
-                          <span className="text-[13.5px] font-medium truncate leading-tight tracking-[-0.01em]">
+                          <span className="text-[14.5px] md:text-[13.5px] font-medium truncate leading-tight tracking-[-0.01em]">
                             {item.title}
                           </span>
                           {item.breadcrumb && (
@@ -511,8 +519,8 @@ const SearchPalette = ({ isOpen, onClose, recentPages = [] }) => {
             )}
           </div>
 
-          {/* RIGHT COLUMN: Live Inset Preview Panel */}
-          <div className="flex-1 px-4 py-3 flex flex-col justify-center overflow-hidden min-w-0 bg-transparent">
+          {/* RIGHT COLUMN: Live Inset Preview Panel (Desktop Only) */}
+          <div className="hidden md:flex flex-1 px-4 py-3 flex-col justify-center overflow-hidden min-w-0 bg-transparent">
             {activeItem ? (
               <div className="relative w-full h-[510px] max-h-full my-auto flex flex-col rounded-[10px] border border-black/[0.08] dark:border-white/[0.08] bg-black/[0.015] dark:bg-[rgb(30,30,30)]/40 p-4.5 overflow-hidden">
                 {/* Top-Right Quick Action Group */}
