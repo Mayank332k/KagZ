@@ -3,7 +3,11 @@
 
 export const CHAT_MODELS = [
   {
-    value: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+    value: 'ministral-14b-latest',
+    tier: 'lite',
+    provider: 'mistral',
+    maxTokens: 8192,
+    defaultReasoning: null,
     label: 'kagZ lite',
     subtitle: 'Fastest everyday',
     description: 'Fast answers for everyday questions and tasks',
@@ -13,6 +17,10 @@ export const CHAT_MODELS = [
   },
   {
     value: 'nvidia/nemotron-3.5-lightning:free',
+    tier: 'flash',
+    provider: 'openrouter',
+    maxTokens: 8192,
+    defaultReasoning: { enabled: true, effort: 'low' },
     label: 'kagZ flash',
     subtitle: 'Blazing speed',
     badge: 'New',
@@ -22,7 +30,11 @@ export const CHAT_MODELS = [
     intelligence: 4,
   },
   {
-    value: 'sarvam-105b-conversations',
+    value: 'sarvam-105b',
+    tier: 'pro',
+    provider: 'sarvam',
+    maxTokens: 16384,
+    defaultReasoning: { reasoning_effort: 'low' },
     label: 'kagZ pro',
     subtitle: 'Advanced reasoning',
     description: 'Advanced reasoning and deep problem solving',
@@ -32,6 +44,10 @@ export const CHAT_MODELS = [
   },
   {
     value: 'gemini-3.5-flash-lite',
+    tier: 'max',
+    provider: 'gemini',
+    maxTokens: 16384,
+    defaultReasoning: { reasoning_effort: 'low' },
     label: 'kagZ max',
     subtitle: 'Most capable',
     description: 'Maximum capability with massive 1M context window',
@@ -41,26 +57,30 @@ export const CHAT_MODELS = [
   },
 ];
 
-const DEFAULT_CHAT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+const DEFAULT_CHAT_MODEL = 'sarvam-105b';
 
 // Older clients may still have one of these IDs cached in localStorage.
 const LEGACY_MODEL_ALIASES = {
-  'qwen/qwen4-35b-a3b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia/qwen4-35b-a3b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'qwen4-35b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'meta/llama-3.2-11b-vision-instruct': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia/nemotron-3.5-bolt-e4b': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'kag-lite': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'kagz-lite': 'nvidia/nemotron-3.5-lightning-30b-a3b',
-  'nvidia/nemotron-3-super-120b-a12b': 'sarvam-105b-conversations',
-  'sarvam-105b': 'sarvam-105b-conversations',
-  'kag-pro': 'sarvam-105b-conversations',
-  'kagz-pro': 'sarvam-105b-conversations',
+  'nvidia/nemotron-3.5-lightning-30b-a3b': 'ministral-14b-latest',
+  'qwen/qwen4-35b-a3b': 'ministral-14b-latest',
+  'nvidia/qwen4-35b-a3b': 'ministral-14b-latest',
+  'qwen4-35b': 'ministral-14b-latest',
+  'meta/llama-3.2-11b-vision-instruct': 'ministral-14b-latest',
+  'nvidia/nemotron-3.5-bolt-e4b': 'ministral-14b-latest',
+  'kag-lite': 'ministral-14b-latest',
+  'kagz-lite': 'ministral-14b-latest',
+  lite: 'ministral-14b-latest',
+  'sarvam-105b-conversations': 'sarvam-105b',
+  'nvidia/nemotron-3-super-120b-a12b': 'sarvam-105b',
+  'kag-pro': 'sarvam-105b',
+  'kagz-pro': 'sarvam-105b',
+  pro: 'sarvam-105b',
   'openrouter/free': 'nvidia/nemotron-3.5-lightning:free',
   'kagz-flash': 'nvidia/nemotron-3.5-lightning:free',
   'kagz-pro-flash': 'nvidia/nemotron-3.5-lightning:free',
   'kag-pro-flash': 'nvidia/nemotron-3.5-lightning:free',
   'kag-flash': 'nvidia/nemotron-3.5-lightning:free',
+  flash: 'nvidia/nemotron-3.5-lightning:free',
   'nvidia/nemotron-3-ultra-550b-a55b': 'gemini-3.5-flash-lite',
   'gemini-3.5-flash': 'gemini-3.5-flash-lite',
   'gemini-flash': 'gemini-3.5-flash-lite',

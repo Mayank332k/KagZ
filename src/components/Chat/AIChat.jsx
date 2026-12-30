@@ -346,7 +346,7 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
           animate={{ y: 0 }}
           exit={{ y: "100%" }}
           transition={{ type: "spring", damping: 30, stiffness: 340 }}
-          className="relative z-10 w-full h-[75%] max-h-[500px] bg-white dark:bg-[#1a1a1a] rounded-t-[20px] shadow-2xl flex flex-col overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08]"
+          className="relative z-10 w-full h-[75%] max-h-[500px] bg-white dark:bg-[#1a1a1a] rounded-t-[30px] shadow-2xl flex flex-col overflow-hidden border-t border-black/[0.08] dark:border-white/[0.08]"
         >
           {/* Header */}
           <div className="h-[48px] px-4.5 flex items-center justify-between border-b border-black/[0.04] dark:border-white/[0.06] shrink-0">
@@ -436,7 +436,7 @@ const SourcesSidebar = ({ sources, onClose, isRightPanel = false }) => {
             damping: 34,
             mass: 0.8,
           }}
-          className="relative z-10 w-full max-h-[75dvh] rounded-t-[18px] bg-[var(--c-surface-elevated)] border-t border-[var(--c-border-hairline)] pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_36px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden"
+          className="relative z-10 w-full max-h-[75dvh] rounded-t-[32px] bg-[var(--c-surface-elevated)] border-t border-[var(--c-border-hairline)] pt-2 pb-[calc(18px+env(safe-area-inset-bottom,0px))] shadow-[0_-12px_36px_rgba(0,0,0,0.35)] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="w-9 h-1 rounded-full bg-black/15 dark:bg-white/25 mx-auto mb-1.5 shrink-0" />
@@ -1787,15 +1787,18 @@ const ChatComposer = React.memo(
       const maxHeight = isReplyMode ? 180 : 240;
 
       if (!query) {
-        const baseH = isReplyMode
-          ? !isRightPanel &&
-            typeof window !== "undefined" &&
-            window.innerWidth >= 768
-            ? "32px"
-            : typeof window !== "undefined" && window.innerWidth < 768
-              ? "26px"
-              : "26px"
-          : "30px";
+        const isMobile =
+          typeof window !== "undefined" && window.innerWidth < 768;
+        const baseH =
+          isMobile && !isRightPanel
+            ? "24px"
+            : isReplyMode
+              ? !isRightPanel &&
+                typeof window !== "undefined" &&
+                window.innerWidth >= 768
+                ? "32px"
+                : "26px"
+              : "30px";
         el.style.height = baseH;
         el.style.overflowY = "hidden";
         return;
@@ -2659,10 +2662,10 @@ const ChatComposer = React.memo(
                   className={`flex-1 min-w-[120px] bg-transparent resize-none outline-none border-0 m-0 text-[14.5px] leading-[23px] font-normal text-[var(--c-text-primary)] placeholder-[var(--c-text-tertiary)] px-0 custom-scrollbar max-h-[180px] ${
                     isPcPill || isRightPanel
                       ? "py-[4.5px] min-h-[32px]"
-                      : "py-0 min-h-[26px]"
+                      : "py-0 min-h-[24px]"
                   }`}
                   style={{
-                    height: isPcPill || isRightPanel ? "32px" : "26px",
+                    height: isPcPill || isRightPanel ? "32px" : "24px",
                   }}
                 />
               );
@@ -2827,10 +2830,10 @@ const ChatComposer = React.memo(
               if (!isPcPill && !isRightPanel) {
                 return (
                   <div
-                    className={`KagZ-composer-box relative flex w-full border focus-within:border-black/[0.16] dark:focus-within:border-[rgb(70,70,70)] shadow-[0_1px_4px_rgba(0,0,0,0.04)] transition-all duration-200 cursor-text ${
+                    className={`KagZ-composer-box relative flex w-full transition-colors duration-150 cursor-text ${
                       quotePillEl
                         ? "flex-col px-2.5 pt-2 pb-1.5 rounded-[24px]"
-                        : "items-end gap-2 pl-2 pr-1.5 py-1.5 rounded-[28px]"
+                        : "items-end gap-2 pl-2 pr-1.5 py-[6px] min-h-[48px] rounded-[26px]"
                     }`}
                     onClick={() => textareaRef?.current?.focus()}
                   >
@@ -2859,7 +2862,7 @@ const ChatComposer = React.memo(
                         <PlusIcon size={20} className="shrink-0" />
                       </button>
 
-                      <div className="flex items-center flex-wrap gap-x-1.5 flex-1 min-w-0 min-h-[36px] py-[6px]">
+                      <div className="flex items-center flex-wrap gap-x-1.5 flex-1 min-w-0 min-h-[36px] self-center">
                         {activeTool && (
                           <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
                             {activeTool.toolkit ? (

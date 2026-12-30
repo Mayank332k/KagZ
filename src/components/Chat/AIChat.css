@@ -265,13 +265,15 @@
 
 .chat-footer {
   position: absolute;
-  bottom: var(--kb-inset, 0px);
+  bottom: 0;
   left: 0;
   right: 0;
   padding: 24px 20px 6px;
   z-index: 40;
   background: linear-gradient(to top, var(--bg-base) 65%, transparent 100%);
   pointer-events: none;
+  transform: translate3d(0, calc(-1 * var(--kb-inset, 0px)), 0);
+  will-change: transform;
 }
 
 .KagZ-composer-box {
@@ -400,8 +402,8 @@
   .chat-scroll-area {
     padding: 18px 8px;
     padding-top: 18px;
-    /* Reserve space for the composer, plus the keyboard inset when open. */
-    padding-bottom: calc(120px + var(--kb-inset, 0px));
+    /* Reserve space for the composer + bottom nav; settled keyboard inset avoids per-frame reflow. */
+    padding-bottom: calc(134px + var(--kb-settled-inset, 0px));
   }
 
   .message-list {
@@ -410,11 +412,12 @@
   }
 
   .chat-footer {
-    padding: 8px 10px max(4px, env(safe-area-inset-bottom, 0px));
+    padding: 18px 12px max(10px, env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, var(--bg-base) 86%, transparent 100%);
   }
 
   body.keyboard-open .chat-footer {
-    padding-bottom: 6px;
+    padding: 12px 12px 8px;
   }
 
   body.keyboard-open .mobile-bottom-nav {
@@ -424,7 +427,7 @@
   /* 16px prevents iOS Safari from zooming the page when the field is focused. */
   .chat-container textarea {
     font-size: 16px;
-    line-height: 23px;
+    line-height: 24px;
   }
 
   .message-bubble-user {
@@ -958,29 +961,35 @@
 .mobile-bottom-nav {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  padding: 4px 10px 0;
+  max-width: 360px;
+  margin: 0 auto;
+  padding: 10px 20px 2px;
   pointer-events: auto;
 }
 
 .mobile-nav-icon {
   width: 44px;
-  height: 40px;
+  height: 42px;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: #6b6760;
+  color: #78756f;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.15s, opacity 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.15s,
+    opacity 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
 
 .dark .mobile-nav-icon {
-  color: #9a958e;
+  color: #6e6c68;
 }
 
 .mobile-nav-icon:hover {
@@ -1005,8 +1014,8 @@
 }
 
 .mobile-nav-icon svg {
-  width: 24px;
-  height: 24px;
+  width: 25px;
+  height: 25px;
   overflow: visible;
   fill: none;
   stroke: currentColor;
@@ -1020,7 +1029,9 @@
   transform: scale(0.6);
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.18s ease-out;
+  transition:
+    transform 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.18s ease-out;
 }
 
 .mobile-nav-icon .marks {
@@ -1082,57 +1093,98 @@
 }
 
 @keyframes nav-spring {
-  0% { transform: scale(0.86); }
-  55% { transform: scale(1.08); }
-  80% { transform: scale(0.98); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.86);
+  }
+  55% {
+    transform: scale(1.08);
+  }
+  80% {
+    transform: scale(0.98);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes nav-hop {
-  0% { transform: scale(1); }
-  25% { transform: scale(1.08, 0.9); }
-  55% { transform: translateY(-3px) scale(0.96, 1.06); }
-  80% { transform: scale(1.03, 0.97); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.08, 0.9);
+  }
+  55% {
+    transform: translateY(-3px) scale(0.96, 1.06);
+  }
+  80% {
+    transform: scale(1.03, 0.97);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes nav-wobble {
-  0% { transform: scale(0.9); }
-  35% { transform: scale(1.07) rotate(-8deg); }
-  65% { transform: rotate(5deg); }
-  85% { transform: rotate(-2deg); }
-  100% { transform: none; }
+  0% {
+    transform: scale(0.9);
+  }
+  35% {
+    transform: scale(1.07) rotate(-8deg);
+  }
+  65% {
+    transform: rotate(5deg);
+  }
+  85% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 @keyframes nav-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes nav-slide {
-  40% { transform: translateX(-1.5px); }
+  40% {
+    transform: translateX(-1.5px);
+  }
 }
 
 .mobile-model-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 12px 0 14px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px 0 13px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
   border-radius: 20px;
   background: transparent;
-  color: #55524d;
-  font: 500 13.5px system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #5f5c57;
+  font:
+    500 13px system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.15s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.15s;
   -webkit-tap-highlight-color: transparent;
 }
 
 .dark .mobile-model-pill {
-  border-color: #33322f;
-  color: #9a958e;
+  border-color: #2e2d2a;
+  color: #8f8c86;
 }
 
 .mobile-model-pill:active {

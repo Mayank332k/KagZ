@@ -7,10 +7,10 @@ const KEYBOARD_THRESHOLD = 120;
 /**
  * Keeps the chat composer above the on-screen keyboard on mobile.
  *
- * iOS Safari does not resize the layout viewport when the keyboard opens, so
- * absolutely positioned footers stay hidden behind it. We measure the visual
- * viewport, expose the uncovered inset as `--kb-inset`, and toggle a
- * `keyboard-open` class on <body> for layout tweaks.
+ * Exposes `--kb-inset` for GPU-composited `translate3d` on `.chat-footer`
+ * (zero layout thrash during keyboard animation) and `--kb-settled-inset`
+ * updated once after resizing settles so `.chat-scroll-area` doesn't reflow
+ * every message on every animation frame.
  */
 export function useKeyboardInset() {
   useEffect(() => {
@@ -20,6 +20,24 @@ export function useKeyboardInset() {
     const root = document.documentElement;
     const body = document.body;
     let frame = 0;
+    let settleTimer = 0;
+    let lastInset = -1;
+
+    const setInset = (inset) => {
+      if (inset === lastInset) return;
+      lastInset = inset;
+      root.style.setProperty('--kb-inset', `${inset}px`);
+      body.classList.toggle('keyboard-open', inset > KEYBOARD_THRESHOLD);
+
+      clearTimeout(settleTimer);
+      if (inset === 0) {
+        root.style.setProperty('--kb-settled-inset', '0px');
+      } else {
+        settleTimer = setTimeout(() => {
+          root.style.setProperty('--kb-settled-inset', `${inset}px`);
+        }, 140);
+      }
+    };
 
     const apply = () => {
       const visualViewport = window.visualViewport;
@@ -27,8 +45,7 @@ export function useKeyboardInset() {
 
       // Pinch-zoom shrinks the visual viewport too; that is not a keyboard.
       if (visualViewport.scale > 1.01) {
-        root.style.setProperty('--kb-inset', '0px');
-        body.classList.remove('keyboard-open');
+        setInset(0);
         return;
       }
 
@@ -39,8 +56,7 @@ export function useKeyboardInset() {
         )
       );
 
-      root.style.setProperty('--kb-inset', `${inset}px`);
-      body.classList.toggle('keyboard-open', inset > KEYBOARD_THRESHOLD);
+      setInset(inset);
     };
 
     const schedule = () => {
@@ -56,11 +72,13 @@ export function useKeyboardInset() {
 
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(settleTimer);
       viewport.removeEventListener('resize', schedule);
       viewport.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
       root.style.removeProperty('--kb-inset');
+      root.style.removeProperty('--kb-settled-inset');
       body.classList.remove('keyboard-open');
     };
   }, []);
