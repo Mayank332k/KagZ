@@ -113,26 +113,31 @@ const KagzMascot = ({ state = "idle" }) => {
     };
   }, []);
 
+  const prevStateRef = useRef(state);
   useEffect(() => {
-    if (!enabled || state !== "idle" || isAngryActive) {
+    if (!enabled) {
       setIsSleeping(false);
+      prevStateRef.current = state;
       return undefined;
     }
 
-    let timer = setTimeout(() => setIsSleeping(true), IDLE_SLEEP_MS);
-    const wake = () => {
+    // Wake immediately when the user sends a message / chat becomes active.
+    if (state !== "idle" || isAngryActive) {
       setIsSleeping(false);
-      clearTimeout(timer);
-      timer = setTimeout(() => setIsSleeping(true), IDLE_SLEEP_MS);
-    };
+      prevStateRef.current = state;
+      return undefined;
+    }
 
-    window.addEventListener("pointerdown", wake, { passive: true });
-    window.addEventListener("keydown", wake, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointerdown", wake);
-      window.removeEventListener("keydown", wake);
-    };
+    // Right after finishing a reply mood (happy / confused) or shout, tuck into sleep mode.
+    const prev = prevStateRef.current;
+    prevStateRef.current = state;
+    if (prev === "happy" || prev === "confused") {
+      setIsSleeping(true);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setIsSleeping(true), IDLE_SLEEP_MS);
+    return () => clearTimeout(timer);
   }, [enabled, state, isAngryActive]);
 
   // Run the interactive morph/shake loop from kagz-tap.html while angry mode is active
@@ -202,11 +207,12 @@ const KagzMascot = ({ state = "idle" }) => {
         clearTimeout(st.shoutTimer);
         st.shoutTimer = setTimeout(() => {
           st.shouting = false;
-          st.taps = ANGRY_MAX_TAPS - 2;
-          st.lastTap = performance.now();
+          st.taps = 0;
+          st.level = 0;
+          st.jolt = 0;
           setIsShouting(false);
-          yell?.setAttribute("display", "none");
-          teeth?.removeAttribute("display");
+          setIsAngryActive(false);
+          setIsSleeping(true);
         }, 2200);
       };
 
@@ -292,7 +298,13 @@ const KagzMascot = ({ state = "idle" }) => {
       : MASCOT_LABELS[effectiveKey] || "KagZ";
 
   return (
-    <div className="pointer-events-none fixed md:absolute top-[calc(10px+env(safe-area-inset-top,0px))] md:top-2.5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center select-none">
+    <div className="pointer-events-none fixed md:absolute top-[calc(10px+env(safe-area-inset-top,0px))] md:top-2.5 left-1/2 -translate-x-1/2 z-50 select-none">
+      <motion.div
+        animate={{ scale: effectiveKey === "sleeping" ? 0.74 : 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        style={{ transformOrigin: "top center" }}
+        className="flex flex-col items-center"
+      >
       {/* Angry speech bubble on 7th tap */}
       <AnimatePresence>
         {isShouting && (
@@ -358,6 +370,7 @@ const KagzMascot = ({ state = "idle" }) => {
           </motion.span>
         </AnimatePresence>
       </div>
+      </motion.div>
     </div>
   );
 };
