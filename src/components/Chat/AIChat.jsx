@@ -46,6 +46,7 @@ import QuoteIcon from "../UI/QuoteIcon";
 import SidebarToggleIcon from "../UI/SidebarToggleIcon";
 import HighThinkingIcon from "../UI/HighThinkingIcon";
 import MobileBottomNav from "../UI/MobileBottomNav";
+import KagzMascot from "../UI/KagzMascot";
 import InteractiveChoiceCard, {
   parseInlineMarkdown,
 } from "./InteractiveChoiceCard";
@@ -3948,30 +3949,58 @@ const AIChat = ({ isRightPanel = false }) => {
     </AnimatePresence>
   );
 
+  const [mascotMood, setMascotMood] = useState(null);
+  const wasStreamingRef = useRef(isStreaming);
+  useEffect(() => {
+    let timer;
+    if (wasStreamingRef.current && !isStreaming) {
+      const lastMsg = messages[messages.length - 1];
+      const hasError = Boolean(
+        lastMsg?.isError || lastMsg?.error || lastMsg?.stateType === "error",
+      );
+      setMascotMood(hasError ? "confused" : "happy");
+      timer = setTimeout(() => setMascotMood(null), 3000);
+    } else if (isStreaming) {
+      setMascotMood(null);
+    }
+    wasStreamingRef.current = isStreaming;
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [isStreaming, messages]);
+
+  const mascotState = useMemo(() => {
+    if (!isStreaming) return mascotMood || "idle";
+    const steps = Array.isArray(streamingMessage?.workingSteps)
+      ? streamingMessage.workingSteps
+      : [];
+    const runningStep =
+      steps.find((s) => s?.isLive || s?.status === "running") ||
+      steps[steps.length - 1] ||
+      null;
+    const text = `${runningStep?.tool || ""} ${runningStep?.runningLabel || ""} ${runningStep?.event || ""} ${streamingMessage?.status || ""} ${streamingMessage?.stateType || ""}`.toLowerCase();
+
+    if (/web_search|search|browse|fetch|read_url|crawl|scrape|source/.test(text)) {
+      return "searching";
+    }
+    if (/memory|remember|recall|save_fact|profile/.test(text)) {
+      return "remembering";
+    }
+    if (/think|reason|plan|analyz/.test(text) || (!streamingMessage?.content && !runningStep)) {
+      return "thinking";
+    }
+    return "working";
+  }, [isStreaming, streamingMessage, mascotMood]);
+
   return (
     <SourcesSheetContext.Provider value={sourcesSheetValue}>
       <div className="flex flex-col w-full h-full relative bg-white dark:bg-[var(--color-dark-bg)] overflow-hidden">
+        {!isRightPanel && <KagzMascot state={mascotState} />}
         {/* Mobile Top Floating Pills (no black strip) */}
         <div className="md:hidden pt-[calc(14px+env(safe-area-inset-top))] pb-2 px-3.5 w-full flex items-center justify-between gap-2 z-40 shrink-0 bg-transparent">
-          {/* Left Split-Pill: Sidebar Toggle + Chat Title */}
-          <div className="inline-flex items-center gap-[3px] min-w-0">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="h-[40px] pl-3.5 pr-3 flex items-center justify-center rounded-l-[18px] rounded-r-[8px] bg-black/[0.06] dark:bg-[#242424] active:bg-black/[0.1] dark:active:bg-[#2e2e30] text-[#2c2c2b] dark:text-[#f0efed] transition-colors cursor-pointer shrink-0"
-              title="Open sidebar"
-              aria-label="Open sidebar"
-            >
-              <SidebarToggleIcon
-                isOpen={false}
-                size={19}
-                className="shrink-0 select-none text-current"
-              />
-            </button>
-
-            <div className="h-[40px] px-3.5 flex items-center rounded-r-[20px] rounded-l-[8px] bg-black/[0.06] dark:bg-[#242424] text-[13.5px] font-medium text-[#2c2c2b] dark:text-[#f0efed] select-none min-w-0 max-w-[180px]">
-              <span className="truncate">{activeChatTitle}</span>
-            </div>
+          {/* Left Pill: Chat Title */}
+          <div className="h-[40px] px-3.5 flex items-center rounded-full bg-black/[0.06] dark:bg-[#242424] text-[13.5px] font-medium text-[#2c2c2b] dark:text-[#f0efed] select-none min-w-0 max-w-[135px]">
+            <span className="truncate">{activeChatTitle}</span>
           </div>
 
           {/* Right Pill: New Chat */}
@@ -3990,7 +4019,7 @@ const AIChat = ({ isRightPanel = false }) => {
         </div>
 
         {/* Desktop Top Navbar */}
-        <div className="chat-navbar hidden md:flex h-[46px] w-full px-4 items-center justify-between border-b border-black/[0.06] dark:border-white/[0.07] bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
+        <div className="chat-navbar hidden md:flex h-[46px] w-full px-4 items-center justify-between bg-white dark:bg-[var(--color-dark-bg)] z-40 shrink-0">
           {/* Left: Sidebar Toggle + Chat Title Dropdown */}
           <div className="flex items-center gap-2 min-w-0">
             {(!isMobileSidebarOpen || isSidebarCollapsed) && (
