@@ -2679,7 +2679,7 @@ const ChatComposer = React.memo(
                       e.stopPropagation();
                       stopGeneration();
                     }}
-                    className="group/stop relative w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                    className="group/stop relative w-[40px] h-[40px] rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                     title="Stop generation"
                   >
                     <span className="absolute inset-0 flex items-center justify-center transition-opacity duration-200 ease-out opacity-100 group-hover/stop:opacity-0 text-[#8e8e93] dark:text-[#a09d96]">
@@ -2702,7 +2702,7 @@ const ChatComposer = React.memo(
                       e.stopPropagation();
                       stopGeneration();
                     }}
-                    className="w-9 h-9 rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+                    className="w-[40px] h-[40px] rounded-full md:w-[30px] md:h-[30px] md:rounded-[8px] flex items-center justify-center text-gray-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
                     title="Stop generation"
                   >
                     <div className="w-3.5 h-3.5 bg-black dark:bg-white rounded-[2.5px]" />
@@ -2713,7 +2713,7 @@ const ChatComposer = React.memo(
                   type="submit"
                   disabled={!query.trim()}
                   onClick={(e) => e.stopPropagation()}
-                  className="w-9 h-9 rounded-full bg-[rgb(53,132,224)] text-white hover:bg-[rgb(43,118,208)] md:w-[30px] md:h-[30px] md:rounded-[8px] md:bg-[#1a1918] md:hover:bg-[#333230] md:dark:bg-white md:dark:text-black md:dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-45 md:disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
+                  className="w-[40px] h-[40px] rounded-full bg-[rgb(53,132,224)] text-white hover:bg-[rgb(43,118,208)] md:w-[30px] md:h-[30px] md:rounded-[8px] md:bg-[#1a1918] md:hover:bg-[#333230] md:dark:bg-white md:dark:text-black md:dark:hover:bg-gray-200 flex items-center justify-center disabled:opacity-45 md:disabled:opacity-35 transition-colors shadow-sm cursor-pointer shrink-0"
                   title="Send message (Enter)"
                 >
                   <UpArrowIcon
@@ -2833,8 +2833,8 @@ const ChatComposer = React.memo(
                   <div
                     className={`KagZ-composer-box relative flex w-full transition-colors duration-150 cursor-text ${
                       quotePillEl
-                        ? "flex-col px-2.5 pt-2 pb-1.5 rounded-[24px]"
-                        : "items-end gap-2 pl-2 pr-1.5 py-[6px] min-h-[48px] rounded-[26px]"
+                        ? "flex-col p-[10px] rounded-[28px]"
+                        : "items-end gap-1.5 p-[10px] min-h-[60px] rounded-[30px]"
                     }`}
                     onClick={() => textareaRef?.current?.focus()}
                   >
@@ -2846,7 +2846,7 @@ const ChatComposer = React.memo(
                           e.stopPropagation();
                           handleToggleAttachPage();
                         }}
-                        className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
+                        className={`w-[40px] h-[40px] rounded-full flex items-center justify-center transition-colors cursor-pointer select-none border-0 shrink-0 ${
                           attachedPage
                             ? "text-[#007AFF] dark:text-[#2f88ff] bg-[#007AFF]/10"
                             : "text-[#55524d] dark:text-[#ece9e3] hover:bg-black/5 dark:hover:bg-white/10"
@@ -2863,7 +2863,7 @@ const ChatComposer = React.memo(
                         <PlusIcon size={20} className="shrink-0" />
                       </button>
 
-                      <div className="flex items-center flex-wrap gap-x-1.5 flex-1 min-w-0 min-h-[36px] self-center">
+                      <div className="flex items-center flex-wrap gap-x-1.5 flex-1 min-w-0 min-h-[40px] self-center">
                         {activeTool && (
                           <div className="inline-flex items-center gap-1.5 py-0.5 select-none shrink-0 mr-1 text-[13.5px] self-center">
                             {activeTool.toolkit ? (

@@ -429,7 +429,7 @@
 
   body.keyboard-open .chat-footer,
   .chat-footer:has(textarea:focus) {
-    padding: 10px 12px 8px;
+    padding: 10px 12px 16px;
   }
 
   body.keyboard-open .mobile-bottom-nav,
