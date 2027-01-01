@@ -9,6 +9,7 @@ import {
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "next-themes";
+import KagzMascot from "../UI/KagzMascot";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { TextIcon } from "@hugeicons/core-free-icons";
 import { ChatContext } from "../../context/ChatContextDefinition";
@@ -96,15 +97,6 @@ const SettingsModal = ({
       return true;
     }
   });
-  const [mascotVariant, setMascotVariant] = useState(() => {
-    try {
-      return localStorage.getItem("kagz-mascot-variant") === "v2"
-        ? "v2"
-        : "v1";
-    } catch {
-      return "v1";
-    }
-  });
   const handleToggleMascot = useCallback(() => {
     setMascotEnabled((prev) => {
       const next = !prev;
@@ -118,17 +110,6 @@ const SettingsModal = ({
       );
       return next;
     });
-  }, []);
-  const handleMascotVariantChange = useCallback((nextVariant) => {
-    setMascotVariant(nextVariant);
-    try {
-      localStorage.setItem("kagz-mascot-variant", nextVariant);
-    } catch {
-      // Ignore storage errors
-    }
-    window.dispatchEvent(
-      new CustomEvent("kagz:mascot-variant", { detail: nextVariant }),
-    );
   }, []);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [settingsTab, setSettingsTab] = useState("preferences");
@@ -1622,16 +1603,22 @@ const SettingsModal = ({
                     </div>
                   ) : (
                     <>
-                      {/* 1. KagZ Mascot (Top section with live V1/V2 preview) */}
+                      {/* 1. KagZ Dot-Matrix Mascot */}
                       <div className="py-4 max-md:pt-2 max-md:pb-3.5 border-b border-[var(--c-border-hairline)]">
                         <div className="flex items-center justify-between gap-3">
-                          <div className="flex flex-col pr-3">
-                            <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
-                              Mascot
-                            </h3>
-                            <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
-                              Animated KagZ companion that reacts in chat
-                            </p>
+                          <div className="flex items-center gap-3 min-w-0 pr-2">
+                            <div className="w-[56px] h-[56px] rounded-[14px] bg-black/[0.03] dark:bg-white/[0.04] flex items-center justify-center shrink-0">
+                              <KagzMascot inline size={52} state="idle" />
+                            </div>
+                            <div className="flex flex-col min-w-0">
+                              <h3 className="text-[13.5px] max-md:text-[14.5px] font-medium text-[var(--c-text-primary)]">
+                                Mascot
+                              </h3>
+                              <p className="text-[12px] max-md:text-[12.5px] text-[var(--c-text-secondary)] mt-0.5">
+                                Live dot-matrix indicator that reacts to every
+                                chat event
+                              </p>
+                            </div>
                           </div>
                           <button
                             type="button"
@@ -1649,58 +1636,6 @@ const SettingsModal = ({
                             />
                           </button>
                         </div>
-
-                        {mascotEnabled && (
-                          <div className="grid grid-cols-2 gap-2.5 mt-3">
-                            {[
-                              {
-                                id: "v1",
-                                label: "V1",
-                                desc: "Classic",
-                                src: "/mascot/kagz-idle.svg",
-                              },
-                              {
-                                id: "v2",
-                                label: "V2",
-                                desc: "Happy & Hmm?",
-                                src: "/mascot/v2/kagz-idle.svg",
-                              },
-                            ].map((opt) => {
-                              const isSelected = mascotVariant === opt.id;
-                              return (
-                                <button
-                                  key={opt.id}
-                                  type="button"
-                                  onClick={() =>
-                                    handleMascotVariantChange(opt.id)
-                                  }
-                                  className={`group flex flex-col items-center p-2.5 rounded-[14px] border transition-all duration-150 cursor-pointer active:scale-[0.98] ${
-                                    isSelected
-                                      ? "border-[var(--c-brand)] bg-[var(--c-brand)]/[0.06]"
-                                      : "border-[var(--c-border-hairline)] bg-black/[0.02] dark:bg-white/[0.03] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"
-                                  }`}
-                                >
-                                  <div className="w-[72px] h-[72px] rounded-[12px] bg-[#181817] dark:bg-black/40 flex items-center justify-center overflow-hidden">
-                                    <img
-                                      src={opt.src}
-                                      alt={`KagZ Mascot ${opt.label}`}
-                                      draggable={false}
-                                      className="w-[92%] h-[92%] object-contain pointer-events-none"
-                                    />
-                                  </div>
-                                  <div className="mt-2 flex items-center gap-1.5">
-                                    <span className="text-[13px] font-semibold text-[var(--c-text-primary)] leading-none">
-                                      {opt.label}
-                                    </span>
-                                    <span className="text-[11.5px] text-[var(--c-text-secondary)] leading-none">
-                                      {opt.desc}
-                                    </span>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
                       </div>
 
                       {/* 2. Personality & Tone */}

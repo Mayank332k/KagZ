@@ -3958,8 +3958,8 @@ const AIChat = ({ isRightPanel = false }) => {
       const hasError = Boolean(
         lastMsg?.isError || lastMsg?.error || lastMsg?.stateType === "error",
       );
-      setMascotMood(hasError ? "confused" : "happy");
-      timer = setTimeout(() => setMascotMood(null), 3000);
+      setMascotMood(hasError ? "error" : "done");
+      timer = setTimeout(() => setMascotMood(null), 2600);
     } else if (isStreaming) {
       setMascotMood(null);
     }
@@ -3971,6 +3971,9 @@ const AIChat = ({ isRightPanel = false }) => {
 
   const mascotState = useMemo(() => {
     if (!isStreaming) return mascotMood || "idle";
+    if (streamingMessage?.content && streamingMessage.content.trim().length > 0) {
+      return "content";
+    }
     const steps = Array.isArray(streamingMessage?.workingSteps)
       ? streamingMessage.workingSteps
       : [];
@@ -3980,16 +3983,16 @@ const AIChat = ({ isRightPanel = false }) => {
       null;
     const text = `${runningStep?.tool || ""} ${runningStep?.runningLabel || ""} ${runningStep?.event || ""} ${streamingMessage?.status || ""} ${streamingMessage?.stateType || ""}`.toLowerCase();
 
-    if (/web_search|search|browse|fetch|read_url|crawl|scrape|source/.test(text)) {
-      return "searching";
-    }
-    if (/memory|remember|recall|save_fact|profile/.test(text)) {
-      return "remembering";
-    }
-    if (/think|reason|plan|analyz/.test(text) || (!streamingMessage?.content && !runningStep)) {
-      return "thinking";
-    }
-    return "working";
+    if (/research/.test(text)) return "research";
+    if (/source|read_url|crawl|scrape/.test(text)) return "sources";
+    if (/web_search|search|browse|fetch/.test(text)) return "search";
+    if (/memory|remember|recall|save_fact|profile/.test(text)) return "memory_saved";
+    if (/task|todo/.test(text)) return "tasks_updated";
+    if (/ask_user|choice/.test(text)) return "ask_user";
+    if (/context|note|page/.test(text)) return "context_status";
+    if (/think|reason|plan|analyz/.test(text) || !runningStep) return "thinking";
+    if (runningStep?.status === "done" || runningStep?.status === "completed") return "tool_end";
+    return "tool_start";
   }, [isStreaming, streamingMessage, mascotMood]);
 
   return (
