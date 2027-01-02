@@ -19,6 +19,7 @@ const MASCOT_LABELS = {
   tasks_updated: "Updating tasks",
   memory_saved: "Saved to memory",
   context_status: "Reading notes",
+  composio: "Connecting",
   state: "Working",
   done: "Done",
   error: "Error",
@@ -147,7 +148,7 @@ const KagzMascot = ({ state = "idle", inline = false, size }) => {
       <canvas
         ref={canvasRef}
         role="img"
-        style={{ width: px, height: px }}
+        style={{ width: px, height: px, imageRendering: "pixelated" }}
         className="block cursor-pointer select-none shrink-0"
       />
     );
@@ -165,7 +166,8 @@ const KagzMascot = ({ state = "idle", inline = false, size }) => {
           ref={canvasRef}
           role="img"
           onClick={() => setIsSleeping(false)}
-          className="pointer-events-auto w-[76px] h-[76px] md:w-[70px] md:h-[70px] block cursor-pointer touch-manipulation"
+          style={{ imageRendering: "pixelated" }}
+          className="pointer-events-auto w-[84px] h-[84px] block cursor-pointer touch-manipulation"
         />
 
         <div

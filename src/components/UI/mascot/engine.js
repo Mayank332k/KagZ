@@ -1,12 +1,16 @@
 import { KagzStates } from "./states";
 
-// 21x21 chunky LED grid so every individual dot/glyph reads crisply at 70-80px.
+// 21x21 pixel grid rendered as crisp LED blocks (4x4 cell, 2x2 lit square).
 const N = 21;
 const C = (N - 1) / 2;
-const S = 20;
-const W = N * S;
+const PX = 4;
+const W = N * PX;
 // Map 21x21 grid coordinates into states.js's original ~[-23, 23] space.
 const COORD_SCALE = 2.1;
+// Crossfade duration between states (ms). Snapshot of the current frame is
+// blended into the new state so every transition is smooth.
+const TRANSITION_MS = 420;
+const FRAME_MS = 1000 / 30;
 
 const ALIAS = {
   thought: "thinking",
@@ -18,7 +22,16 @@ const ALIAS = {
   remembering: "memory_saved",
   happy: "done",
   confused: "error",
+  connector: "composio",
+  connectors: "composio",
+  connect: "composio",
+  disconnect: "composio",
+  plug: "composio",
+  plugin: "composio",
 };
+
+const easeOutCubic = (k) => 1 - Math.pow(1 - k, 3);
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function createKagzMascot(canvas, opt = {}) {
   const g = canvas.getContext("2d");
@@ -31,58 +44,32 @@ export function createKagzMascot(canvas, opt = {}) {
     };
   }
 
-  const buf = new Float32Array(N * N);
+  const cur = new Float32Array(N * N);
+  const from = new Float32Array(N * N);
   const still =
     typeof window !== "undefined" &&
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   canvas.width = W;
   canvas.height = W;
+  g.imageSmoothingEnabled = false;
 
   let state = "idle";
   let since = performance.now();
+  let transStart = -Infinity;
   let back = null;
   let timer = 0;
   let raf = 0;
   let last = 0;
   let color = opt.color || "255,255,255";
 
-  function setColor(rgb) {
-    color = rgb;
-  }
-
-  function set(name) {
-    const n = ALIAS[name] || name;
-    if (!KagzStates[n]) return false;
-    clearTimeout(timer);
-    back = null;
-    if (n !== state) {
-      state = n;
-      since = performance.now();
-    }
-    canvas.setAttribute("aria-label", "Kagz is " + n.replace("_", " "));
-    if (still) {
-      last = 0;
-      draw(since + 1500);
-    }
-    return true;
-  }
-
-  function shout() {
-    const prev = back || state;
-    set("angry");
-    back = prev;
-    opt.onStateChange?.("angry");
-    timer = setTimeout(() => {
-      set(prev);
-      opt.onStateChange?.(prev);
-    }, 1300);
-  }
-
-  function draw(now) {
-    if (!still) raf = requestAnimationFrame(draw);
-    if (!still && now - last < 55) return;
-    last = now;
+  function paint(now, forcedK) {
+    const k =
+      forcedK != null
+        ? forcedK
+        : transStart < 0
+          ? 1
+          : easeOutCubic(clamp01((now - transStart) / TRANSITION_MS));
 
     const t = Math.max(0, now - since) / 1000;
     const f = KagzStates[state];
@@ -95,13 +82,17 @@ export function createKagzMascot(canvas, opt = {}) {
       const slip = !still && h > 0.975 ? (h > 0.988 ? 2 : -2) : 0;
 
       for (let i = 0; i < N; i++) {
+        const idx = j * N + i;
         const dist = Math.hypot(i - C, j - C);
         const fade = Math.max(0, Math.min(1, (C + 0.6 - dist) / 3.2));
-        if (!fade) continue;
+        if (!fade) {
+          cur[idx] = 0;
+          continue;
+        }
 
         const sx = (i - C) * COORD_SCALE - slip;
         const sy = (j - C) * COORD_SCALE;
-        // Sample slight neighborhood so thin lines stay crisp on the chunky 21x21 grid.
+        // Sample slight neighborhood so thin lines stay crisp on the grid.
         const v0 = f(sx, sy, t);
         const v1 = f(sx + 0.75, sy, t);
         const v2 = f(sx - 0.75, sy, t);
@@ -112,44 +103,100 @@ export function createKagzMascot(canvas, opt = {}) {
           Math.min(1, v0 * 0.7 + Math.max(v1, v2, v3, v4) * 0.35),
         );
 
-        const k = j * N + i;
-        const lag = ((i * 7 + j * 13) % 10) / 10;
-        buf[k] = still
-          ? v
-          : v > buf[k]
-            ? buf[k] + (v - buf[k]) * (0.45 + 0.55 * lag)
-            : Math.max(v, buf[k] * (0.5 + 0.35 * lag));
+        const b = from[idx] + (v - from[idx]) * k;
+        cur[idx] = b;
 
-        const b = buf[k];
         const alpha = (0.1 + 0.9 * b) * fade;
-        const radius = S * (0.28 + 0.14 * b);
-        const cx = i * S + S / 2;
-        const cy = j * S + S / 2;
+        if (alpha < 0.02) continue;
 
-        // Subtle phosphor bloom on bright lit dots (matches LED matrix reference).
-        if (b > 0.32) {
-          g.shadowColor = `rgba(${color},${Math.min(0.85, b * fade * 0.8)})`;
-          g.shadowBlur = S * 0.9 * b;
-        } else {
-          g.shadowBlur = 0;
-        }
-
+        // Crisp integer-aligned LED pixel block — no blur, no halo.
         g.fillStyle = `rgba(${color},${alpha})`;
-        g.beginPath();
-        g.arc(cx, cy, radius, 0, Math.PI * 2);
-        g.fill();
+        g.fillRect(i * PX + 1, j * PX + 1, 2, 2);
       }
     }
-    g.shadowBlur = 0;
   }
+
+  function setColor(rgb) {
+    color = rgb;
+    if (still) paint(since + 1500, 1);
+  }
+
+  function captureTransition() {
+    from.set(cur);
+    transStart = performance.now();
+  }
+
+  function set(name) {
+    const n = ALIAS[name] || name;
+    if (!KagzStates[n]) return false;
+    canvas.setAttribute("aria-label", "Kagz is " + n.replace("_", " "));
+    if (n === state) return true;
+
+    const hadShout = timer !== 0;
+    if (timer) {
+      clearTimeout(timer);
+      timer = 0;
+    }
+    back = null;
+    captureTransition();
+    state = n;
+    since = performance.now();
+
+    if (still) {
+      last = 0;
+      paint(since + 1500, 1);
+    } else if (hadShout && n !== "angry") {
+      opt.onStateChange?.(n);
+    }
+    return true;
+  }
+
+  function shout() {
+    const prev = state === "angry" && back ? back : state;
+    if (state !== "angry") set("angry");
+    back = prev;
+    opt.onStateChange?.("angry");
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = 0;
+      const target = back || prev;
+      back = null;
+      set(target);
+      opt.onStateChange?.(target);
+    }, 1300);
+  }
+
+  function draw(now) {
+    if (still) return;
+    raf = requestAnimationFrame(draw);
+    if (now - last < FRAME_MS) return;
+    last = now;
+    paint(now);
+  }
+
+  const onVisibilityChange = () => {
+    if (still) return;
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else if (!raf) {
+      last = 0;
+      raf = requestAnimationFrame(draw);
+    }
+  };
 
   const handleClick = () => shout();
   if (opt.tapToShout !== false) {
     canvas.addEventListener("click", handleClick);
   }
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibilityChange);
+  }
 
   set(opt.state || "idle");
-  if (!still) draw(performance.now());
+  if (!still && !(typeof document !== "undefined" && document.hidden)) {
+    draw(performance.now());
+  }
 
   return {
     set,
@@ -159,6 +206,9 @@ export function createKagzMascot(canvas, opt = {}) {
       cancelAnimationFrame(raf);
       clearTimeout(timer);
       canvas.removeEventListener("click", handleClick);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
     },
   };
 }

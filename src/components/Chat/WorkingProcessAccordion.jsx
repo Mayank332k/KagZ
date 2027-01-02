@@ -94,9 +94,11 @@ export const SmoothActionLabel = ({
 }) => {
   const measureRef = useRef(null);
   const xMV = useMotionValue(0);
+  const pullXMV = useMotionValue(0);
   const hasMeasuredRef = useRef(false);
   const lastTargetWidthRef = useRef(0);
   const animControlsRef = useRef(null);
+  const pullControlsRef = useRef(null);
   const layerSeqRef = useRef(1);
   const [layers, setLayers] = useState(() => ({
     current: { id: 0, text: text || "", phaseDelay: "0ms", animateIn: false },
@@ -114,15 +116,31 @@ export const SmoothActionLabel = ({
         hasMeasuredRef.current = true;
         lastTargetWidthRef.current = nextWidth;
         animControlsRef.current?.stop();
+        pullControlsRef.current?.stop();
         xMV.set(nextWidth);
+        pullXMV.set(0);
         return;
       }
       if (nextWidth === lastTargetWidthRef.current) return;
+      const delta = nextWidth - lastTargetWidthRef.current;
       lastTargetWidthRef.current = nextWidth;
       animControlsRef.current?.stop();
+      pullControlsRef.current?.stop();
+      // Snappy smooth spring so the label & chevron glide fast and fluidly
       animControlsRef.current = animate(xMV, nextWidth, {
-        duration: 0.24,
-        ease: [0.22, 1, 0.36, 1],
+        type: "spring",
+        stiffness: 380,
+        damping: 32,
+        mass: 0.7,
+      });
+      // Subtle lead/lag impulse on the trailing chevron without detaching
+      const impulse = Math.max(-2, Math.min(2, delta * 0.025));
+      pullXMV.set(impulse);
+      pullControlsRef.current = animate(pullXMV, 0, {
+        type: "spring",
+        stiffness: 420,
+        damping: 28,
+        mass: 0.6,
       });
     };
 
@@ -134,11 +152,12 @@ export const SmoothActionLabel = ({
       return () => observer.disconnect();
     }
     return undefined;
-  }, [text, xMV]);
+  }, [text, xMV, pullXMV]);
 
   useEffect(
     () => () => {
       animControlsRef.current?.stop();
+      pullControlsRef.current?.stop();
     },
     [],
   );
@@ -168,7 +187,7 @@ export const SmoothActionLabel = ({
 
     clearOutgoingTimer = setTimeout(() => {
       setLayers((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
-    }, 200);
+    }, 210);
 
     return () => {
       if (clearOutgoingTimer) clearTimeout(clearOutgoingTimer);
@@ -231,9 +250,12 @@ export const SmoothActionLabel = ({
           </span>
         </motion.span>
         {trailing && (
-          <span className="inline-flex items-center shrink-0 pl-[3px] pointer-events-none">
+          <motion.span
+            style={{ x: pullXMV }}
+            className="inline-flex items-center shrink-0 pl-[3px] pointer-events-none"
+          >
             {trailing}
-          </span>
+          </motion.span>
         )}
       </span>
     </>

@@ -321,6 +321,11 @@
   width: 100%;
 }
 
+.message-row:not(:last-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
 .message-row.user {
   justify-content: flex-end;
 }
@@ -597,34 +602,36 @@
   filter: none !important;
 }
 
-/* Continuous, Crisp, Non-glaring Text Shimmer */
+/* Smooth, Feathered, Non-glaring Text Shimmer */
 @keyframes continuousShimmerSweep {
   0% {
-    background-position: 100% 0;
+    background-position: 120% 0;
   }
-  82%,
+  78%,
   100% {
-    background-position: 0% 0;
+    background-position: -20% 0;
   }
 }
 
 .text-shimmer-continuous {
-  /* Light mode: muted gray base with a soft dark highlight sweep */
+  /* Light mode: muted gray base with a soft feathered dark sheen */
   background: linear-gradient(
     90deg,
     #8e8e93 0%,
-    #8e8e93 36%,
-    #27272a 50%,
-    #8e8e93 64%,
+    #8e8e93 38%,
+    #636366 44%,
+    #1c1c1e 50%,
+    #636366 56%,
+    #8e8e93 62%,
     #8e8e93 100%
   );
-  background-size: 260% 100%;
+  background-size: 280% 100%;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   display: inline-block;
-  animation: continuousShimmerSweep 2.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  animation: continuousShimmerSweep 2.4s infinite linear;
   text-shadow: none !important;
   filter: none !important;
   box-shadow: none !important;
@@ -633,22 +640,24 @@
 
 .dark .text-shimmer-continuous,
 :where(.dark, .dark *) .text-shimmer-continuous {
-  /* Dark mode: muted gray base with a soft luminous white highlight sweep */
+  /* Dark mode: muted gray base with a soft feathered silver-grey sheen */
   background: linear-gradient(
     90deg,
-    #8e8e93 0%,
-    #8e8e93 36%,
-    #f4f4f5 50%,
-    #8e8e93 64%,
-    #8e8e93 100%
+    #78787d 0%,
+    #78787d 38%,
+    #98989d 44%,
+    #d4d4d8 50%,
+    #98989d 56%,
+    #78787d 62%,
+    #78787d 100%
   );
-  background-size: 260% 100%;
+  background-size: 280% 100%;
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   display: inline-block;
-  animation: continuousShimmerSweep 2.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  animation: continuousShimmerSweep 2.4s infinite linear;
   text-shadow: none !important;
   filter: none !important;
   box-shadow: none !important;
@@ -690,11 +699,11 @@
 }
 
 .word-crossfade-in {
-  animation: wordCrossfadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: wordCrossfadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .word-crossfade-out {
-  animation: wordCrossfadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: wordCrossfadeOut 0.16s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 
 /* Clean vertical micro-crossfade for status word switches (no jelly stretch or blank gap) */
@@ -721,12 +730,12 @@
 }
 
 .word-slide-in {
-  animation: wordWipeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) 0.04s both;
+  animation: wordWipeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) 0.02s both;
   will-change: opacity, transform;
 }
 
 .word-slide-out {
-  animation: wordWipeOut 0.18s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: wordWipeOut 0.14s cubic-bezier(0.4, 0, 0.2, 1) both;
   will-change: opacity, transform;
 }
 

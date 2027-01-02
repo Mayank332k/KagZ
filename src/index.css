@@ -723,4 +723,17 @@ html.noema-high-contrast :where(.dark, .dark *) .text-gray-400 {
   color: #d97757;
 }
 
+/* Native-feel mobile tap polish (pull-to-refresh intentionally preserved) */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 
